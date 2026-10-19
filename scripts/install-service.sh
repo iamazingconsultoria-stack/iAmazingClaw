@@ -24,22 +24,22 @@ LAUNCH="${2:-$SCRIPT_DIR/launch.sh}"
 
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
-: "${DGCLAW_NAME:?config sem DGCLAW_NAME}"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
+: "${IACLAW_NAME:?config sem IACLAW_NAME}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
 
 # Config dir do claude que o servico vai usar (onde o telegram esta instalado).
 # Vazio = default. CLAUDE_CONFIG_DIR custom -> .claude.json fica dentro do dir;
 # default -> .claude.json fica em $HOME/.claude.json (externo).
-if [ -n "${DGCLAW_CLAUDE_CONFIG_DIR:-}" ]; then
-    CONFIG_JSON="$DGCLAW_CLAUDE_CONFIG_DIR/.claude.json"
+if [ -n "${IACLAW_CLAUDE_CONFIG_DIR:-}" ]; then
+    CONFIG_JSON="$IACLAW_CLAUDE_CONFIG_DIR/.claude.json"
 else
     CONFIG_JSON="/root/.claude.json"
 fi
 
 echo "==> pre-gravando trust + skip-dangerous (evita dialogos que travam o boot)"
 # (a) trust do workspace + onboarding completo, no .claude.json do config dir
-python3 - "$CONFIG_JSON" "$DGCLAW_WORKSPACE" <<'PY'
+python3 - "$CONFIG_JSON" "$IACLAW_WORKSPACE" <<'PY'
 import json, os, sys
 path, ws = sys.argv[1], sys.argv[2]
 os.makedirs(os.path.dirname(path), exist_ok=True) if os.path.dirname(path) else None
@@ -59,8 +59,8 @@ PY
 
 # (b) skipDangerousModePermissionPrompt em LOCAL settings do workspace
 #     (NAO em project settings — o claude ignora la por protecao de CVE).
-mkdir -p "$DGCLAW_WORKSPACE/.claude"
-LOCAL_SETTINGS="$DGCLAW_WORKSPACE/.claude/settings.local.json"
+mkdir -p "$IACLAW_WORKSPACE/.claude"
+LOCAL_SETTINGS="$IACLAW_WORKSPACE/.claude/settings.local.json"
 python3 - "$LOCAL_SETTINGS" <<'PY'
 import json, sys
 path = sys.argv[1]
@@ -78,27 +78,27 @@ PY
 # pulado em silencio e o bot fica mudo a partir do 2o start/reboot.
 # Copia estavel do prestart no workspace (sobrevive a reinstall do plugin) e
 # resolve o config dir igual ao launch.sh (custom, ou o default /root/.claude).
-mkdir -p "$DGCLAW_WORKSPACE/.dgclaw"
-PRESTART="$DGCLAW_WORKSPACE/.dgclaw/prestart-clear-tg-authcache.sh"
+mkdir -p "$IACLAW_WORKSPACE/.iaclaw"
+PRESTART="$IACLAW_WORKSPACE/.iaclaw/prestart-clear-tg-authcache.sh"
 cp "$SCRIPT_DIR/prestart-clear-tg-authcache.sh" "$PRESTART"
 chmod +x "$PRESTART"
-CFGDIR="${DGCLAW_CLAUDE_CONFIG_DIR:-/root/.claude}"
+CFGDIR="${IACLAW_CLAUDE_CONFIG_DIR:-/root/.claude}"
 
-UNIT="/etc/systemd/system/dgclaw-${DGCLAW_SLUG}.service"
+UNIT="/etc/systemd/system/iaclaw-${IACLAW_SLUG}.service"
 cat > "$UNIT" <<EOF
 [Unit]
-Description=IAClaw assistente: ${DGCLAW_NAME} (${DGCLAW_SLUG})
+Description=IAClaw assistente: ${IACLAW_NAME} (${IACLAW_SLUG})
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=simple
-# Plugin classico, onde o agente roda como root. Na v1 a sessao e o dgclaw-runner.service do container (User=agente) e este script nao e chamado.
+# Plugin classico, onde o agente roda como root. Na v1 a sessao e o iaclaw-runner.service do container (User=agente) e este script nao e chamado.
 User=root
 Environment=HOME=/root
 Environment=IS_SANDBOX=1
 Environment=TERM=xterm-256color
-WorkingDirectory=${DGCLAW_WORKSPACE}
+WorkingDirectory=${IACLAW_WORKSPACE}
 # Mitiga regressao do Claude Code: limpa o needs-auth do canal telegram antes de
 # cada start (o prefixo "-" no ExecStartPre ignora erro, nunca bloqueia o boot).
 ExecStartPre=-/bin/bash ${PRESTART} ${CFGDIR}
@@ -114,19 +114,19 @@ EOF
 
 echo "==> unit escrita em $UNIT"
 systemctl daemon-reload
-systemctl enable --now "dgclaw-${DGCLAW_SLUG}.service"
+systemctl enable --now "iaclaw-${IACLAW_SLUG}.service"
 sleep 5
-if systemctl is-active --quiet "dgclaw-${DGCLAW_SLUG}.service"; then
-    echo "==> servico dgclaw-${DGCLAW_SLUG} ATIVO."
+if systemctl is-active --quiet "iaclaw-${IACLAW_SLUG}.service"; then
+    echo "==> servico iaclaw-${IACLAW_SLUG} ATIVO."
 else
     echo "==> servico nao subiu — ultimas linhas do log:" >&2
-    journalctl -u "dgclaw-${DGCLAW_SLUG}" --no-pager -n 25 >&2
+    journalctl -u "iaclaw-${IACLAW_SLUG}" --no-pager -n 25 >&2
 fi
 # --- Watchdog de runtime do canal (cobre o poller morrendo com o service ativo) ---
 # So existe com Telegram. Ele mede o poller do bot; num agente que conversa so pelo painel
 # (sem TELEGRAM_STATE_DIR) ele acharia o canal morto e reiniciaria o agente a cada 2 min,
 # para sempre (aconteceu com a Lara em 02/10/2026). Sem Telegram, a vigia da sessao e o
-# dgclaw-<slug>-watchdog.timer, que olha a sessao viva e nao o bot.
+# iaclaw-<slug>-watchdog.timer, que olha a sessao viva e nao o bot.
 if [ -n "${TELEGRAM_STATE_DIR:-}" ]; then
     echo "==> instalando watchdog do canal telegram (timer a cada 2 min)"
     bash "$SCRIPT_DIR/install-channel-watchdog.sh" "$CONFIG" || \
@@ -136,5 +136,5 @@ else
     bash "$SCRIPT_DIR/install-channel-watchdog.sh" "$CONFIG" --off >/dev/null 2>&1 || true
 fi
 
-echo "Status:  systemctl status dgclaw-${DGCLAW_SLUG}"
-echo "Logs:    journalctl -u dgclaw-${DGCLAW_SLUG} -f"
+echo "Status:  systemctl status iaclaw-${IACLAW_SLUG}"
+echo "Logs:    journalctl -u iaclaw-${IACLAW_SLUG} -f"

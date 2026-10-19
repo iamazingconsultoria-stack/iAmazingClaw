@@ -108,8 +108,8 @@ test("modelos do Codex vêm do models_cache.json do CODEX_HOME, com reserva no c
 });
 
 test("o catálogo ilegível deixa só o padrão possível, com o motivo", () => {
-  const antes = process.env.DGCLAW_CATALOGO;
-  process.env.DGCLAW_CATALOGO = path.join(pastaTemporaria("cat"), "nao-existe.json");
+  const antes = process.env.IACLAW_CATALOGO;
+  process.env.IACLAW_CATALOGO = path.join(pastaTemporaria("cat"), "nao-existe.json");
   try {
     const r = resolverEscolha({ arquivoProvedor: arquivoProvedor(), config: { provider: "codex-cli" } });
     assert.equal(r.escolha.provedor, "claude");
@@ -117,8 +117,8 @@ test("o catálogo ilegível deixa só o padrão possível, com o motivo", () => 
     assert.ok(r.catalogo.provedores.claude, "o runner devolve um catálogo mínimo para o agente subir");
   } finally {
     // Volta ao que estava: fora do repo (tests/rodar.sh) o catálogo vem por esta variável.
-    if (antes === undefined) delete process.env.DGCLAW_CATALOGO;
-    else process.env.DGCLAW_CATALOGO = antes;
+    if (antes === undefined) delete process.env.IACLAW_CATALOGO;
+    else process.env.IACLAW_CATALOGO = antes;
   }
   assert.ok(carregar().provedores.codex.disponivel);
   assert.equal(provedorDoVocabulario("local-cli"), "claude");

@@ -7,7 +7,7 @@ uma issue ou um pull request e o que todo painel precisa entregar junto com o c�
 
 ```
 git clone https://github.com/DGatoM/DG-Claw
-cd DG-Claw
+cd IA-Claw
 ```
 
 ## Rodar os testes
@@ -22,8 +22,8 @@ Ele roda tudo. Se você quer rodar uma parte, estes são os comandos individuais
 
 | O que | Comando |
 | --- | --- |
-| CLI (`bin/dgclaw`) | `bash tests/cli/rodar.sh` |
-| `dgclaw-agente` | `bash bin/test/dgclaw-agente.test.sh` |
+| CLI (`bin/iaclaw`) | `bash tests/cli/rodar.sh` |
+| `iaclaw-agente` | `bash bin/test/iaclaw-agente.test.sh` |
 | IAClaw Web | `node --test web/test/` |
 | Painel | `cd panel && npm install`, depois `node test-<nome>.mjs` para cada arquivo `panel/test-*.mjs` |
 | Runner | `cd runner && npm ci && npx tsc --noEmit` |
@@ -33,12 +33,12 @@ Ele roda tudo. Se você quer rodar uma parte, estes são os comandos individuais
 Três observações:
 
 - Os testes do painel precisam do `npm install` dentro de `panel/` antes. O `panel/test-provedor.mjs`
-  testa os provedores de verdade e só roda com as chaves `DGCLAW_TESTE_CHAVE_*` no ambiente. Sem elas
+  testa os provedores de verdade e só roda com as chaves `IACLAW_TESTE_CHAVE_*` no ambiente. Sem elas
   ele sai com código 3, e isso conta como teste pulado, não como falha.
 - Os testes em Python rodam como script (`python3 test_quarentena.py`). O `python3 -m unittest
   discover` carrega os arquivos como módulos e o `test_quarentena.py` encerra o processo na hora
   da importação, então use a execução direta.
-- Os testes do instalador e da CLI usam a variável `DGCLAW_RAIZ` para trabalhar numa raiz falsa, com
+- Os testes do instalador e da CLI usam a variável `IACLAW_RAIZ` para trabalhar numa raiz falsa, com
   comandos de mentira no PATH. Não precisam de root e não alteram a sua máquina.
 
 O CI em `.github/workflows/ci.yml` roda os mesmos testes a cada push e a cada pull request. Se ele
@@ -73,7 +73,7 @@ Antes de abrir, procure se já existe uma igual. Na issue, inclua:
 - a versão do IAClaw e o sistema do servidor (por exemplo, Ubuntu 24.04);
 - o que você fez, passo a passo;
 - o que você esperava que acontecesse e o que aconteceu de fato;
-- a saída de `dgclaw status`.
+- a saída de `iaclaw status`.
 
 Antes de colar qualquer saída, leia com atenção e apague senhas, chaves de API, tokens e endereços
 que você não quer expor.

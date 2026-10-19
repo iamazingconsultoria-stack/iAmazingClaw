@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Teste do dgclaw-agente com API do Telegram e runner falsos. Uso: bash bin/test/dgclaw-agente.test.sh
+# Teste do iaclaw-agente com API do Telegram e runner falsos. Uso: bash bin/test/iaclaw-agente.test.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BIN="$AQUI/../dgclaw-agente"
+BIN="$AQUI/../iaclaw-agente"
 T="$(mktemp -d)"
 trap 'kill $SRV 2>/dev/null; rm -rf "$T"' EXIT
 FALHAS=0; N=0
@@ -17,11 +17,11 @@ for _ in $(seq 50); do [ -s "$PORTA_ARQ" ] && break; sleep 0.1; done
 PORTA="$(cat "$PORTA_ARQ")"
 
 export HOME="$T/casa"; mkdir -p "$HOME"
-export DGCLAW_UID=1000 DGCLAW_TIPO=agente
-export DGCLAW_TELEGRAM_API="http://127.0.0.1:$PORTA"
-export DGCLAW_RUNNER_URL="http://127.0.0.1:$PORTA" DGCLAW_AGENTE_ID=ag-1
+export IACLAW_UID=1000 IACLAW_TIPO=agente
+export IACLAW_TELEGRAM_API="http://127.0.0.1:$PORTA"
+export IACLAW_RUNNER_URL="http://127.0.0.1:$PORTA" IACLAW_AGENTE_ID=ag-1
 printf '%s\n' "$RUNNER_FAKE" > "$T/runner.tok"
-unset DGCLAW_RUNNER_TOKEN_FILE RUNNER_TOKEN_FILE
+unset IACLAW_RUNNER_TOKEN_FILE RUNNER_TOKEN_FILE
 
 # systemctl FALSO: grava os argumentos; is-active responde pelo arquivo $SC_ATIVO; $SC_FALHA faz enable/disable falharem
 mkdir -p "$T/bin"
@@ -35,20 +35,20 @@ esac
 SH
 chmod +x "$T/bin/systemctl-falso"
 export SC_LOG="$T/sc.log" SC_ATIVO="$T/sc-ativo" SC_FALHA="$T/sc-falha" PONTE_FALSA_LOG="$T/ponte.log"
-export DGCLAW_SYSTEMCTL="$T/bin/systemctl-falso" DGCLAW_WHATSAPP_PONTE="$AQUI/ponte-falsa.mjs" DGCLAW_WHATSAPP_ESPERA=8
+export IACLAW_SYSTEMCTL="$T/bin/systemctl-falso" IACLAW_WHATSAPP_PONTE="$AQUI/ponte-falsa.mjs" IACLAW_WHATSAPP_ESPERA=8
 : > "$SC_LOG"; : > "$PONTE_FALSA_LOG"
 
 # Admin recusado (por tipo e por uid)
-DGCLAW_TIPO=admin "$BIN" canal status >/dev/null 2>"$T/e"; c=$?
+IACLAW_TIPO=admin "$BIN" canal status >/dev/null 2>"$T/e"; c=$?
 ok "admin por tipo recusado (codigo 2)" $([ $c = 2 ] && echo 0 || echo 1)
 grep -q "Admin nao tem canal externo" "$T/e"; ok "mensagem do admin explica" $?
-DGCLAW_UID=0 DGCLAW_TIPO=agente "$BIN" canal status >/dev/null 2>&1; c=$?
+IACLAW_UID=0 IACLAW_TIPO=agente "$BIN" canal status >/dev/null 2>&1; c=$?
 ok "uid 0 recusado" $([ $c = 2 ] && echo 0 || echo 1)
 
 # Regex do token
 echo "abc" | "$BIN" canal telegram token >"$T/o" 2>"$T/e"; c=$?
 ok "token fora do formato recusado" $([ $c != 0 ] && echo 0 || echo 1)
-[ ! -e "$HOME/.dgclaw/telegram/.env" ]; ok "nada gravado com token invalido" $?
+[ ! -e "$HOME/.iaclaw/telegram/.env" ]; ok "nada gravado com token invalido" $?
 
 # Token com formato certo mas que o Telegram nao conhece
 echo "999999999:AAOutroOutroOutroOutroOutroOutro_zz" | "$BIN" canal telegram token >"$T/o" 2>"$T/e"; c=$?
@@ -61,9 +61,9 @@ echo "$BOT_FAKE" | "$BIN" canal telegram token >"$T/o" 2>"$T/e"; c=$?
 ok "token valido aceito" $([ $c = 0 ] && echo 0 || echo 1)
 [ "$(cat "$T/o")" = "@meu_teste_bot" ]; ok "imprime so @username" $?
 ! grep -qF "$BOT_FAKE" "$T/o" "$T/e"; ok "token nao aparece na saida" $?
-ENVF="$HOME/.dgclaw/telegram/.env"
+ENVF="$HOME/.iaclaw/telegram/.env"
 [ "$(stat -c %a "$ENVF")" = 600 ]; ok ".env com 600" $?
-[ "$(stat -c %a "$HOME/.dgclaw/telegram")" = 700 ]; ok "pasta telegram com 700" $?
+[ "$(stat -c %a "$HOME/.iaclaw/telegram")" = 700 ]; ok "pasta telegram com 700" $?
 [ "$(cat "$ENVF")" = "TELEGRAM_BOT_TOKEN=$BOT_FAKE" ]; ok ".env no formato do plugin" $?
 
 # parear sem mensagem
@@ -74,7 +74,7 @@ grep -q "ninguem escreveu" "$T/e"; ok "parear explica que ninguem escreveu" $?
 # ligar sem allowlist
 "$BIN" canal telegram ligar >"$T/o" 2>"$T/e"; c=$?
 ok "ligar recusa sem allowlist" $([ $c != 0 ] && echo 0 || echo 1)
-[ ! -e "$HOME/.dgclaw/canais.json" ]; ok "canais.json nao criado na recusa" $?
+[ ! -e "$HOME/.iaclaw/canais.json" ]; ok "canais.json nao criado na recusa" $?
 
 # ligar sem token (outra casa)
 H0="$HOME"; HOME="$T/vazia" "$BIN" canal telegram ligar >/dev/null 2>"$T/e"; c=$?
@@ -86,7 +86,7 @@ kill $SRV 2>/dev/null; wait $SRV 2>/dev/null; rm -f "$PORTA_ARQ"
 COM_MENSAGEM=1 node "$AQUI/falso.js" & SRV=$!
 for _ in $(seq 50); do [ -s "$PORTA_ARQ" ] && break; sleep 0.1; done
 P2="$(cat "$PORTA_ARQ")"
-export DGCLAW_TELEGRAM_API="http://127.0.0.1:$P2" DGCLAW_RUNNER_URL="http://127.0.0.1:$P2"
+export IACLAW_TELEGRAM_API="http://127.0.0.1:$P2" IACLAW_RUNNER_URL="http://127.0.0.1:$P2"
 "$BIN" canal telegram parear >"$T/o" 2>"$T/e"; c=$?
 ok "parear com mensagens funciona" $([ $c = 0 ] && echo 0 || echo 1)
 node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(d.pessoas.length===1&&d.pessoas[0].chat_id==="555111"&&d.pessoas[0].username==="@maria_s"&&d.pessoas[0].nome==="Maria Silva"?0:1)' "$T/o"
@@ -94,41 +94,41 @@ ok "parear lista so a pessoa privada, sem duplicata" $?
 ! grep -qF "$BOT_FAKE" "$T/o" "$T/e"; ok "parear nao vaza token" $?
 "$BIN" canal telegram parear --confirmar abc >/dev/null 2>&1; ok "confirmar exige numero" $([ $? != 0 ] && echo 0 || echo 1)
 "$BIN" canal telegram parear --confirmar 555111 >"$T/o" 2>&1; ok "confirmar grava allowlist" $?
-node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(d.dmPolicy==="allowlist"&&JSON.stringify(d.allowFrom)==="[\"555111\"]"&&typeof d.groups==="object"&&typeof d.pending==="object"?0:1)' "$HOME/.dgclaw/telegram/access.json"
+node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(d.dmPolicy==="allowlist"&&JSON.stringify(d.allowFrom)==="[\"555111\"]"&&typeof d.groups==="object"&&typeof d.pending==="object"?0:1)' "$HOME/.iaclaw/telegram/access.json"
 ok "access.json no formato do plugin" $?
-[ "$(stat -c %a "$HOME/.dgclaw/telegram/access.json")" = 600 ]; ok "access.json 600" $?
+[ "$(stat -c %a "$HOME/.iaclaw/telegram/access.json")" = 600 ]; ok "access.json 600" $?
 
 # ligar sem arquivo de token do runner: salva e sai 3
 : > "$LOG"
 "$BIN" canal telegram ligar >"$T/o" 2>"$T/e"; c=$?
 ok "ligar sem token do runner sai com 3" $([ $c = 3 ] && echo 0 || echo 1)
 grep -q "Reiniciar" "$T/e"; ok "explica o botao Reiniciar" $?
-node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(d.versao===1&&d.telegram.ligado===true&&d.telegram.estado_dir===process.argv[2]?0:1)' "$HOME/.dgclaw/canais.json" "$HOME/.dgclaw/telegram"
+node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(d.versao===1&&d.telegram.ligado===true&&d.telegram.estado_dir===process.argv[2]?0:1)' "$HOME/.iaclaw/canais.json" "$HOME/.iaclaw/telegram"
 ok "canais.json gravado mesmo assim" $?
-[ "$(stat -c %a "$HOME/.dgclaw/canais.json")" = 600 ]; ok "canais.json 600" $?
+[ "$(stat -c %a "$HOME/.iaclaw/canais.json")" = 600 ]; ok "canais.json 600" $?
 ! grep -q reiniciar "$LOG"; ok "nao chamou o runner sem token" $?
 
 # ligar com token do runner: chama reiniciar com Bearer
-echo '{"versao":1,"whatsapp":{"ligado":false},"telegram":{"ligado":false}}' > "$HOME/.dgclaw/canais.json"
+echo '{"versao":1,"whatsapp":{"ligado":false},"telegram":{"ligado":false}}' > "$HOME/.iaclaw/canais.json"
 : > "$LOG"
-DGCLAW_RUNNER_TOKEN_FILE="$T/runner.tok" "$BIN" canal telegram ligar >"$T/o" 2>"$T/e"; c=$?
+IACLAW_RUNNER_TOKEN_FILE="$T/runner.tok" "$BIN" canal telegram ligar >"$T/o" 2>"$T/e"; c=$?
 ok "ligar com runner funciona" $([ $c = 0 ] && echo 0 || echo 1)
 grep -q '"url":"/api/agents/ag-1/reiniciar"' "$LOG" && grep -q "\"auth\":\"Bearer $RUNNER_FAKE\"" "$LOG"; ok "restart chamado com Bearer" $?
-node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(d.whatsapp&&d.telegram.ligado===true?0:1)' "$HOME/.dgclaw/canais.json"
+node -e 'const d=JSON.parse(require("fs").readFileSync(process.argv[1]));process.exit(d.whatsapp&&d.telegram.ligado===true?0:1)' "$HOME/.iaclaw/canais.json"
 ok "preserva outros canais" $?
 RUNNER_TOKEN_FILE="$T/runner.tok" "$BIN" canal telegram ligar >/dev/null 2>&1; ok "aceita RUNNER_TOKEN_FILE" $?
 "$BIN" canal status > "$T/o"; grep -q "Telegram: ligado" "$T/o"; ok "status ligado" $?
 ! grep -qF "$BOT_FAKE" "$T/o"; ok "status sem segredo" $?
 
 # runner fora do ar: salva e sai 4
-DGCLAW_RUNNER_URL="http://127.0.0.1:1" DGCLAW_RUNNER_TOKEN_FILE="$T/runner.tok" "$BIN" canal telegram ligar >/dev/null 2>"$T/e"; c=$?
+IACLAW_RUNNER_URL="http://127.0.0.1:1" IACLAW_RUNNER_TOKEN_FILE="$T/runner.tok" "$BIN" canal telegram ligar >/dev/null 2>"$T/e"; c=$?
 ok "runner fora do ar sai com 4" $([ $c = 4 ] && echo 0 || echo 1)
 
 # conferir: sem .env, token recusado, ok, modo errado
 H1="$HOME"; HOME="$T/sem-env" "$BIN" canal telegram conferir >"$T/o" 2>"$T/e"; c=$?
 ok "conferir sem .env falha" $([ $c != 0 ] && echo 0 || echo 1)
 grep -q "nenhum token guardado ainda" "$T/e" && grep -q "conversa do IAClaw" "$T/e"; ok "conferir sem .env explica o que fazer" $?
-mkdir -p "$T/ruim/.dgclaw/telegram"; echo "TELEGRAM_BOT_TOKEN=999999999:AAOutroOutroOutroOutroOutroOutro_zz" > "$T/ruim/.dgclaw/telegram/.env"; chmod 600 "$T/ruim/.dgclaw/telegram/.env"
+mkdir -p "$T/ruim/.iaclaw/telegram"; echo "TELEGRAM_BOT_TOKEN=999999999:AAOutroOutroOutroOutroOutroOutro_zz" > "$T/ruim/.iaclaw/telegram/.env"; chmod 600 "$T/ruim/.iaclaw/telegram/.env"
 HOME="$T/ruim" "$BIN" canal telegram conferir >"$T/o" 2>"$T/e"; c=$?
 ok "conferir com token recusado falha" $([ $c != 0 ] && echo 0 || echo 1)
 grep -q "recusou o token" "$T/e"; ok "conferir recusado usa a mesma mensagem do token" $?
@@ -138,25 +138,25 @@ ok "conferir com token bom funciona" $([ $c = 0 ] && echo 0 || echo 1)
 [ "$(head -1 "$T/o")" = "@meu_teste_bot" ] && grep -q "^ok" "$T/o"; ok "conferir imprime @username e uma linha de ok" $?
 ! grep -qF "$BOT_FAKE" "$T/o" "$T/e"; ok "conferir nao vaza token" $?
 [ ! -s "$T/e" ]; ok "conferir com 600 nao avisa nada" $?
-chmod 644 "$HOME/.dgclaw/telegram/.env"
+chmod 644 "$HOME/.iaclaw/telegram/.env"
 "$BIN" canal telegram conferir >"$T/o" 2>"$T/e"; c=$?
 ok "conferir com modo errado ainda funciona" $([ $c = 0 ] && echo 0 || echo 1)
 grep -q "644" "$T/e" && grep -q "chmod 600" "$T/e"; ok "conferir avisa do modo errado" $?
 ! grep -qF "$BOT_FAKE" "$T/o" "$T/e"; ok "aviso de modo nao imprime o conteudo" $?
-chmod 600 "$HOME/.dgclaw/telegram/.env"
+chmod 600 "$HOME/.iaclaw/telegram/.env"
 
 # desligar mantem, desligar --apagar apaga
-DGCLAW_RUNNER_TOKEN_FILE="$T/runner.tok" "$BIN" canal telegram desligar >/dev/null 2>&1; ok "desligar ok" $?
-[ -f "$HOME/.dgclaw/telegram/.env" ]; ok "desligar mantem o token" $?
-grep -q '"ligado": false' "$HOME/.dgclaw/canais.json"; ok "canais.json desligado" $?
-DGCLAW_RUNNER_TOKEN_FILE="$T/runner.tok" "$BIN" canal telegram desligar --apagar >/dev/null 2>&1; ok "desligar --apagar ok" $?
-[ ! -e "$HOME/.dgclaw/telegram" ]; ok "pasta telegram apagada" $?
+IACLAW_RUNNER_TOKEN_FILE="$T/runner.tok" "$BIN" canal telegram desligar >/dev/null 2>&1; ok "desligar ok" $?
+[ -f "$HOME/.iaclaw/telegram/.env" ]; ok "desligar mantem o token" $?
+grep -q '"ligado": false' "$HOME/.iaclaw/canais.json"; ok "canais.json desligado" $?
+IACLAW_RUNNER_TOKEN_FILE="$T/runner.tok" "$BIN" canal telegram desligar --apagar >/dev/null 2>&1; ok "desligar --apagar ok" $?
+[ ! -e "$HOME/.iaclaw/telegram" ]; ok "pasta telegram apagada" $?
 "$BIN" canal status > "$T/o2"; grep -q "nao configurado" "$T/o2"; ok "status apos apagar" $?
 
 # ------------------------------------------------------------------ WhatsApp
-WA="$HOME/.dgclaw/whatsapp"
+WA="$HOME/.iaclaw/whatsapp"
 
-DGCLAW_TIPO=admin "$BIN" canal whatsapp permitir 11987654321 >/dev/null 2>"$T/e"; c=$?
+IACLAW_TIPO=admin "$BIN" canal whatsapp permitir 11987654321 >/dev/null 2>"$T/e"; c=$?
 ok "whatsapp: admin recusado (codigo 2)" $([ $c = 2 ] && echo 0 || echo 1)
 
 # numero invalido
@@ -178,7 +178,7 @@ ok "whatsapp: parear funciona" $([ $c = 0 ] && echo 0 || echo 1)
 [ "$(cat "$T/o")" = "ABCD-1234" ]; ok "whatsapp: parear imprime so o codigo" $?
 grep -q "parear 5511987654321" "$PONTE_FALSA_LOG"; ok "whatsapp: a ponte recebeu so os digitos" $?
 [ "$(stat -c %a "$WA")" = 700 ]; ok "whatsapp: pasta com 700" $?
-[ "$(stat -c %a "$HOME/.dgclaw/logs/whatsapp-pareamento.log")" = 600 ]; ok "whatsapp: log de pareamento com 600" $?
+[ "$(stat -c %a "$HOME/.iaclaw/logs/whatsapp-pareamento.log")" = 600 ]; ok "whatsapp: log de pareamento com 600" $?
 sleep 4.5
 
 # parear recusa com unidade ativa
@@ -230,13 +230,13 @@ ok "whatsapp: ligar sem lista recusa" $([ $c = 1 ] && grep -q "permitir" "$T/e" 
 "$BIN" canal whatsapp ligar >"$T/o" 2>"$T/e"; c=$?
 ok "whatsapp: ligar funciona" $([ $c = 0 ] && echo 0 || echo 1)
 grep -q "WhatsApp ligado." "$T/o" && grep -q "numero pessoal" "$T/o"; ok "whatsapp: ligar avisa como testar" $?
-grep -qx "enable --now dgclaw-whatsapp" "$SC_LOG"; ok "whatsapp: ligar chamou enable --now" $?
+grep -qx "enable --now iaclaw-whatsapp" "$SC_LOG"; ok "whatsapp: ligar chamou enable --now" $?
 [ -f "$WA/ligado" ] && [ "$(stat -c %a "$WA/ligado")" = 600 ]; ok "whatsapp: arquivo 'ligado' criado com 600" $?
 
 # ligar com systemctl falhando apaga 'ligado'
 rm -f "$WA/ligado"; touch "$SC_FALHA"
 "$BIN" canal whatsapp ligar >"$T/o" 2>"$T/e"; c=$?
-ok "whatsapp: systemctl falho faz ligar falhar" $([ $c = 1 ] && grep -q "journalctl -u dgclaw-whatsapp" "$T/e" && echo 0 || echo 1)
+ok "whatsapp: systemctl falho faz ligar falhar" $([ $c = 1 ] && grep -q "journalctl -u iaclaw-whatsapp" "$T/e" && echo 0 || echo 1)
 [ ! -e "$WA/ligado" ]; ok "whatsapp: ligar falho apaga 'ligado'" $?
 rm -f "$SC_FALHA"
 "$BIN" canal whatsapp ligar >/dev/null 2>&1
@@ -256,7 +256,7 @@ rm -f "$WA/codigo" "$WA/codigo.txt"
 : > "$SC_LOG"
 "$BIN" canal whatsapp desligar >"$T/o" 2>"$T/e"; c=$?
 ok "whatsapp: desligar funciona" $([ $c = 0 ] && echo 0 || echo 1)
-grep -qx "disable --now dgclaw-whatsapp" "$SC_LOG"; ok "whatsapp: desligar chamou disable --now" $?
+grep -qx "disable --now iaclaw-whatsapp" "$SC_LOG"; ok "whatsapp: desligar chamou disable --now" $?
 [ ! -e "$WA/ligado" ] && [ -f "$WA/permitidos.json" ]; ok "whatsapp: desligar apaga 'ligado' e mantem a lista" $?
 touch "$SC_FALHA"
 "$BIN" canal whatsapp desligar >"$T/o" 2>"$T/e"; c=$?
@@ -274,12 +274,12 @@ mkdir -p "$T/alvo/sessao"; echo '{"registered": true}' > "$T/alvo/sessao/creds.j
 "$BIN" canal whatsapp desligar --apagar >"$T/o" 2>"$T/e"; c=$?
 ok "whatsapp: --apagar recusa pasta que e atalho" $([ $c = 1 ] && [ -f "$T/alvo/sessao/creds.json" ] && echo 0 || echo 1)
 rm -f "$WA"
-# $HOME/.dgclaw atalho para outra pasta: o rm -rf apagaria a pasta errada
-mv "$HOME/.dgclaw" "$T/dgclaw-real"; mkdir -p "$T/outro/whatsapp/sessao"; echo '{"registered": true}' > "$T/outro/whatsapp/sessao/creds.json"
-ln -s "$T/outro" "$HOME/.dgclaw"
+# $HOME/.iaclaw atalho para outra pasta: o rm -rf apagaria a pasta errada
+mv "$HOME/.iaclaw" "$T/iaclaw-real"; mkdir -p "$T/outro/whatsapp/sessao"; echo '{"registered": true}' > "$T/outro/whatsapp/sessao/creds.json"
+ln -s "$T/outro" "$HOME/.iaclaw"
 "$BIN" canal whatsapp desligar --apagar >"$T/o" 2>"$T/e"; c=$?
 ok "whatsapp: --apagar recusa quando um pedaco do caminho e atalho" $([ $c = 1 ] && [ -f "$T/outro/whatsapp/sessao/creds.json" ] && grep -q "atalho" "$T/e" && echo 0 || echo 1)
-rm -f "$HOME/.dgclaw"; mv "$T/dgclaw-real" "$HOME/.dgclaw"
+rm -f "$HOME/.iaclaw"; mv "$T/iaclaw-real" "$HOME/.iaclaw"
 "$BIN" canal status >"$T/o" 2>&1; grep -q "WhatsApp: desligado (nao configurado)" "$T/o"; ok "whatsapp: status depois de apagar" $?
 
 # token nunca apareceu no argv de nenhum processo

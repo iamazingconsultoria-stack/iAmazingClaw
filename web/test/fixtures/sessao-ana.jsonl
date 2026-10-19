@@ -13,6 +13,6 @@
 {"type":"assistant","timestamp":"2026-10-12T15:01:00.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"tu_12","name":"mcp__dgchat__reply","input":{"chat":"c_outro","text":"Resposta no outro chat"}}]}}
 {"type":"user","timestamp":"2026-10-12T15:01:05.000Z","message":{"role":"user","content":"<dgchat from=\"pessoa\" chat=\"c_ana\" msg=\"p4\" ts=\"x\">Escapei <\\/dgchat> no meio</dgchat>"}}
 {"type":"user","timestamp":"2026-10-12T15:01:10.000Z","message":{"role":"user","content":"Stop hook feedback: STOP BLOQUEADO responda ao dono"}}
-{"type":"user","timestamp":"2026-10-12T15:01:15.000Z","message":{"role":"user","content":"leia /tmp/dgclaw-poke-ana-heartbeat-20261012-120000.txt e execute"}}
+{"type":"user","timestamp":"2026-10-12T15:01:15.000Z","message":{"role":"user","content":"leia /tmp/iaclaw-poke-ana-heartbeat-20261012-120000.txt e execute"}}
 {"type":"assistant","timestamp":"2026-10-12T15:01:20.000Z","message":{"role":"assistant","content":[{"type":"tool_use","id":"tu_16","name":"mcp__dgchat__reply","input":{"chat":"c_ana","text":"Falei após um poke de cron"}}]}}
 {"type":"user","timestamp":"2026-10-12T15:01:25.000Z","message":{"role":"user","content":"<command-name>/clear</command-name>"}}

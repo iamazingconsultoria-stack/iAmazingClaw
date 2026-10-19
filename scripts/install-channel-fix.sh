@@ -1,28 +1,28 @@
 #!/bin/bash
 # install-channel-fix.sh — Instala o mitigador do bug "canal telegram mudo no 2o start".
 #
-# Coloca um drop-in systemd com ExecStartPre no servico do IAClaw (dgclaw-<slug>.service)
+# Coloca um drop-in systemd com ExecStartPre no servico do IAClaw (iaclaw-<slug>.service)
 # que limpa a chave needs-auth do telegram antes de cada start. NAO edita a unit do IAClaw
 # (drop-in e arquivo separado em .service.d/). Idempotente.
 #
-# Uso:  sudo bash install-channel-fix.sh <.dgclaw/config.sh>
-#       sudo bash install-channel-fix.sh <.dgclaw/config.sh> --off   (remove)
+# Uso:  sudo bash install-channel-fix.sh <.iaclaw/config.sh>
+#       sudo bash install-channel-fix.sh <.iaclaw/config.sh> --off   (remove)
 
 set -uo pipefail
 
-CONFIG="${1:?Uso: install-channel-fix.sh <.dgclaw/config.sh> [--off]}"
+CONFIG="${1:?Uso: install-channel-fix.sh <.iaclaw/config.sh> [--off]}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 OFF=0; [ "${2:-}" = "--off" ] && OFF=1
 set +u; # shellcheck disable=SC1090
 source "$CONFIG"; set -u
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-SLUG="$DGCLAW_SLUG"; WS="$DGCLAW_WORKSPACE"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$WS/.dgclaw/plugin}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+SLUG="$IACLAW_SLUG"; WS="$IACLAW_WORKSPACE"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$WS/.iaclaw/plugin}"
 
-DROPDIR="/etc/systemd/system/dgclaw-${SLUG}.service.d"
-DROPIN="$DROPDIR/10-dgclaw-tg-authcache.conf"
-PRESTART="$WS/.dgclaw/prestart-clear-tg-authcache.sh"
+DROPDIR="/etc/systemd/system/iaclaw-${SLUG}.service.d"
+DROPIN="$DROPDIR/10-iaclaw-tg-authcache.conf"
+PRESTART="$WS/.iaclaw/prestart-clear-tg-authcache.sh"
 
 if [ "$OFF" = "1" ]; then
     rm -f "$DROPIN" "$PRESTART"
@@ -33,8 +33,8 @@ if [ "$OFF" = "1" ]; then
 fi
 
 # Resolve o config dir que o servico realmente usa (igual ao launch.sh do IAClaw):
-# DGCLAW_CLAUDE_CONFIG_DIR custom, senao o default /root/.claude (o servico faz unset).
-CFGDIR="${DGCLAW_CLAUDE_CONFIG_DIR:-/root/.claude}"
+# IACLAW_CLAUDE_CONFIG_DIR custom, senao o default /root/.claude (o servico faz unset).
+CFGDIR="${IACLAW_CLAUDE_CONFIG_DIR:-/root/.claude}"
 
 # 1. copia estavel do prestart no workspace do agente
 cp "$PLUGIN/scripts/prestart-clear-tg-authcache.sh" "$PRESTART"

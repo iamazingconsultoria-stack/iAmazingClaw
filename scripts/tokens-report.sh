@@ -5,9 +5,9 @@
 # Tudo parametrizado por env do contrato IAClaw. ZERO hardcode de persona/paths.
 #
 # Env:
-#   DGCLAW_WORKSPACE   (obrigatorio na pratica) — raiz do workspace da persona.
-#   DGCLAW_LOGS_DIR    (opcional)               — onde estao os *-tokens.jsonl.
-#                          Default: <ws>/.dgclaw/logs
+#   IACLAW_WORKSPACE   (obrigatorio na pratica) — raiz do workspace da persona.
+#   IACLAW_LOGS_DIR    (opcional)               — onde estao os *-tokens.jsonl.
+#                          Default: <ws>/.iaclaw/logs
 #
 # Uso:  tokens-report.sh [dias]          (default: 7)
 #       tokens-report.sh [dias] --json   (saida so JSON, pro painel/automacao)
@@ -19,8 +19,8 @@ JSON_ONLY=0
 [ "${2:-}" = "--json" ] && JSON_ONLY=1
 [ "${1:-}" = "--json" ] && { JSON_ONLY=1; DIAS=7; }
 
-WS="${DGCLAW_WORKSPACE:?tokens-report: DGCLAW_WORKSPACE nao setado}"
-LOG_DIR="${DGCLAW_LOGS_DIR:-$WS/.dgclaw/logs}"
+WS="${IACLAW_WORKSPACE:?tokens-report: IACLAW_WORKSPACE nao setado}"
+LOG_DIR="${IACLAW_LOGS_DIR:-$WS/.iaclaw/logs}"
 
 # Junta todas as linhas dos *-tokens.jsonl. Se nao houver nenhum, sai gracioso.
 shopt -s nullglob

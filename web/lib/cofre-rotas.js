@@ -36,7 +36,7 @@ function criarCofreRotas({ config, runner, cofre, voz, log }) {
   async function catalogo() {
     if (catalogoCache) return catalogoCache;
     const mjs = path.join(RAIZ_REPO, 'scripts', 'provedores', 'catalogo.mjs');
-    const json = (config.env && config.env.DGCLAW_CATALOGO) || path.join(RAIZ_REPO, 'providers', 'catalogo.json');
+    const json = (config.env && config.env.IACLAW_CATALOGO) || path.join(RAIZ_REPO, 'providers', 'catalogo.json');
     // import() dinâmico: o catálogo é ESM e o Web é CommonJS.
     const mod = await import(pathToFileURL(mjs).href);
     catalogoCache = { mod, cat: mod.carregar(json) };

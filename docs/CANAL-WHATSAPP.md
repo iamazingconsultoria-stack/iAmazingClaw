@@ -1,7 +1,7 @@
 # O canal WhatsApp do IAClaw
 
 Escrito em 12/10/2026 (card C5 da Imersão). É o contrato das peças do WhatsApp: a ponte, as tools de
-resposta, o comando `dgclaw-agente canal whatsapp` e a leitura da conversa. Quem conduz o dono pelo
+resposta, o comando `iaclaw-agente canal whatsapp` e a leitura da conversa. Quem conduz o dono pelo
 passo a passo é a skill `canais` (`skills/canais/SKILL.md`).
 
 ## O que é, em uma frase
@@ -25,9 +25,9 @@ oficial do WhatsApp.** O número conectado pode ser banido. Por isso:
 | --- | --- | --- |
 | ponte | `canais/whatsapp/ponte.mjs` | conecta ao WhatsApp, recebe, filtra pela lista e entrega ao runner; envia o que chega pelo socket |
 | dependências | `canais/whatsapp/package.json` e `package-lock.json` | só o Baileys e o logger, versões exatas, `integrity` no lock |
-| unidade | `container/units/dgclaw-whatsapp.service` | roda a ponte como `agente`; instalada na imagem, mas NÃO habilitada |
+| unidade | `container/units/iaclaw-whatsapp.service` | roda a ponte como `agente`; instalada na imagem, mas NÃO habilitada |
 | tools | `scripts/dgchat-mcp/server.mjs` | `whatsapp_reply` e `whatsapp_send_file`, que falam com o socket |
-| comando | `bin/dgclaw-agente canal whatsapp ...` | parear, permitir, remover, ligar, desligar, status |
+| comando | `bin/iaclaw-agente canal whatsapp ...` | parear, permitir, remover, ligar, desligar, status |
 | leitura | `web/lib/thread.js`, `scripts/_lib/thread_log.py` | mostram as falas do WhatsApp na conversa, com o selo |
 
 ## Versão do Baileys
@@ -61,14 +61,14 @@ Conferido em 12/10/2026 (condições do card 4):
 
 ## Arquivos na casa do agente
 
-Tudo dentro de `~/.dgclaw/whatsapp/` (pasta 700, arquivos 600). Fica fora das pastas que o painel serve e
+Tudo dentro de `~/.iaclaw/whatsapp/` (pasta 700, arquivos 600). Fica fora das pastas que o painel serve e
 fora do backup.
 
 | Arquivo | Quem escreve | O que é |
 | --- | --- | --- |
 | `sessao/` | ponte | as credenciais do aparelho conectado (`useMultiFileAuthState`). Segredo. |
-| `permitidos.json` | `dgclaw-agente canal whatsapp permitir/remover` | `{"versao":1,"numeros":["+5511987654321"]}`. Relido quando o mtime muda. |
-| `ligado` | `dgclaw-agente canal whatsapp ligar` | vazio. A unidade só sobe se ele existir (`ConditionPathExists`). |
+| `permitidos.json` | `iaclaw-agente canal whatsapp permitir/remover` | `{"versao":1,"numeros":["+5511987654321"]}`. Relido quando o mtime muda. |
+| `ligado` | `iaclaw-agente canal whatsapp ligar` | vazio. A unidade só sobe se ele existir (`ConditionPathExists`). |
 | `ponte.sock` | ponte | socket unix (600) por onde as tools pedem envio |
 | `estado.json` | ponte | `{"versao":1,"estado":"...","desde":"<iso>","numero_bot":"+55..."\|null,"motivo":"..."\|null}` |
 | `codigo` | ponte, no pareamento | uma linha, `ABCD-1234`. Apagado quando o pareamento termina ou expira. |
@@ -80,7 +80,7 @@ arquivo, esperando o dono digitar), `pareado` (pareamento concluído, ponte de p
 `conectado`, `reconectando`, `deslogado` (o WhatsApp encerrou o aparelho; é preciso parear de novo),
 `erro` (com `motivo`).
 
-O log fica em `~/.dgclaw/logs/whatsapp.log` (600) e também sai no stdout (journal da unidade).
+O log fica em `~/.iaclaw/logs/whatsapp.log` (600) e também sai no stdout (journal da unidade).
 **O log nunca guarda corpo de mensagem, código de pareamento nem credencial.** Recusa por lista é uma
 linha só: `whatsapp: recusado +5511987654321 às 14:32`.
 
@@ -111,8 +111,8 @@ linha só: `whatsapp: recusado +5511987654321 às 14:32`.
 `node ponte.mjs --logout`. Ela exporta `iniciar(opcoes)` para os testes injetarem um Baileys falso, um
 relógio e os caminhos; só importa o Baileys de verdade quando não recebe um.
 
-Ambiente: `HOME`, `DGCLAW_RUNNER_URL` (padrão `http://127.0.0.1:4300`), `DGCLAW_AGENTE_ID` (se faltar, lê
-o campo `id` de `DGCLAW_RUNNER_JSON`, padrão `/etc/dgclaw-runner/runner.json`), `RUNNER_TOKEN_FILE`
+Ambiente: `HOME`, `IACLAW_RUNNER_URL` (padrão `http://127.0.0.1:4300`), `IACLAW_AGENTE_ID` (se faltar, lê
+o campo `id` de `IACLAW_RUNNER_JSON`, padrão `/etc/iaclaw-runner/runner.json`), `RUNNER_TOKEN_FILE`
 (relido a cada envio).
 
 ### Entrada (WhatsApp para o agente)
@@ -165,7 +165,7 @@ Resposta: `{"ok":true,"para":"+55...","id":"<id da mensagem>"}` ou
 **Pastas permitidas para envio de arquivo** (revisão do card 4, 12/10): só a casa do agente
 (`/home/agente`) é raiz; nada de `/tmp`. A raiz tem de ser ela mesma (se for atalho, recusa), o caminho
 pedido e o realpath têm de cair nela, e nenhum componente a partir da casa pode começar com ponto. Isso
-barra `~/.dgclaw`, `~/.claude` (`.credentials.json`), `~/.codex`, `~/.ssh` e `/etc`, mesmo que o pedido
+barra `~/.iaclaw`, `~/.claude` (`.credentials.json`), `~/.codex`, `~/.ssh` e `/etc`, mesmo que o pedido
 venha de uma mensagem com injeção de prompt. O arquivo é aberto UMA vez, com `O_NOFOLLOW`; dali em diante
 tudo se confere e se lê pelo descritor (mesmo arquivo do `lstat` por `dev`/`ino`, arquivo comum, destino
 real em `/proc/self/fd` dentro da raiz), então trocar o arquivo por um atalho no meio do caminho não adianta.
@@ -182,7 +182,7 @@ números que o dono liberou recebem qualquer coisa). Da mesma forma, `downloadMe
 antes de se conferir o tamanho real (o limite de 25 MB olha o `fileLength` declarado); só mensagens de
 número permitido chegam a esse ponto.
 
-O mesmo vale para os arquivos de estado da pasta `~/.dgclaw/whatsapp`, que é do próprio agente
+O mesmo vale para os arquivos de estado da pasta `~/.iaclaw/whatsapp`, que é do próprio agente
 (apontado pelo card 4 em 12/10): um agente comandado por injeção de prompt e com Bash poderia gravar no
 `lids.json` um LID de outra pessoa apontando para o número do dono. Isso não lhe dá poder novo, porque o
 mesmo agente já conseguiria editar o `permitidos.json`. A defesa é a regra de autoridade (mensagem do
@@ -230,7 +230,7 @@ No `scripts/dgchat-mcp/server.mjs`, ao lado de `reply` e `send_file`:
 - `whatsapp_reply {para, texto}` (`para` obrigatório com mais de um número liberado)
 - `whatsapp_send_file {para, caminho, legenda?}` (idem)
 
-Falam com `~/.dgclaw/whatsapp/ponte.sock` (`DGCLAW_WHATSAPP_SOCK` troca o caminho, para testes). Socket
+Falam com `~/.iaclaw/whatsapp/ponte.sock` (`IACLAW_WHATSAPP_SOCK` troca o caminho, para testes). Socket
 ausente ou recusando conexão: `isError` com "O WhatsApp está desligado; fale pelo chat do IAClaw
 (tool reply)". Numa sessão paralela (`DGCHAT_SESSAO_ID` presente) as duas recusam: só a principal fala
 pelo WhatsApp. Como são MCP, funcionam igual em Claude e em Codex. No transcript ficam como
@@ -239,12 +239,12 @@ pelo WhatsApp. Como são MCP, funcionam igual em Claude e em Codex. No transcrip
 ## O comando
 
 ```
-dgclaw-agente canal whatsapp parear <numero-secundario>
-dgclaw-agente canal whatsapp permitir <numero-do-dono>
-dgclaw-agente canal whatsapp remover <numero>
-dgclaw-agente canal whatsapp ligar
-dgclaw-agente canal whatsapp desligar [--apagar]
-dgclaw-agente canal status
+iaclaw-agente canal whatsapp parear <numero-secundario>
+iaclaw-agente canal whatsapp permitir <numero-do-dono>
+iaclaw-agente canal whatsapp remover <numero>
+iaclaw-agente canal whatsapp ligar
+iaclaw-agente canal whatsapp desligar [--apagar]
+iaclaw-agente canal status
 ```
 
 - `parear`: recusa se a unidade estiver ativa; sobe a ponte em modo pareamento, em segundo plano, espera
@@ -252,10 +252,10 @@ dgclaw-agente canal status
   `estado.json`.
 - `permitir` e `remover`: editam `permitidos.json` (escrita atômica, 600). A ponte relê sozinha.
 - `ligar`: exige sessão pareada e lista com pelo menos um número; cria `ligado` e roda
-  `sudo -n systemctl enable --now dgclaw-whatsapp`. Não precisa reiniciar a sessão do agente: as tools já
+  `sudo -n systemctl enable --now iaclaw-whatsapp`. Não precisa reiniciar a sessão do agente: as tools já
   existem.
-- `desligar`: `sudo -n systemctl disable --now dgclaw-whatsapp` e apaga `ligado`. Com `--apagar`, antes
-  roda `ponte.mjs --logout` e depois apaga `~/.dgclaw/whatsapp` inteira (recusa se for atalho). Os
+- `desligar`: `sudo -n systemctl disable --now iaclaw-whatsapp` e apaga `ligado`. Com `--apagar`, antes
+  roda `ponte.mjs --logout` e depois apaga `~/.iaclaw/whatsapp` inteira (recusa se for atalho). Os
   arquivos já recebidos em `~/uploads/whatsapp` ficam.
 - `status`: estado da unidade, `estado.json` e os números permitidos. Sem segredo.
 - Recusa no Admin, com o mesmo código 2 do Telegram.

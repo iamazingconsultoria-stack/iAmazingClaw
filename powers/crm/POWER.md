@@ -1,6 +1,6 @@
 # Poder: crm (CRM / WhatsApp / vendas) — TRAVADO nesta versão
 
-> Status: **não acoplado no v1 do IAClaw.** Aparece travado em `/dgclaw:powers`. Documentação do que
+> Status: **não acoplado no v1 do IAClaw.** Aparece travado em `/iaclaw:powers`. Documentação do que
 > virá — não tente instalar.
 
 ## O que vai fazer
@@ -9,7 +9,7 @@ deals, responder mensagens, ajudar no atendimento e em propostas. Atendimento us
 (profissional), distinto do tom de redes sociais — puxado de um `support-identity` opcional.
 
 ## O que vai instalar (quando acoplado)
-- Config: `<ws>/.dgclaw/crm.json` (base URL da API, API key com escopos, número/identidade de atendimento).
+- Config: `<ws>/.iaclaw/crm.json` (base URL da API, API key com escopos, número/identidade de atendimento).
 - Skills de leitura/resposta de conversas e de proposta.
 - `powers.py enable crm`.
 
@@ -17,5 +17,5 @@ deals, responder mensagens, ajudar no atendimento e em propostas. Atendimento us
 - API key do CRM do dono (com escopo de leitura e, se for responder, de envio).
 
 ## Ativar / desativar (futuro)
-- Ativar: `/dgclaw:powers install crm`.
+- Ativar: `/iaclaw:powers install crm`.
 - Desativar: `python3 .../powers.py disable crm` (dados/credenciais preservados).

@@ -2,7 +2,7 @@
 """pulso_lib.py (IAClaw) — registro no ledger do Pulso (camada de PRECISAO) p/ crons .py.
 
 ZERO path hardcoded de maquina/agente. O ledger vai pra
-DGCLAW_PULSO_DIR (default <ws>/.dgclaw/logs/pulso), derivado de DGCLAW_WORKSPACE.
+IACLAW_PULSO_DIR (default <ws>/.iaclaw/logs/pulso), derivado de IACLAW_WORKSPACE.
 
 Uso:
     import sys, os
@@ -29,14 +29,14 @@ _EXPLICIT = {"done": False}
 
 
 def _ledger_dir() -> str:
-    d = os.environ.get("DGCLAW_PULSO_DIR")
+    d = os.environ.get("IACLAW_PULSO_DIR")
     if d:
         return d
-    ws = os.environ.get("DGCLAW_WORKSPACE")
+    ws = os.environ.get("IACLAW_WORKSPACE")
     if ws:
-        return os.path.join(ws, ".dgclaw", "logs", "pulso")
+        return os.path.join(ws, ".iaclaw", "logs", "pulso")
     return os.environ.get(
-        "PULSO_LEDGER_DIR", os.path.join(os.getcwd(), ".dgclaw", "logs", "pulso")
+        "PULSO_LEDGER_DIR", os.path.join(os.getcwd(), ".iaclaw", "logs", "pulso")
     )
 
 

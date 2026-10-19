@@ -38,7 +38,7 @@ Arquivos (todos em `scripts/`):
 - `poke-verify.py`: o **verificador** (timer 15min): varre pendentes vencidos, confere recibo,
   re-injeta, escala. **Determinístico, ZERO token LLM** (só lê arquivos).
 
-Estado, sob `<workspace>/.dgclaw/pokes/`:
+Estado, sob `<workspace>/.iaclaw/pokes/`:
 ```
 pending/<key>.json   poke aguardando recibo
 done/<key>           marcador de sucesso (ACK ou artefato detectado)
@@ -47,7 +47,7 @@ acks.log             auditoria append-only
 ```
 
 Ciclo de um poke verificável:
-1. O cron exporta `DGCLAW_POKE_VERIFY=1` (+ opções) e chama `inject_session`.
+1. O cron exporta `IACLAW_POKE_VERIFY=1` (+ opções) e chama `inject_session`.
 2. `inject_session` anexa a instrução de ACK no pokefile **e** registra o pendente no ledger
    (mesmo se a sessão estiver ocupada e o poke for adiado, assim o verificador re-injeta depois).
 3. O assistente executa e, no fim, roda `bash .../poke-ack.sh <slug> <key>` → grava `done/<key>`.
@@ -67,13 +67,13 @@ exporte as opções de verificação:
 ```bash
 source "$PLUGIN/scripts/_lib/inject.sh"
 
-export DGCLAW_POKE_VERIFY=1                       # liga o recibo
-export DGCLAW_POKE_KEY="meu-cron-${TODAY}"        # chave estável por dia (default: <tag>-<data>)
-export DGCLAW_POKE_ARTIFACT="memory/${TODAY}.md"  # opcional: artefato = recibo extra (rel ao ws)
-export DGCLAW_POKE_DEADLINE_SEC=1500              # 1ª conferência ~25min após enviar
-export DGCLAW_POKE_MAX_RETRIES=2                  # re-injeta até 2x
-export DGCLAW_POKE_RETRY_INTERVAL_SEC=1200        # 20min entre tentativas
-export DGCLAW_POKE_RETRIGGER="bash ${PLUGIN}/scripts/meu-cron.sh ${CONFIG}"  # como re-injetar
+export IACLAW_POKE_VERIFY=1                       # liga o recibo
+export IACLAW_POKE_KEY="meu-cron-${TODAY}"        # chave estável por dia (default: <tag>-<data>)
+export IACLAW_POKE_ARTIFACT="memory/${TODAY}.md"  # opcional: artefato = recibo extra (rel ao ws)
+export IACLAW_POKE_DEADLINE_SEC=1500              # 1ª conferência ~25min após enviar
+export IACLAW_POKE_MAX_RETRIES=2                  # re-injeta até 2x
+export IACLAW_POKE_RETRY_INTERVAL_SEC=1200        # 20min entre tentativas
+export IACLAW_POKE_RETRIGGER="bash ${PLUGIN}/scripts/meu-cron.sh ${CONFIG}"  # como re-injetar
 
 inject_session "$SLUG" meu-cron <<< "$PROMPT"
 ```
@@ -85,7 +85,7 @@ E o `$PROMPT` deve **instruir o assistente a deixar o artefato** (se você usar 
 fixe a data no `retrigger` (passe-a por env e leia-a no topo do script), como faz o `reflection.sh`:
 ```bash
 TODAY="${MEU_CRON_DATE:-$(date +%F)}"
-export DGCLAW_POKE_RETRIGGER="MEU_CRON_DATE=${TODAY} bash ${PLUGIN}/scripts/meu-cron.sh ${CONFIG}"
+export IACLAW_POKE_RETRIGGER="MEU_CRON_DATE=${TODAY} bash ${PLUGIN}/scripts/meu-cron.sh ${CONFIG}"
 ```
 
 Por fim, registre o timer em `install-life-timers.sh` (uma linha na array `TIMERS[]`).
@@ -101,13 +101,13 @@ e num próximo ciclo confira o marcador; alerte o dono se não aparecer N vezes.
 ## 4. Diagnóstico rápido
 ```bash
 # pendentes agora
-python3 scripts/_lib/poke_ledger.py list --ws "$DGCLAW_WORKSPACE"
+python3 scripts/_lib/poke_ledger.py list --ws "$IACLAW_WORKSPACE"
 # só os vencidos (o verificador agiria nesses)
-python3 scripts/_lib/poke_ledger.py list --ws "$DGCLAW_WORKSPACE" --due
+python3 scripts/_lib/poke_ledger.py list --ws "$IACLAW_WORKSPACE" --due
 # histórico de recibos / falhas
-cat "$DGCLAW_WORKSPACE/.dgclaw/pokes/acks.log"
+cat "$IACLAW_WORKSPACE/.iaclaw/pokes/acks.log"
 # falhas escaladas (flag p/ o dono / build-wm)
-ls "$DGCLAW_WORKSPACE/.dgclaw/pokes/failed/"
+ls "$IACLAW_WORKSPACE/.iaclaw/pokes/failed/"
 # log do verificador
-tail "$DGCLAW_WORKSPACE/.dgclaw/logs/poke-verify.log"
+tail "$IACLAW_WORKSPACE/.iaclaw/logs/poke-verify.log"
 ```

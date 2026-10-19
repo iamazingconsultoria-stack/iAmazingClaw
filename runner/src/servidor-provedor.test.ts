@@ -14,7 +14,7 @@ const amb = prepararAmbiente("servidor", {
 const OAI = chaveFalsaOpenai();
 const ANT = chaveFalsa();
 fs.writeFileSync(path.join(amb.raiz, "cofre.env"), `OPENAI_API_KEY='${OAI}'\n`);
-process.env.DGCLAW_COFRE_ARQUIVO = path.join(amb.raiz, "cofre.env");
+process.env.IACLAW_COFRE_ARQUIVO = path.join(amb.raiz, "cofre.env");
 process.env.OPENAI_API_KEY = OAI;
 // O runner cobra o Bearer do RUNNER_TOKEN_FILE em toda rota menos saúde e hook
 // (autenticacao.ts, do card 4): o teste fala com ele como o painel fala.
@@ -394,7 +394,7 @@ test("POST /api/sessoes respeita o teto RUNNER_MAX_SESSOES_EXTRAS: a 4ª dá 429
     assert.equal(barrada.status, 429);
     assert.equal(barrada.corpo.code, "LIMITE_DE_SESSOES");
     assert.match(barrada.corpo.error, /3 sessões.*limite é 3/);
-    assert.match(barrada.corpo.howToFix, /dgclaw-card fechar/);
+    assert.match(barrada.corpo.howToFix, /iaclaw-card fechar/);
     assert.match(barrada.corpo.howToFix, /RUNNER_MAX_SESSOES_EXTRAS/);
     assert.equal(gerente.porId("teto-3"), undefined, "a barrada não deixa sessão nem arquivo para trás");
 

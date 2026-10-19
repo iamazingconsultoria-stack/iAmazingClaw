@@ -86,22 +86,22 @@ class AchaSessaoSemTelegram(unittest.TestCase):
 
         with mock.patch("builtins.open", fake_open), \
              mock.patch.object(inject.subprocess, "check_output", fake_check_output):
-            return inject.find_pts("dgclaw-teste")
+            return inject.find_pts("iaclaw-teste")
 
     def test_sessao_so_painel_sem_channels(self):
-        pid, pts = self._find(["/root/.local/bin/claude --name dgclaw-teste --model opus"])
+        pid, pts = self._find(["/root/.local/bin/claude --name iaclaw-teste --model opus"])
         self.assertEqual((pid, pts), ("1000", "/dev/pts/7"))
 
     def test_sessao_com_telegram(self):
-        pid, _ = self._find(["/root/.local/bin/claude --channels plugin:telegram --name dgclaw-teste"])
+        pid, _ = self._find(["/root/.local/bin/claude --channels plugin:telegram --name iaclaw-teste"])
         self.assertEqual(pid, "1000")
 
     def test_injetor_python_fica_de_fora(self):
-        pid, _ = self._find(["python3 /x/_lib/inject.py --name dgclaw-teste oi"])
+        pid, _ = self._find(["python3 /x/_lib/inject.py --name iaclaw-teste oi"])
         self.assertIsNone(pid)
 
     def test_instalacao_npm(self):
-        pid, _ = self._find(["node /usr/lib/node_modules/@anthropic-ai/claude-code/cli.js --name dgclaw-teste"])
+        pid, _ = self._find(["node /usr/lib/node_modules/@anthropic-ai/claude-code/cli.js --name iaclaw-teste"])
         self.assertEqual(pid, "1000")
 
 

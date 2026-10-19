@@ -6,7 +6,7 @@
  * estado de sessão: pergunta ao runner (`/api/agents?todas=1`, `/input`, `/permissao`,
  * `/resume`, `/revive`, `/suspend`, `/conversation`, `POST/DELETE /api/sessoes`) e só
  * guarda o que o runner não conhece (nome escolhido na tela, estrela, arquivado, quem
- * criou, pasta) em <agentDir>/.dgclaw/panel/sessoes-local.json.
+ * criou, pasta) em <agentDir>/.iaclaw/panel/sessoes-local.json.
  *
  * Fala o mesmo contrato de /api/sessoes* do modo proxy (lib/sessoes-proxy.js), para a
  * tela e para o agente nem perceberem a diferença. Ver docs/SESSOES.md.
@@ -85,17 +85,17 @@ function nomeLimpo(nome) {
 function registrar(router, { CONFIG }) {
   const cfgArquivo = (CONFIG && CONFIG.sessoes) || {};
   const casaBruta = CONFIG.agentDir || process.cwd();
-  const arquivoRegistro = path.join(casaBruta, '.dgclaw', 'panel', 'sessoes-local.json');
+  const arquivoRegistro = path.join(casaBruta, '.iaclaw', 'panel', 'sessoes-local.json');
   const cacheFala = new Map(); // `${id}|${sessionId}|${updatedAt}` -> fala | null
   const falhasJaVistas = new Set();
 
   function ehSoLeitura() {
-    const env = (process.env.DGCLAW_PANEL_SESSOES_SO_LEITURA || '').trim().toLowerCase();
+    const env = (process.env.IACLAW_PANEL_SESSOES_SO_LEITURA || '').trim().toLowerCase();
     if (env) return ['1', 'true', 'sim', 'yes'].includes(env);
     return cfgArquivo.soLeitura === true;
   }
 
-  const agenteSlug = () => (process.env.DGCLAW_PANEL_SESSOES_AGENTE || cfgArquivo.agente || CONFIG.agentSlug || '').trim();
+  const agenteSlug = () => (process.env.IACLAW_PANEL_SESSOES_AGENTE || cfgArquivo.agente || CONFIG.agentSlug || '').trim();
 
   function casa() {
     try { return fs.realpathSync(casaBruta); } catch (e) {
@@ -110,14 +110,14 @@ function registrar(router, { CONFIG }) {
   // ─── Cliente do runner ──────────────────────────────────────
 
   function baseDoRunner() {
-    const bruta = (CONFIG.bunkerUrl || process.env.DGCLAW_BUNKER_URL || 'http://127.0.0.1:4300').trim();
+    const bruta = (CONFIG.bunkerUrl || process.env.IACLAW_BUNKER_URL || 'http://127.0.0.1:4300').trim();
     try {
       const u = new URL(bruta);
       if (u.protocol !== 'http:') throw new Error('só http');
       return u;
     } catch {
       throw new ErroLocal(503, `O endereço do runner (${bruta}) não é um endereço http válido.`, {
-        como_resolver: 'Corrija bunkerUrl no config.json do painel (ou DGCLAW_BUNKER_URL) e reinicie o agente pelo Admin.', code: 'RUNNER_FORA',
+        como_resolver: 'Corrija bunkerUrl no config.json do painel (ou IACLAW_BUNKER_URL) e reinicie o agente pelo Admin.', code: 'RUNNER_FORA',
       });
     }
   }
@@ -134,7 +134,7 @@ function registrar(router, { CONFIG }) {
       });
     }
     const dados = corpo === undefined ? null : Buffer.from(JSON.stringify(corpo), 'utf-8');
-    const headers = { ...cab, Accept: 'application/json', 'User-Agent': 'dgclaw-painel' };
+    const headers = { ...cab, Accept: 'application/json', 'User-Agent': 'iaclaw-painel' };
     if (dados) { headers['Content-Type'] = 'application/json'; headers['Content-Length'] = dados.length; }
     const timeout = ms || (metodo === 'GET' ? TIMEOUT_GET_MS : TIMEOUT_ESCRITA_MS);
     return new Promise((resolve, reject) => {
@@ -418,9 +418,9 @@ function registrar(router, { CONFIG }) {
     return d;
   }
 
-  const ehChave = (req) => !!req.dgclawAuth && req.dgclawAuth.tipo === 'chave-api';
-  const ehProxy = (req) => !!req.dgclawAuth && req.dgclawAuth.tipo === 'proxy';
-  const quemPediu = (req) => (ehChave(req) ? `chave:${req.dgclawAuth.nome}` : 'tela');
+  const ehChave = (req) => !!req.iaclawAuth && req.iaclawAuth.tipo === 'chave-api';
+  const ehProxy = (req) => !!req.iaclawAuth && req.iaclawAuth.tipo === 'proxy';
+  const quemPediu = (req) => (ehChave(req) ? `chave:${req.iaclawAuth.nome}` : 'tela');
 
   // ─── Rotas ──────────────────────────────────────────────────
 
@@ -582,7 +582,7 @@ function registrar(router, { CONFIG }) {
     return { enviado: r.status === 200, enfileirado: r.status === 202, quando, retomado };
   }
 
-  const prefixoDeChave = (req) => (ehChave(req) ? `[recado de ${req.dgclawAuth.nome} pelo painel] ` : '');
+  const prefixoDeChave = (req) => (ehChave(req) ? `[recado de ${req.iaclawAuth.nome} pelo painel] ` : '');
 
   async function rotaRecado(req, res, id) {
     const d = await lerJson(req);
@@ -836,7 +836,7 @@ function registrar(router, { CONFIG }) {
 
   const MIME_IMAGEM = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp' };
 
-  /** Caminho com algum trecho oculto (.env, .dgclaw, .ssh...) nunca é oferecido, mesmo citado. */
+  /** Caminho com algum trecho oculto (.env, .iaclaw, .ssh...) nunca é oferecido, mesmo citado. */
   const temTrechoOculto = (rel) => rel.split(path.sep).some((p) => p.startsWith('.'));
 
   function candidatosDoTexto(texto) {
@@ -964,7 +964,7 @@ function registrar(router, { CONFIG }) {
         console.log(`sessoes-local: ${metodo} /${partes.join('/')} recusado: painel em modo só leitura`);
         req.resume();
         throw new ErroLocal(403, 'Neste painel a aba Sessões é só para ler: as ações (recado, criar, arquivar, renomear...) estão desligadas porque este painel não tem a proteção de login na frente.', {
-          como_resolver: 'Para liberar as ações, tire DGCLAW_PANEL_SESSOES_SO_LEITURA (ou sessoes.soLeitura do config.json) e reinicie o painel.', code: 'SO_LEITURA',
+          como_resolver: 'Para liberar as ações, tire IACLAW_PANEL_SESSOES_SO_LEITURA (ou sessoes.soLeitura do config.json) e reinicie o painel.', code: 'SO_LEITURA',
         });
       }
       // Cookie e Access são credenciais que o navegador manda sozinho; chave de API e proxy do dono não.

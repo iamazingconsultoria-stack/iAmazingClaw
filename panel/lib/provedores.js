@@ -57,11 +57,11 @@ module.exports = function registrarRotasDeProvedor(router, { CONFIG, cofre, serv
   // ── o catálogo: o mesmo arquivo e o mesmo validador que os scripts usam ──────
   const raizes = [
     CONFIG.pluginDir,
-    CONFIG.agentDir && path.join(CONFIG.agentDir, '.dgclaw', 'plugin'),
+    CONFIG.agentDir && path.join(CONFIG.agentDir, '.iaclaw', 'plugin'),
     serverDir && path.join(serverDir, '..'),
   ];
   const arquivoMjs = achar(raizes.map((r) => r && path.join(r, 'scripts', 'provedores', 'catalogo.mjs')));
-  const arquivoJson = process.env.DGCLAW_CATALOGO
+  const arquivoJson = process.env.IACLAW_CATALOGO
     || achar(raizes.map((r) => r && path.join(r, 'providers', 'catalogo.json')));
 
   let carregado = null;
@@ -78,8 +78,8 @@ module.exports = function registrarRotasDeProvedor(router, { CONFIG, cofre, serv
 
   // ── o runner ──────────────────────────────────────────────────────────────
   function alvo() {
-    const base = (CONFIG.bunkerUrl || process.env.DGCLAW_BUNKER_URL || 'http://127.0.0.1:4001').replace(/\/+$/, '');
-    const sessao = CONFIG.bunkerCard || process.env.DGCLAW_BUNKER_CARD || null;
+    const base = (CONFIG.bunkerUrl || process.env.IACLAW_BUNKER_URL || 'http://127.0.0.1:4001').replace(/\/+$/, '');
+    const sessao = CONFIG.bunkerCard || process.env.IACLAW_BUNKER_CARD || null;
     return { base, sessao };
   }
 

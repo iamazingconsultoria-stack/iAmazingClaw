@@ -29,7 +29,7 @@ o andamento em português, com explicações e mensagens de conclusão.
 1. **Analisar as dependências.** Conferência do Ubuntu, memória, disco, portas e login do motor escolhido.
    Se algo faltar, a mensagem explica como resolver antes de continuar.
 2. **Baixar o programa.** Na primeira instalação: `git clone https://github.com/DGatoM/DG-Claw`
-   e `cd DG-Claw`. Quem recebeu o pacote compactado pode abrir a pasta extraída.
+   e `cd IA-Claw`. Quem recebeu o pacote compactado pode abrir a pasta extraída.
 3. **Definir o acesso.** Escolha um usuário para o painel. O comando é
    `sudo ./install.sh --usuario <seu-usuario> --com-imagem`, sem senha. O instalador gera um link de primeiro
    acesso, de uso único e válido por 30 minutos, onde você cadastra a senha no navegador (pelo menos
@@ -56,7 +56,7 @@ o andamento em português, com explicações e mensagens de conclusão.
 A duração depende da rede e dos pacotes já instalados. `--ensaio` mostra as mudanças previstas sem
 aplicá-las. O comando padrão leva `--com-imagem`, que começa a construir a imagem dos futuros agentes em segundo
 plano enquanto você cadastra a senha e conhece o painel (leva de 10 a 20 minutos na primeira vez).
-Acompanhe com `dgclaw imagem status`. Sem essa opção, o Admin faz essa preparação quando você cria o
+Acompanhe com `iaclaw imagem status`. Sem essa opção, o Admin faz essa preparação quando você cria o
 primeiro agente, e a espera acontece nessa hora.
 
 ## Abrir o painel
@@ -64,7 +64,7 @@ primeiro agente, e a espera acontece nessa hora.
 O final mostra **“Seu IAClaw está instalado e configurado em … Clique aqui para acessar”**,
 seguido do usuário e do link de primeiro acesso. Abra esse link no navegador, cadastre a senha e você já
 entra no chat do Admin. O link vale 30 minutos e só funciona uma vez; se expirar, gere outro com
-`sudo dgclaw primeiro-acesso`. Para trocar a senha depois, use `sudo dgclaw senha`.
+`sudo iaclaw primeiro-acesso`. Para trocar a senha depois, use `sudo iaclaw senha`.
 Daqui pra frente é pelo painel.
 
 No Admin, toque em **Quero criar meu primeiro agente**. O Admin pergunta o nome e o formulário

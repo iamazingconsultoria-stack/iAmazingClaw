@@ -4,7 +4,7 @@ description: Busca em conversas antigas e na memoria do agente IAClaw, e explica
 user-invocable: true
 ---
 
-# /dgclaw:memory: a memoria do agente
+# /iaclaw:memory: a memoria do agente
 
 Tudo local: nenhuma chave, nenhum servico de fora. A busca semantica com `GEMINI_API_KEY`
 existe como complemento opcional; a busca em conversas funciona sem ela.
@@ -15,7 +15,7 @@ Quando o dono disser "lembra quando...", "o que eu falei sobre...", "aquela vez 
 procure ANTES de responder. Rode da pasta do agente (o workspace):
 
 ```bash
-python3 .dgclaw/plugin/scripts/memory_index/conversas_fts.py buscar "palavras do assunto" --limite 5
+python3 .iaclaw/plugin/scripts/memory_index/conversas_fts.py buscar "palavras do assunto" --limite 5
 ```
 
 - Use 1 a 3 palavras que estariam no trecho: nomes, numeros, termos ("Bradesco patrocinio",
@@ -25,7 +25,7 @@ python3 .dgclaw/plugin/scripts/memory_index/conversas_fts.py buscar "palavras do
   data na resposta ("em 02/09 voce me disse que...").
 - Nada encontrado: tente outra palavra (sinonimo, nome proprio). Se ainda nao achar, diga com
   franqueza que nao achou. Nunca preencha com palpite.
-- Fora da pasta do agente: `--workspace <pasta>` antes de `buscar`, ou `DGCLAW_WORKSPACE`.
+- Fora da pasta do agente: `--workspace <pasta>` antes de `buscar`, ou `IACLAW_WORKSPACE`.
 
 Lembrete automatico: quando o dono escreve, o hook pode trazer sozinho ate 3 trechos marcados
 "CONVERSAS E MEMORIA RELACIONADAS". E dica, nao ordem: use se fizer sentido. Ele so dispara para
@@ -38,7 +38,7 @@ fala do dono por um canal (nunca para recado de rotina) e so quando o casamento 
 | Caderno do dia | `working-memory.md` | objetivos do dono, tarefas em andamento, o que o agente sabe dele, ultimas conversas, hoje, ontem |
 | Fatos de longo prazo | `MEMORY.md` | o que vale pra sempre, uma linha cada |
 | Pastas por assunto | `memory/` | diario de cada dia (`AAAA-MM-DD.md`), assuntos, skills aprendidas |
-| Busca em conversas | `.dgclaw/memory_index/conversas.db` | acha qualquer conversa ou anotacao antiga pela palavra |
+| Busca em conversas | `.iaclaw/memory_index/conversas.db` | acha qualquer conversa ou anotacao antiga pela palavra |
 
 A madrugada, em duas etapas:
 - **23:30, reflexao:** o proprio agente rele o dia, escreve o diario, atualiza objetivos,
@@ -49,16 +49,16 @@ A madrugada, em duas etapas:
 
 ## 3. Ver e conferir (o administrador)
 
-Ache o agente com `bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-dgclaw.sh"` (cada linha e
+Ache o agente com `bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-iaclaw.sh"` (cada linha e
 `slug|workspace|config|...`). Com `WS` e `CFG` em maos:
 
 ```bash
 cat "$WS/working-memory.md"                     # o caderno do dia
 cat "$WS/MEMORY.md"                             # longo prazo
 ls "$WS/memory/"                                # diarios e assuntos
-python3 "$WS/.dgclaw/plugin/scripts/memory_index/conversas_fts.py" --workspace "$WS" status
-tail -20 "$WS/.dgclaw/logs/reflection.log"      # a reflexao foi entregue?
-tail -20 "$WS/.dgclaw/logs/build-wm.log"        # a remontagem reclamou de algo?
+python3 "$WS/.iaclaw/plugin/scripts/memory_index/conversas_fts.py" --workspace "$WS" status
+tail -20 "$WS/.iaclaw/logs/reflection.log"      # a reflexao foi entregue?
+tail -20 "$WS/.iaclaw/logs/build-wm.log"        # a remontagem reclamou de algo?
 ```
 
 **A prova de que a reflexao rodou e o diario de ontem** (`memory/<ontem>.md`), nao o log. O log
@@ -77,9 +77,9 @@ Se a working-memory passar do tamanho (9 KB), o que nao cabe vai para
 ## 5. O indice da busca
 
 ```bash
-bash "$WS/.dgclaw/plugin/scripts/conversas-fts.sh" "$CFG"        # atualiza agora (incremental)
-python3 "$WS/.dgclaw/plugin/scripts/memory_index/conversas_fts.py" --workspace "$WS" reindex --do-zero   # rele tudo
-systemctl list-timers "dgclaw-*-conversas-fts*" --no-pager       # a rotina de 15 em 15 min
+bash "$WS/.iaclaw/plugin/scripts/conversas-fts.sh" "$CFG"        # atualiza agora (incremental)
+python3 "$WS/.iaclaw/plugin/scripts/memory_index/conversas_fts.py" --workspace "$WS" reindex --do-zero   # rele tudo
+systemctl list-timers "iaclaw-*-conversas-fts*" --no-pager       # a rotina de 15 em 15 min
 ```
 
 - Desligada com "indice ainda nao criado": rode a primeira linha (ou espere o build das 7h).
@@ -91,6 +91,6 @@ systemctl list-timers "dgclaw-*-conversas-fts*" --no-pager       # a rotina de 1
 
 ## 6. Consolidacao antiga (so instalacoes de antes da reflexao)
 
-O timer `dgclaw-<slug>-consolidate` (04:00, `consolidate.sh`) foi substituido pela reflexao das
+O timer `iaclaw-<slug>-consolidate` (04:00, `consolidate.sh`) foi substituido pela reflexao das
 23:30, e o `install-timers.sh` desliga ele sozinho. Se os dois estiverem ligados, o `doctor.sh
 --fix` desliga o antigo.

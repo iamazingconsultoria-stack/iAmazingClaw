@@ -27,7 +27,7 @@
 // `null` quando a resposta não é 200, e com isso morre o motivo que o servidor escreveu.
 
 (function () {
-  const BASE = window.DGCLAW_BASE || '';
+  const BASE = window.IACLAW_BASE || '';
   const POLL_RESPONDENDO_MS = 1500;
 
   // Texto livre (12/10/2026): marcas viram negrito/código/link pelo renderizador único; sem ele, escape.

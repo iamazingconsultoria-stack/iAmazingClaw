@@ -81,7 +81,7 @@ function criaInterceptor(opcoes) {
       await grava({ token, home, uid: st.uid, gid: st.gid });
     } catch (e) {
       const msg = String(e && e.message ? e.message : e).split(token).join('[token]');
-      return { erro: erro(500, `Não consegui guardar o token do Telegram de ${agente.nome} em ${home}/.dgclaw/telegram: ${msg}. O token NÃO foi guardado nem enviado ao agente.`) };
+      return { erro: erro(500, `Não consegui guardar o token do Telegram de ${agente.nome} em ${home}/.iaclaw/telegram: ${msg}. O token NÃO foi guardado nem enviado ao agente.`) };
     }
     return { mascarado: mascara(token), marca: marcaParaAgente(token) };
   }

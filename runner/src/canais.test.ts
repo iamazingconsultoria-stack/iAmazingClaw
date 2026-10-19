@@ -9,7 +9,7 @@ const { lerCanais, limparCacheNeedsAuth, pastaTelegramDesligado, arquivoDeCanais
 
 function casaComCanais(conteudo: unknown): string {
   const casa = pastaTemporaria("casa-canais");
-  fs.mkdirSync(path.join(casa, ".dgclaw"), { recursive: true });
+  fs.mkdirSync(path.join(casa, ".iaclaw"), { recursive: true });
   if (conteudo !== undefined) fs.writeFileSync(arquivoDeCanais(casa), typeof conteudo === "string" ? conteudo : JSON.stringify(conteudo));
   return casa;
 }
@@ -20,29 +20,29 @@ test("sem canais.json o Telegram está desligado, sem erro", () => {
   assert.equal(lerTexto(amb.logDoRunner).length, antes, "arquivo ausente não gera log de erro");
 });
 
-test("ligado com estado_dir dentro de .dgclaw: liga (mesmo se a pasta ainda não existe)", () => {
+test("ligado com estado_dir dentro de .iaclaw: liga (mesmo se a pasta ainda não existe)", () => {
   const casa = casaComCanais(undefined);
-  const estado = path.join(casa, ".dgclaw", "telegram");
+  const estado = path.join(casa, ".iaclaw", "telegram");
   fs.writeFileSync(arquivoDeCanais(casa), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: estado } }));
   const r = lerCanais(casa);
   assert.equal(r.telegram.ligado, true);
-  assert.equal(r.telegram.estadoDir, fs.realpathSync(path.join(casa, ".dgclaw")) + "/telegram");
+  assert.equal(r.telegram.estadoDir, fs.realpathSync(path.join(casa, ".iaclaw")) + "/telegram");
 });
 
-test("estado_dir fora de .dgclaw, ou por symlink, desliga e loga o caminho recebido e o motivo", () => {
+test("estado_dir fora de .iaclaw, ou por symlink, desliga e loga o caminho recebido e o motivo", () => {
   const casa = casaComCanais(undefined);
   const fora = pastaTemporaria("fora");
   fs.writeFileSync(arquivoDeCanais(casa), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: fora } }));
   assert.equal(lerCanais(casa).telegram.ligado, false);
   assert.match(lerTexto(amb.logDoRunner), new RegExp(`estado_dir '${fora}'.*FORA de`));
 
-  fs.symlinkSync(fora, path.join(casa, ".dgclaw", "atalho"));
-  fs.writeFileSync(arquivoDeCanais(casa), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: path.join(casa, ".dgclaw", "atalho") } }));
+  fs.symlinkSync(fora, path.join(casa, ".iaclaw", "atalho"));
+  fs.writeFileSync(arquivoDeCanais(casa), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: path.join(casa, ".iaclaw", "atalho") } }));
   const r = lerCanais(casa);
-  assert.equal(r.telegram.ligado, false, "symlink que sai de .dgclaw é recusado");
+  assert.equal(r.telegram.ligado, false, "symlink que sai de .iaclaw é recusado");
   assert.equal(r.telegram.estadoDir, null);
 
-  fs.writeFileSync(arquivoDeCanais(casa), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: path.join(casa, ".dgclaw", "..", "..", "etc") } }));
+  fs.writeFileSync(arquivoDeCanais(casa), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: path.join(casa, ".iaclaw", "..", "..", "etc") } }));
   assert.equal(lerCanais(casa).telegram.ligado, false, "caminho com .. também");
 });
 
@@ -68,10 +68,10 @@ test("campo desconhecido é ignorado com aviso que diz o nome do campo", () => {
   assert.match(log, /campo desconhecido 'telegram\.executavel'/);
 });
 
-test("a pasta do Telegram desligado é criada vazia dentro de .dgclaw", () => {
+test("a pasta do Telegram desligado é criada vazia dentro de .iaclaw", () => {
   const casa = pastaTemporaria("casa-desligado");
   const p = pastaTelegramDesligado(casa);
-  assert.equal(p, path.join(casa, ".dgclaw", "telegram-desligado"));
+  assert.equal(p, path.join(casa, ".iaclaw", "telegram-desligado"));
   assert.deepEqual(fs.readdirSync(p), []);
 });
 

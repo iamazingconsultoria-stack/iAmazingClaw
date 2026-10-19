@@ -37,8 +37,8 @@ const TETO_MENSAGENS = 400;
  * diferença custou caro em 10/08/2026:
  *
  *   plugin, rodando de dentro do repo:  <plugin>/panel/  →  ../scripts/_lib
- *   agente instalado pelo instalador:   <ws>/.dgclaw/panel/  →  o plugin fica ao
- *                                       LADO, em <ws>/.dgclaw/plugin/, porque o
+ *   agente instalado pelo instalador:   <ws>/.iaclaw/panel/  →  o plugin fica ao
+ *                                       LADO, em <ws>/.iaclaw/plugin/, porque o
  *                                       install-panel-service.sh copia só o painel
  *
  * Enquanto só o primeiro caso era considerado, o painel de um agente em produção
@@ -49,11 +49,11 @@ const TETO_MENSAGENS = 400;
  * estava ali no disco o tempo todo.
  *
  * Por isso agora se PROCURA, em ordem, e se registra o que foi encontrado. Quem
- * monta a árvore de outro jeito continua tendo a saída pelo `DGCLAW_LIB_DIR`.
+ * monta a árvore de outro jeito continua tendo a saída pelo `IACLAW_LIB_DIR`.
  */
 function acharLibDir(serverDir) {
   const candidatos = [
-    process.env.DGCLAW_LIB_DIR,
+    process.env.IACLAW_LIB_DIR,
     path.resolve(serverDir, '..', 'plugin', 'scripts', '_lib'),
     path.resolve(serverDir, '..', 'scripts', '_lib'),
   ].filter(Boolean);
@@ -71,7 +71,7 @@ function buildConversa(CONFIG, serverDir) {
     console.error(
       '[painel] NAO ACHEI o inject.py, entao a aba Conversa nao vai conseguir ler nem escrever.\n' +
       '         Procurei em:\n' + candidatos.map((c) => `           - ${c}\n`).join('') +
-      '         O que fazer: aponte DGCLAW_LIB_DIR para a pasta scripts/_lib do plugin IAClaw.',
+      '         O que fazer: aponte IACLAW_LIB_DIR para a pasta scripts/_lib do plugin IAClaw.',
     );
   }
   const INJECT = libDir ? path.join(libDir, 'inject.py') : null;
@@ -79,9 +79,9 @@ function buildConversa(CONFIG, serverDir) {
 
   const SLUG = CONFIG.agentSlug || 'agente';
   /** O id da conversa no envelope. Sem ele o agente não sabe para onde responder. */
-  const CHAT = process.env.DGCLAW_CHAT_ID || CONFIG.chat || `c_${SLUG}`;
+  const CHAT = process.env.IACLAW_CHAT_ID || CONFIG.chat || `c_${SLUG}`;
   /** Como o agente vê quem escreveu. O painel tem uma senha só, então é o dono. */
-  const DONO = CONFIG.creatorName || process.env.DGCLAW_OWNER || 'Dono';
+  const DONO = CONFIG.creatorName || process.env.IACLAW_OWNER || 'Dono';
 
   /**
    * O ambiente dos scripts. Montado À MÃO, item por item, em vez de repassar o
@@ -96,17 +96,17 @@ function buildConversa(CONFIG, serverDir) {
       LANG: process.env.LANG || 'C.UTF-8',
       PYTHONIOENCODING: 'utf-8',
       TZ: process.env.TZ || 'America/Sao_Paulo',
-      DGCLAW_SLUG: SLUG,
-      DGCLAW_WORKSPACE: CONFIG.agentDir,
-      DGCLAW_OWNER: DONO,
+      IACLAW_SLUG: SLUG,
+      IACLAW_WORKSPACE: CONFIG.agentDir,
+      IACLAW_OWNER: DONO,
     };
     const opcionais = {
-      DGCLAW_BUNKER_CARD: CONFIG.bunkerCard || process.env.DGCLAW_BUNKER_CARD,
-      DGCLAW_BUNKER_URL: CONFIG.bunkerUrl || process.env.DGCLAW_BUNKER_URL,
+      IACLAW_BUNKER_CARD: CONFIG.bunkerCard || process.env.IACLAW_BUNKER_CARD,
+      IACLAW_BUNKER_URL: CONFIG.bunkerUrl || process.env.IACLAW_BUNKER_URL,
       RUNNER_TOKEN_FILE: caminhoDoToken(CONFIG),
-      DGCLAW_CHANNEL_NAME: process.env.DGCLAW_CHANNEL_NAME,
-      DGCLAW_SESSION_DIR: process.env.DGCLAW_SESSION_DIR,
-      DGCLAW_INJECT_MODE: process.env.DGCLAW_INJECT_MODE,
+      IACLAW_CHANNEL_NAME: process.env.IACLAW_CHANNEL_NAME,
+      IACLAW_SESSION_DIR: process.env.IACLAW_SESSION_DIR,
+      IACLAW_INJECT_MODE: process.env.IACLAW_INJECT_MODE,
     };
     for (const [k, v] of Object.entries(opcionais)) if (v) e[k] = String(v);
     return e;
@@ -334,22 +334,22 @@ function buildConversa(CONFIG, serverDir) {
   function transcricaoConfigurada() {
     const base = (
       CONFIG.transcricaoUrl ||
-      process.env.DGCLAW_TRANSCRICAO_URL ||
-      process.env.DGCLAW_BUNKER_API ||
+      process.env.IACLAW_TRANSCRICAO_URL ||
+      process.env.IACLAW_BUNKER_API ||
       'http://127.0.0.1:4001'
     ).replace(/\/+$/, '');
     // O id vai na URL porque a rota tem esse formato, mas o Bunker NAO o usa
     // para transcrever: audio entra, texto sai. Por isso um agente que nao e
     // card do Bunker continua conseguindo ditar.
-    const card = CONFIG.bunkerCard || process.env.DGCLAW_BUNKER_CARD || CONFIG.agentSlug || 'painel';
+    const card = CONFIG.bunkerCard || process.env.IACLAW_BUNKER_CARD || CONFIG.agentSlug || 'painel';
     return { base, card };
   }
 
   /** O card e a plataforma que o hospeda, do jeito que este painel os conhece. */
   function cardConfigurado() {
-    const card = CONFIG.bunkerCard || process.env.DGCLAW_BUNKER_CARD;
+    const card = CONFIG.bunkerCard || process.env.IACLAW_BUNKER_CARD;
     if (!card) return null;
-    const base = (CONFIG.bunkerUrl || process.env.DGCLAW_BUNKER_URL || 'http://127.0.0.1:4001')
+    const base = (CONFIG.bunkerUrl || process.env.IACLAW_BUNKER_URL || 'http://127.0.0.1:4001')
       .replace(/\/+$/, '');
     return { card, base };
   }
@@ -649,7 +649,7 @@ function buildConversa(CONFIG, serverDir) {
               'Esse endereço é o do agente, e quem sabe transcrever é o Bunker.',
             comoResolver:
               'Ponha `transcricaoUrl` no config.json do painel apontando para o Bunker ' +
-              '(normalmente http://127.0.0.1:4001), ou defina DGCLAW_TRANSCRICAO_URL no serviço.',
+              '(normalmente http://127.0.0.1:4001), ou defina IACLAW_TRANSCRICAO_URL no serviço.',
           };
         }
         if (r.status === 503) {

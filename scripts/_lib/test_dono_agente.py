@@ -53,7 +53,7 @@ class Regras(unittest.TestCase):
                   mock.patch.dict(os.environ, {"HOME": "/root"})):
             x.start()
             self.addCleanup(x.stop)
-        os.environ.pop("DGCLAW_ROTINA_USUARIO", None)
+        os.environ.pop("IACLAW_ROTINA_USUARIO", None)
 
     def test_dono_root(self):
         with dono(0):
@@ -64,11 +64,11 @@ class Regras(unittest.TestCase):
             self.assertEqual(da.usuario_da_rotina("/ws/ana"), ("agente", "/home/agente"))
 
     def test_variavel_manda(self):
-        with dono(1001), mock.patch.dict(os.environ, {"DGCLAW_ROTINA_USUARIO": "root"}):
+        with dono(1001), mock.patch.dict(os.environ, {"IACLAW_ROTINA_USUARIO": "root"}):
             self.assertEqual(da.usuario_da_rotina("/ws/ana"), ("root", "/root"))
 
     def test_variavel_com_usuario_inexistente(self):
-        with dono(1001), mock.patch.dict(os.environ, {"DGCLAW_ROTINA_USUARIO": "fantasma"}):
+        with dono(1001), mock.patch.dict(os.environ, {"IACLAW_ROTINA_USUARIO": "fantasma"}):
             with self.assertRaises(da.ErroDono) as e:
                 da.usuario_da_rotina("/ws/ana")
         self.assertIn("fantasma", str(e.exception))
@@ -78,7 +78,7 @@ class Regras(unittest.TestCase):
             with self.assertRaises(da.ErroDono) as e:
                 da.usuario_da_rotina("/ws/ana")
         self.assertIn("4242", str(e.exception))
-        self.assertIn("DGCLAW_ROTINA_USUARIO", str(e.exception))
+        self.assertIn("IACLAW_ROTINA_USUARIO", str(e.exception))
 
     def test_pasta_inexistente_cita_o_caminho(self):
         with self.assertRaises(da.ErroDono) as e:
@@ -107,7 +107,7 @@ class Regras(unittest.TestCase):
 class Cli(unittest.TestCase):
     def _rodar(self, *args, env=None):
         e = dict(os.environ, **(env or {}))
-        e.pop("DGCLAW_ROTINA_USUARIO", None)
+        e.pop("IACLAW_ROTINA_USUARIO", None)
         e.update(env or {})
         return subprocess.run([sys.executable, str(AQUI / "dono_agente.py"), *args],
                               capture_output=True, text=True, env=e)

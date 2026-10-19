@@ -1,31 +1,31 @@
 #!/usr/bin/env bash
-# dgclaw-agente: comandos do agente IAClaw que rodam DENTRO do container, como usuario "agente".
+# iaclaw-agente: comandos do agente IAClaw que rodam DENTRO do container, como usuario "agente".
 #
 # Uso:
-#   dgclaw-agente canal telegram token              (token do bot pelo stdin)
-#   dgclaw-agente canal telegram conferir          (confere o token guardado em $HOME/.dgclaw/telegram/.env e imprime o @ do bot)
-#   dgclaw-agente canal telegram parear [--confirmar <chat_id>]
-#   dgclaw-agente canal telegram ligar
-#   dgclaw-agente canal telegram desligar [--apagar]
-#   dgclaw-agente canal whatsapp parear <numero-secundario>   (imprime so o codigo de pareamento)
-#   dgclaw-agente canal whatsapp permitir <numero-do-dono>
-#   dgclaw-agente canal whatsapp remover <numero>
-#   dgclaw-agente canal whatsapp ligar
-#   dgclaw-agente canal whatsapp desligar [--apagar]
-#   dgclaw-agente canal status
+#   iaclaw-agente canal telegram token              (token do bot pelo stdin)
+#   iaclaw-agente canal telegram conferir          (confere o token guardado em $HOME/.iaclaw/telegram/.env e imprime o @ do bot)
+#   iaclaw-agente canal telegram parear [--confirmar <chat_id>]
+#   iaclaw-agente canal telegram ligar
+#   iaclaw-agente canal telegram desligar [--apagar]
+#   iaclaw-agente canal whatsapp parear <numero-secundario>   (imprime so o codigo de pareamento)
+#   iaclaw-agente canal whatsapp permitir <numero-do-dono>
+#   iaclaw-agente canal whatsapp remover <numero>
+#   iaclaw-agente canal whatsapp ligar
+#   iaclaw-agente canal whatsapp desligar [--apagar]
+#   iaclaw-agente canal status
 #
 # Variaveis de ambiente:
-#   HOME                       casa do agente (estado em $HOME/.dgclaw)
-#   DGCLAW_TIPO                "admin" bloqueia o comando (Admin nao tem canal externo)
-#   DGCLAW_RUNNER_URL          endereco do runner (ex.: http://127.0.0.1:4100)
-#   DGCLAW_AGENTE_ID           id do agente no runner
-#   RUNNER_TOKEN_FILE          arquivo com o Bearer do runner (DGCLAW_RUNNER_TOKEN_FILE também vale)
-#   DGCLAW_TELEGRAM_API        base da API do Telegram (padrao https://api.telegram.org)
-#   DGCLAW_WHATSAPP_PONTE      caminho do ponte.mjs (padrao: canais/whatsapp/ponte.mjs ao lado deste repo,
-#                              com reserva em /opt/dgclaw/app/canais/whatsapp/ponte.mjs)
-#   DGCLAW_SYSTEMCTL           comando do systemctl, lido como palavras (padrao "sudo -n systemctl")
-#   DGCLAW_WHATSAPP_ESPERA     segundos de espera pelo codigo de pareamento (padrao 45)
-#   DGCLAW_UID                 so para testes: substitui o resultado de "id -u"
+#   HOME                       casa do agente (estado em $HOME/.iaclaw)
+#   IACLAW_TIPO                "admin" bloqueia o comando (Admin nao tem canal externo)
+#   IACLAW_RUNNER_URL          endereco do runner (ex.: http://127.0.0.1:4100)
+#   IACLAW_AGENTE_ID           id do agente no runner
+#   RUNNER_TOKEN_FILE          arquivo com o Bearer do runner (IACLAW_RUNNER_TOKEN_FILE também vale)
+#   IACLAW_TELEGRAM_API        base da API do Telegram (padrao https://api.telegram.org)
+#   IACLAW_WHATSAPP_PONTE      caminho do ponte.mjs (padrao: canais/whatsapp/ponte.mjs ao lado deste repo,
+#                              com reserva em /opt/iaclaw/app/canais/whatsapp/ponte.mjs)
+#   IACLAW_SYSTEMCTL           comando do systemctl, lido como palavras (padrao "sudo -n systemctl")
+#   IACLAW_WHATSAPP_ESPERA     segundos de espera pelo codigo de pareamento (padrao 45)
+#   IACLAW_UID                 so para testes: substitui o resultado de "id -u"
 #
 # Codigos de saida (valem para todos os canais): 0 ok, 1 erro de uso ou de dado, 2 recusado (Admin), 3 canal salvo mas
 # o reinicio nao foi pedido (sem arquivo de acesso ao runner), 4 canal salvo mas o runner
@@ -33,24 +33,24 @@
 set -euo pipefail
 umask 077
 
-API="${DGCLAW_TELEGRAM_API:-https://api.telegram.org}"
+API="${IACLAW_TELEGRAM_API:-https://api.telegram.org}"
 API="${API%/}"
-DIR="$HOME/.dgclaw"
+DIR="$HOME/.iaclaw"
 TGDIR="$DIR/telegram"
 ENVF="$TGDIR/.env"
 ACCESS="$TGDIR/access.json"
 CANAIS="$DIR/canais.json"
 WADIR="$DIR/whatsapp"
 WALOG="$DIR/logs/whatsapp-pareamento.log"
-UNIDADE="dgclaw-whatsapp"
+UNIDADE="iaclaw-whatsapp"
 PADRAO_BOT='^[0-9]{6,12}:[A-Za-z0-9_-]{30,}$'
 
-erro() { echo "dgclaw-agente: $*" >&2; }
+erro() { echo "iaclaw-agente: $*" >&2; }
 die() { erro "$*"; exit "${CODIGO:-1}"; }
 
 # Recusa no Admin
-uid="${DGCLAW_UID:-$(id -u)}"
-if [ "${DGCLAW_TIPO:-}" = "admin" ] || [ "$uid" = "0" ]; then
+uid="${IACLAW_UID:-$(id -u)}"
+if [ "${IACLAW_TIPO:-}" = "admin" ] || [ "$uid" = "0" ]; then
   CODIGO=2 die "o Admin nao tem canal externo. Canais como Telegram sao dos agentes de trabalho. Abra o agente de trabalho que vai receber o canal e peca la."
 fi
 
@@ -179,13 +179,13 @@ salvar_canais() { # $1 true|false
 }
 
 pedir_reinicio() {
-  local url="${DGCLAW_RUNNER_URL:-}" id="${DGCLAW_AGENTE_ID:-}" arq="" bearer code
+  local url="${IACLAW_RUNNER_URL:-}" id="${IACLAW_AGENTE_ID:-}" arq="" bearer code
   # RUNNER_TOKEN_FILE é o nome que o runner e o instalador usam; o outro fica por compatibilidade
-  for c in "${RUNNER_TOKEN_FILE:-}" "${DGCLAW_RUNNER_TOKEN_FILE:-}"; do
+  for c in "${RUNNER_TOKEN_FILE:-}" "${IACLAW_RUNNER_TOKEN_FILE:-}"; do
     if [ -n "$c" ] && [ -r "$c" ]; then arq="$c"; break; fi
   done
   if [ -z "$url" ] || [ -z "$id" ] || [ -z "$arq" ] || [ ! -r "$arq" ]; then
-    erro "o canal foi salvo, mas nao consegui pedir o reinicio ao runner (falta DGCLAW_RUNNER_URL, DGCLAW_AGENTE_ID ou um arquivo legivel em RUNNER_TOKEN_FILE). Peca ao dono para tocar no botao 'Reiniciar' do painel; a mudanca vale a partir do proximo inicio."
+    erro "o canal foi salvo, mas nao consegui pedir o reinicio ao runner (falta IACLAW_RUNNER_URL, IACLAW_AGENTE_ID ou um arquivo legivel em RUNNER_TOKEN_FILE). Peca ao dono para tocar no botao 'Reiniciar' do painel; a mudanca vale a partir do proximo inicio."
     return 3
   fi
   bearer="$(tr -d '\r\n' < "$arq")"
@@ -210,7 +210,7 @@ cmd_ligar() {
 cmd_desligar() {
   salvar_canais false
   if [ "${1:-}" = "--apagar" ]; then
-    # TGDIR e sempre $HOME/.dgclaw/telegram, a pasta que este comando mesmo cria
+    # TGDIR e sempre $HOME/.iaclaw/telegram, a pasta que este comando mesmo cria
     rm -rf -- "$TGDIR"
     echo "Telegram desligado e dados apagados (token e allowlist)."
   else
@@ -224,14 +224,14 @@ cmd_desligar() {
 # Acha a ponte: variavel de teste, depois o repo deste script (pelo realpath), depois a reserva da imagem.
 achar_ponte() {
   local aqui
-  if [ -n "${DGCLAW_WHATSAPP_PONTE:-}" ]; then PONTE="$DGCLAW_WHATSAPP_PONTE"; return 0; fi
+  if [ -n "${IACLAW_WHATSAPP_PONTE:-}" ]; then PONTE="$IACLAW_WHATSAPP_PONTE"; return 0; fi
   aqui="$(cd "$(dirname "$(realpath "${BASH_SOURCE[0]}")")" && pwd)"
   PONTE="$aqui/../canais/whatsapp/ponte.mjs"
-  [ -f "$PONTE" ] || PONTE="/opt/dgclaw/app/canais/whatsapp/ponte.mjs"
+  [ -f "$PONTE" ] || PONTE="/opt/iaclaw/app/canais/whatsapp/ponte.mjs"
 }
 
 # Monta o comando do systemctl como palavras (padrao: sudo -n systemctl)
-montar_systemctl() { read -r -a SC <<< "${DGCLAW_SYSTEMCTL:-sudo -n systemctl}"; }
+montar_systemctl() { read -r -a SC <<< "${IACLAW_SYSTEMCTL:-sudo -n systemctl}"; }
 
 # Normaliza um numero para so digitos com codigo de pais (a saida e sem "+"). Erra dizendo o que recebeu.
 normalizar() { # $1 = o que o dono digitou
@@ -294,7 +294,7 @@ lista_texto() { # usa LISTA
 mostrar_permitidos() { echo "Permitidos: $(lista_texto)"; }
 
 cmd_wa_permitir() {
-  [ -n "${1:-}" ] || die "uso: dgclaw-agente canal whatsapp permitir <numero-do-dono>  (exemplo: +55 11 98765-4321)"
+  [ -n "${1:-}" ] || die "uso: iaclaw-agente canal whatsapp permitir <numero-do-dono>  (exemplo: +55 11 98765-4321)"
   local d n k item achou=""
   d="$(normalizar "$1")"; n="+$d"; k="$(chave_numero "$d")"
   ler_permitidos
@@ -312,7 +312,7 @@ cmd_wa_permitir() {
 }
 
 cmd_wa_remover() {
-  [ -n "${1:-}" ] || die "uso: dgclaw-agente canal whatsapp remover <numero>"
+  [ -n "${1:-}" ] || die "uso: iaclaw-agente canal whatsapp remover <numero>"
   local d n k item novos=() tirou=""
   d="$(normalizar "$1")"; n="+$d"; k="$(chave_numero "$d")"
   ler_permitidos
@@ -338,18 +338,18 @@ resumo_estado() {
 }
 
 cmd_wa_parear() {
-  [ -n "${1:-}" ] || die "uso: dgclaw-agente canal whatsapp parear <numero-secundario>  (exemplo: +55 11 98765-4321)"
-  local d pid i max="${DGCLAW_WHATSAPP_ESPERA:-45}"
+  [ -n "${1:-}" ] || die "uso: iaclaw-agente canal whatsapp parear <numero-secundario>  (exemplo: +55 11 98765-4321)"
+  local d pid i max="${IACLAW_WHATSAPP_ESPERA:-45}"
   d="$(normalizar "$1")"
-  [[ "$max" =~ ^[0-9]+$ ]] || die "DGCLAW_WHATSAPP_ESPERA deve ser um numero de segundos (recebido: '$max')."
+  [[ "$max" =~ ^[0-9]+$ ]] || die "IACLAW_WHATSAPP_ESPERA deve ser um numero de segundos (recebido: '$max')."
   achar_ponte
   [ -f "$PONTE" ] || die "nao encontrei a ponte do WhatsApp em $PONTE. Avise quem mantem a imagem do agente."
   montar_systemctl
   if "${SC[@]}" is-active --quiet "$UNIDADE" 2>/dev/null; then
-    die "o WhatsApp ja esta ligado e usando a conexao. Desligue antes de parear: dgclaw-agente canal whatsapp desligar"
+    die "o WhatsApp ja esta ligado e usando a conexao. Desligue antes de parear: iaclaw-agente canal whatsapp desligar"
   fi
   if sessao_pareada; then
-    die "este agente ja esta pareado com um WhatsApp. Para trocar de numero, apague a conexao antiga: dgclaw-agente canal whatsapp desligar --apagar, e rode parear de novo."
+    die "este agente ja esta pareado com um WhatsApp. Para trocar de numero, apague a conexao antiga: iaclaw-agente canal whatsapp desligar --apagar, e rode parear de novo."
   fi
   garantir_pasta_wa
   mkdir -p "$DIR/logs"; chmod 700 "$DIR/logs"
@@ -403,10 +403,10 @@ cmd_wa_desligar() {
     die "$WADIR e um atalho (link), nao uma pasta de verdade. Por seguranca nao apago nada. Confira quem criou esse atalho."
   fi
   if [ -n "$apagar" ] && [ -e "$WADIR" ]; then
-    # Um atalho mais acima ($HOME/.dgclaw, por exemplo) faria o rm -rf apagar OUTRA pasta.
+    # Um atalho mais acima ($HOME/.iaclaw, por exemplo) faria o rm -rf apagar OUTRA pasta.
     local real_wadir esperado
     real_wadir="$(realpath -- "$WADIR" 2>/dev/null)" || die "nao consegui resolver o caminho real de $WADIR. Por seguranca nao apago nada."
-    esperado="$(realpath -- "$HOME" 2>/dev/null)/.dgclaw/whatsapp"
+    esperado="$(realpath -- "$HOME" 2>/dev/null)/.iaclaw/whatsapp"
     if [ "$real_wadir" != "$esperado" ]; then
       die "$WADIR aponta para $real_wadir, e nao para $esperado. Alguma pasta do caminho e um atalho. Por seguranca nao apago nada; confira quem criou esse atalho."
     fi
@@ -432,7 +432,7 @@ cmd_wa_desligar() {
       erro "aviso: nao consegui desconectar o aparelho no WhatsApp (log em $DIR/logs/whatsapp-logout.log). O aparelho pode continuar em Aparelhos conectados; remova pelo celular."
     fi
   fi
-  # WADIR e sempre $HOME/.dgclaw/whatsapp, a pasta que este comando mesmo cria (e nao e link: conferido acima)
+  # WADIR e sempre $HOME/.iaclaw/whatsapp, a pasta que este comando mesmo cria (e nao e link: conferido acima)
   rm -rf -- "$WADIR"
   echo "WhatsApp desligado e dados apagados (conexao e lista de permitidos). Os arquivos recebidos em ~/uploads/whatsapp ficaram."
 }
@@ -469,7 +469,7 @@ cmd_status() {
   status_whatsapp
 }
 
-[ "${1:-}" = "canal" ] || die "uso: dgclaw-agente canal telegram (token|conferir|parear|ligar|desligar) | canal whatsapp (parear|permitir|remover|ligar|desligar) | canal status"
+[ "${1:-}" = "canal" ] || die "uso: iaclaw-agente canal telegram (token|conferir|parear|ligar|desligar) | canal whatsapp (parear|permitir|remover|ligar|desligar) | canal status"
 shift
 case "${1:-}" in
   status) cmd_status ;;

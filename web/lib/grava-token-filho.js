@@ -27,7 +27,7 @@ function fsyncDir(dir) {
 }
 
 function principal(token, home) {
-  const dotdg = path.join(home, '.dgclaw');
+  const dotdg = path.join(home, '.iaclaw');
   const tg = path.join(dotdg, 'telegram');
   garantePasta(dotdg);
   garantePasta(tg);

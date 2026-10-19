@@ -2,7 +2,7 @@
 # reflection.sh — Reflexao noturna (23:30) da pessoa virtual. E o coracao da "vida": o
 # agente le o dia, consolida memoria, ajusta emocoes/personalidade e fecha o diario.
 #
-# DOIS MODOS (DGCLAW_REFLECT_MODE):
+# DOIS MODOS (IACLAW_REFLECT_MODE):
 #   inject   (default) ONDA A: fire-and-forget. O cron monta o prompt e INJETA um poke na
 #            sessao --channels viva (assinatura FLAT — nao queima credito de API). A propria
 #            persona executa a reflexao na sessao dela. Sessao morta -> FALHA visivel (pulso erro,
@@ -14,23 +14,23 @@
 #            leve no dia seguinte. Use onde a injecao na sessao viva NAO funciona (kernel
 #            legacy_tiocsti=0 + sem tmux). Custa API 1x/dia (so a consolidacao pede Opus).
 #
-# Uso:  bash reflection.sh <.dgclaw/config.sh>
-# Roda pelo timer dgclaw-<slug>-reflection.timer.
+# Uso:  bash reflection.sh <.iaclaw/config.sh>
+# Roda pelo timer iaclaw-<slug>-reflection.timer.
 
 set -uo pipefail
 
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
 
-SLUG="$DGCLAW_SLUG"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$DGCLAW_WORKSPACE/.dgclaw/plugin}"
-LOG="$DGCLAW_WORKSPACE/.dgclaw/logs/reflection.log"
+SLUG="$IACLAW_SLUG"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$IACLAW_WORKSPACE/.iaclaw/plugin}"
+LOG="$IACLAW_WORKSPACE/.iaclaw/logs/reflection.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null
-cd "$DGCLAW_WORKSPACE" || exit 1
+cd "$IACLAW_WORKSPACE" || exit 1
 
 # Pulso: registra ok/erro no ledger (rc final via trap EXIT). Degrada gracioso se a lib
 # nao existir. Sessao morta registra "erro" explicito (nao e mais "ok"); ocupada registra
@@ -38,11 +38,11 @@ cd "$DGCLAW_WORKSPACE" || exit 1
 # shellcheck disable=SC1091
 source "$PLUGIN/scripts/_lib/pulso-lib.sh" 2>/dev/null && pulso_auto reflection
 
-NAME="${DGCLAW_NAME:-a assistente}"
+NAME="${IACLAW_NAME:-a assistente}"
 # Data da reflexao FIXADA: se o verificador re-injetar depois da meia-noite, a data NAO pode
 # virar (senao escreveria o diario do dia errado e a chave de verificacao mudaria). O retrigger
-# passa DGCLAW_REFLECT_DATE com a data do 1o disparo.
-TODAY="${DGCLAW_REFLECT_DATE:-$(date '+%Y-%m-%d')}"
+# passa IACLAW_REFLECT_DATE com a data do 1o disparo.
+TODAY="${IACLAW_REFLECT_DATE:-$(date '+%Y-%m-%d')}"
 DOW=$(date -d "$TODAY" '+%d' 2>/dev/null || date '+%d')
 
 # ─── eco do passado (Module 4): memory_search sobre a working-memory de hoje ────
@@ -54,9 +54,9 @@ DOW=$(date -d "$TODAY" '+%d' 2>/dev/null || date '+%d')
 # (EmbeddingGemma, de graca) ou o Gemini; sem nenhum dos dois a busca ainda acha o termo
 # exato no indice. Por isso o que decide e o indice existir, e nao a chave.
 RECALL_BLOCK=""
-INDEX_DIR="${DGCLAW_MEMORY_INDEX_DIR:-$DGCLAW_WORKSPACE/.dgclaw/memory_index}"
-WM_FILE="$DGCLAW_WORKSPACE/working-memory.md"
-[ -f "$WM_FILE" ] || WM_FILE="${DGCLAW_PERSONA_DIR:-$DGCLAW_WORKSPACE/persona}/working-memory.md"
+INDEX_DIR="${IACLAW_MEMORY_INDEX_DIR:-$IACLAW_WORKSPACE/.iaclaw/memory_index}"
+WM_FILE="$IACLAW_WORKSPACE/working-memory.md"
+[ -f "$WM_FILE" ] || WM_FILE="${IACLAW_PERSONA_DIR:-$IACLAW_WORKSPACE/persona}/working-memory.md"
 # escolhe o script de busca (prefere o full, com mais contexto p/ reflexao). Copia antiga no
 # indice vence, pra nao mudar o comportamento de quem ja tinha; senao, a do plugin.
 ECHO_SEARCH=""
@@ -115,17 +115,17 @@ fi
 # conversas". E a materia-prima dos objetivos, das tarefas, das crencas e da sugestao de
 # skill. Teto de ~4 KB pra o recado nao virar um livro.
 CONVERSA_BLOCK=""
-CONVERSA=$(DGCLAW_REFLECT_DIA="$TODAY" python3 - "$PLUGIN/scripts/_lib" <<'PYCONV' 2>>"$LOG"
+CONVERSA=$(IACLAW_REFLECT_DIA="$TODAY" python3 - "$PLUGIN/scripts/_lib" <<'PYCONV' 2>>"$LOG"
 import os, sys
 from datetime import datetime, timezone, timedelta
 sys.path.insert(0, sys.argv[1])
 import thread_log
 try:
     from zoneinfo import ZoneInfo
-    tz = ZoneInfo(os.environ.get("DGCLAW_TZ") or "America/Sao_Paulo")
+    tz = ZoneInfo(os.environ.get("IACLAW_TZ") or "America/Sao_Paulo")
 except Exception:  # noqa: BLE001  python antigo: -03:00
     tz = timezone(timedelta(hours=-3))
-dia = os.environ["DGCLAW_REFLECT_DIA"]
+dia = os.environ["IACLAW_REFLECT_DIA"]
 sd = thread_log.resolve_session_dir()
 if not sd.is_dir():
     sys.exit(0)
@@ -181,7 +181,7 @@ fi
 # (o DG Alive usa pra pedir o ajuste de emocao e a evolucao da personalidade). O nucleo so
 # concatena: nao precisa saber o que cada extensao faz. Extensao sem o arquivo nao muda nada.
 EXT_BLOCK=""
-EXT_DIR="$DGCLAW_WORKSPACE/.dgclaw/ext"
+EXT_DIR="$IACLAW_WORKSPACE/.iaclaw/ext"
 if [ -d "$EXT_DIR" ]; then
     n=9   # o ultimo passo do nucleo e o 9: os da extensao continuam a contagem
     while IFS= read -r ext; do
@@ -200,7 +200,7 @@ ${n}. ${linha}"
 fi
 
 # ─── prep deterministico: monta o prompt de reflexao (sem chamar claude) ───────
-DONO="${DGCLAW_OWNER:-o dono}"
+DONO="${IACLAW_OWNER:-o dono}"
 PROMPT="Voce e ${NAME}. E noite, hora da sua REFLEXAO do dia ${TODAY}.${RECALL_BLOCK}${CONVERSA_BLOCK}
 
 Trabalhe SO com os arquivos deste diretorio, em silencio. NAO mande mensagem pra ninguem.
@@ -273,7 +273,7 @@ O combinado: na duvida, preserve. Nunca invente fato que nao esta escrito.
 No fim, escreva UMA linha de resumo do que mudou (apenas texto; nao mande pro canal)."
 
 # ─── MODO HEADLESS (claude -p) + restart-fresh — sono/vigilia ──────────────────
-# Opt-in via DGCLAW_REFLECT_MODE=headless. Use em hosts onde a injecao na sessao viva
+# Opt-in via IACLAW_REFLECT_MODE=headless. Use em hosts onde a injecao na sessao viva
 # NAO funciona (kernel legacy_tiocsti=0 + sem tmux; sessao sob expect/script): a reflexao
 # injetada nunca executa e a consolidacao fica congelada. Aqui ela roda HEADLESS (claude
 # --print, mesma identidade via AGENT.md materializado no workspace), de forma SINCRONA —
@@ -281,32 +281,32 @@ No fim, escreva UMA linha de resumo do que mudou (apenas texto; nao mande pro ca
 # (consolida o dia no working-memory) e "acorda" numa sessao leve (~base) no dia seguinte.
 # Custa credito de API 1x/dia (a consolidacao e a unica tarefa que justifica Opus); o
 # resto da vida segue na assinatura flat. Default continua 'inject' (nao quebra instalacoes).
-REFLECT_MODE="$(printf '%s' "${DGCLAW_REFLECT_MODE:-inject}" | tr 'A-Z' 'a-z')"
+REFLECT_MODE="$(printf '%s' "${IACLAW_REFLECT_MODE:-inject}" | tr 'A-Z' 'a-z')"
 
 # ─── copia de seguranca do MEMORY.md (vale para os DOIS modos) ──────────────────
 # A consolidacao reescreve o MEMORY.md e ele nao esta no Git: se o modelo apagar demais, so
 # esta foto traz de volta. A conferencia (e a restauracao, se sumir mais de 25%) acontece
 # depois: aqui mesmo no modo headless, e no modo inject em poke-ack.sh e no build-wm.sh das 7h.
-# Na re-injecao do verificador (DGCLAW_REFLECT_DATE vem preenchida) NAO tira foto nova: a
+# Na re-injecao do verificador (IACLAW_REFLECT_DATE vem preenchida) NAO tira foto nova: a
 # persona pode ter reescrito metade do MEMORY.md na primeira tentativa, e a foto nova viraria
 # a referencia da conferencia, escondendo o estrago. Vale a foto do primeiro disparo.
-if [ -n "${DGCLAW_REFLECT_DATE:-}" ]; then
+if [ -n "${IACLAW_REFLECT_DATE:-}" ]; then
     echo "[$(date '+%F %T')] reflexao ${TODAY}: re-injecao, mantenho a copia do MEMORY.md tirada no primeiro disparo" >> "$LOG"
-elif ! python3 "$PLUGIN/scripts/_lib/memoria_guarda.py" guardar --ws "$DGCLAW_WORKSPACE" >> "$LOG" 2>&1; then
+elif ! python3 "$PLUGIN/scripts/_lib/memoria_guarda.py" guardar --ws "$IACLAW_WORKSPACE" >> "$LOG" 2>&1; then
     echo "[$(date '+%F %T')] reflexao ${TODAY}: NAO consegui guardar a copia do MEMORY.md (motivo na linha acima). A reflexao vai rodar SEM copia de seguranca; se a memoria encolher, nao havera de onde restaurar." >> "$LOG"
 fi
 
 if [ "$REFLECT_MODE" = "headless" ]; then
     export PATH="${BUN_BIN_DIR:-$HOME/.bun/bin}:$HOME/.local/bin:$PATH"
     CLAUDE_BIN="${CLAUDE_BIN:-$(command -v claude || echo "$HOME/.local/bin/claude")}"
-    REFLECT_MODEL="${DGCLAW_REFLECT_MODEL:-opus}"
-    RESTART_THRESHOLD="${DGCLAW_REFLECT_RESTART_THRESHOLD:-100000}"
+    REFLECT_MODEL="${IACLAW_REFLECT_MODEL:-opus}"
+    RESTART_THRESHOLD="${IACLAW_REFLECT_RESTART_THRESHOLD:-100000}"
 
     echo "[$(date '+%F %T')] reflexao ${TODAY}: consolidacao HEADLESS (claude --print, model=$REFLECT_MODEL)" >> "$LOG"
     "$CLAUDE_BIN" --print \
         --no-session-persistence \
         --permission-mode bypassPermissions \
-        --add-dir "$DGCLAW_WORKSPACE" \
+        --add-dir "$IACLAW_WORKSPACE" \
         --model "$REFLECT_MODEL" \
         -p "$PROMPT" >> "$LOG" 2>&1
     RC=$?
@@ -314,7 +314,7 @@ if [ "$REFLECT_MODE" = "headless" ]; then
 
     # Confere se o MEMORY.md nao encolheu demais. rc 3 = restaurou a versao anterior (o aviso
     # ao dono ja saiu de dentro do script); outro rc != 0 = nao conseguiu conferir.
-    python3 "$PLUGIN/scripts/_lib/memoria_guarda.py" conferir --ws "$DGCLAW_WORKSPACE" >> "$LOG" 2>&1
+    python3 "$PLUGIN/scripts/_lib/memoria_guarda.py" conferir --ws "$IACLAW_WORKSPACE" >> "$LOG" 2>&1
     GRC=$?
     case "$GRC" in
         0) ;;
@@ -331,7 +331,7 @@ if [ "$REFLECT_MODE" = "headless" ]; then
         # --ignore-cooldown: o auto-compact do timer pode ter rodado minutos antes e o
         # cooldown bloqueava o restart noturno (bug visto na Isa em 30/06). A checagem
         # de ociosidade continua valendo (nao corta conversa tarde da noite).
-        DGCLAW_COMPACT_MODE=restart python3 "$PLUGIN/scripts/auto-compact.py" \
+        IACLAW_COMPACT_MODE=restart python3 "$PLUGIN/scripts/auto-compact.py" \
             --threshold "$RESTART_THRESHOLD" --ignore-cooldown >> "$LOG" 2>&1
     else
         echo "[$(date '+%F %T')] reflexao ${TODAY}: consolidacao FALHOU (exit $RC) — NAO reinicio (preservo a sessao)" >> "$LOG"
@@ -350,13 +350,13 @@ source "$PLUGIN/scripts/_lib/inject.sh"
 # Liga o recibo deterministico deste poke. Sucesso = a persona roda poke-ack.sh OU o
 # diario memory/<data>.md aparece escrito apos o envio (rede de seguranca). Se nenhum dos
 # dois em ~25min, o poke-verify.py re-injeta (ate 2x, de 20 em 20min) e, esgotado, alerta o dono.
-export DGCLAW_POKE_VERIFY=1
-export DGCLAW_POKE_KEY="reflection-${TODAY}"
-export DGCLAW_POKE_ARTIFACT="memory/${TODAY}.md"
-export DGCLAW_POKE_DEADLINE_SEC=1500
-export DGCLAW_POKE_MAX_RETRIES=2
-export DGCLAW_POKE_RETRY_INTERVAL_SEC=1200
-export DGCLAW_POKE_RETRIGGER="DGCLAW_REFLECT_DATE=${TODAY} bash ${PLUGIN}/scripts/reflection.sh ${CONFIG}"
+export IACLAW_POKE_VERIFY=1
+export IACLAW_POKE_KEY="reflection-${TODAY}"
+export IACLAW_POKE_ARTIFACT="memory/${TODAY}.md"
+export IACLAW_POKE_DEADLINE_SEC=1500
+export IACLAW_POKE_MAX_RETRIES=2
+export IACLAW_POKE_RETRY_INTERVAL_SEC=1200
+export IACLAW_POKE_RETRIGGER="IACLAW_REFLECT_DATE=${TODAY} bash ${PLUGIN}/scripts/reflection.sh ${CONFIG}"
 
 echo "[$(date '+%F %T')] reflexao: injetando poke (verificavel) na sessao viva de ${SLUG}" >> "$LOG"
 inject_session "$SLUG" reflection <<< "$PROMPT" >> "$LOG" 2>&1
@@ -369,7 +369,7 @@ case "$RC" in
         exit 0
         ;;
     75)
-        # O poke ja ficou como pendente no verificador (DGCLAW_POKE_VERIFY=1), que re-injeta.
+        # O poke ja ficou como pendente no verificador (IACLAW_POKE_VERIFY=1), que re-injeta.
         echo "[$(date '+%F %T')] reflexao ${TODAY}: sessao ocupada (turno em voo); o verificador re-injeta em 20 min" >> "$LOG"
         declare -F pulso >/dev/null && pulso aguardando "sessão ocupada às ${HORA}, o verificador tenta de novo em 20 min"
         exit 0

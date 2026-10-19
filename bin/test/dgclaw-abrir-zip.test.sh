@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Teste do dgclaw-abrir-zip: extração normal, não sobrescrever, zip slip, caminho absoluto,
-# link simbólico, zip bomba e limite de arquivos. Uso: bash bin/test/dgclaw-abrir-zip.test.sh
+# Teste do iaclaw-abrir-zip: extração normal, não sobrescrever, zip slip, caminho absoluto,
+# link simbólico, zip bomba e limite de arquivos. Uso: bash bin/test/iaclaw-abrir-zip.test.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BIN="$AQUI/../dgclaw-abrir-zip"
+BIN="$AQUI/../iaclaw-abrir-zip"
 T="$(mktemp -d)"
 trap 'rm -rf "$T"' EXIT
 FALHAS=0; N=0
@@ -19,7 +19,7 @@ with zipfile.ZipFile(f"{t}/normal.zip", "w") as z:
 with zipfile.ZipFile(f"{t}/slip.zip", "w") as z:
     z.writestr("../fora.txt", "x")
 with zipfile.ZipFile(f"{t}/abs.zip", "w") as z:
-    z.writestr("/tmp/dgclaw-abs-teste.txt", "x")
+    z.writestr("/tmp/iaclaw-abs-teste.txt", "x")
 with zipfile.ZipFile(f"{t}/link.zip", "w") as z:
     i = zipfile.ZipInfo("atalho")
     i.external_attr = (stat.S_IFLNK | 0o777) << 16
@@ -50,7 +50,7 @@ SAIDA="$("$BIN" "$T/slip.zip" 2>&1)"; RC=$?
 ok "zip com ../ é recusado antes de extrair" $?
 
 SAIDA="$("$BIN" "$T/abs.zip" 2>&1)"; RC=$?
-[ "$RC" = 1 ] && [[ "$SAIDA" == *"caminho absoluto"* ]] && [ ! -e /tmp/dgclaw-abs-teste.txt ] && [ ! -e "$T/abs-extraido" ]
+[ "$RC" = 1 ] && [[ "$SAIDA" == *"caminho absoluto"* ]] && [ ! -e /tmp/iaclaw-abs-teste.txt ] && [ ! -e "$T/abs-extraido" ]
 ok "zip com caminho absoluto é recusado" $?
 
 SAIDA="$("$BIN" "$T/link.zip" 2>&1)"; RC=$?
@@ -61,12 +61,12 @@ SAIDA="$("$BIN" "$T/bomba.zip" 2>&1)"; RC=$?
 [ "$RC" = 1 ] && [[ "$SAIDA" == *"zip bomba"* ]] && [ ! -e "$T/bomba-extraido" ]
 ok "zip bomba por razão de compressão é recusado" $?
 
-SAIDA="$(DGCLAW_ZIP_MAX_MB=10 DGCLAW_ZIP_MAX_RAZAO=100000 "$BIN" "$T/bomba.zip" 2>&1)"; RC=$?
-[ "$RC" = 1 ] && [[ "$SAIDA" == *"DGCLAW_ZIP_MAX_MB"* ]]
+SAIDA="$(IACLAW_ZIP_MAX_MB=10 IACLAW_ZIP_MAX_RAZAO=100000 "$BIN" "$T/bomba.zip" 2>&1)"; RC=$?
+[ "$RC" = 1 ] && [[ "$SAIDA" == *"IACLAW_ZIP_MAX_MB"* ]]
 ok "zip acima do tamanho total é recusado" $?
 
-SAIDA="$(DGCLAW_ZIP_MAX_ARQUIVOS=5 "$BIN" "$T/muitos.zip" 2>&1)"; RC=$?
-[ "$RC" = 1 ] && [[ "$SAIDA" == *"DGCLAW_ZIP_MAX_ARQUIVOS"* ]]
+SAIDA="$(IACLAW_ZIP_MAX_ARQUIVOS=5 "$BIN" "$T/muitos.zip" 2>&1)"; RC=$?
+[ "$RC" = 1 ] && [[ "$SAIDA" == *"IACLAW_ZIP_MAX_ARQUIVOS"* ]]
 ok "zip com arquivos demais é recusado" $?
 
 SAIDA="$("$BIN" "$T/falso.zip" 2>&1)"; RC=$?

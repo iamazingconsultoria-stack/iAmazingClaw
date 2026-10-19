@@ -38,15 +38,15 @@ mensagem mandada pelo Telegram aparece no chat do navegador na ordem certa, sem 
 
 1. **O chat funciona sem canal nenhum.** O agente nasce falando pelo IAClaw Web. Telegram e
    WhatsApp são opcionais e se ligam por pedido em linguagem natural (skill `canais`).
-2. **Ligar ou desligar um canal não perde a conversa.** O comando `dgclaw-agente canal telegram
-   ligar|desligar` grava `~/.dgclaw/canais.json` e pede `POST /api/agents/<id>/reiniciar` ao runner,
+2. **Ligar ou desligar um canal não perde a conversa.** O comando `iaclaw-agente canal telegram
+   ligar|desligar` grava `~/.iaclaw/canais.json` e pede `POST /api/agents/<id>/reiniciar` ao runner,
    que sobe o mesmo terminal com `retomar` (mesma conversa, argumentos novos).
 3. **Só a principal escuta o canal.** Sessões paralelas (cards) e motor Codex rodam com o Telegram
    desligado de propósito, senão uma delas consumiria as mensagens do bot e jogaria fora.
 4. **O Admin não tem canal.** Ele só fala pelo chat do Web, e lá aceita comandos de terminal crus
    (`/compact`, `/clear`), porque o chat digita no PTY dele.
 5. **Segredo não passa pelo terminal.** Se o dono colar no chat um token do BotFather, o Web guarda o
-   token direto em `~/.dgclaw/telegram/.env` do agente e manda ao terminal só
+   token direto em `~/.iaclaw/telegram/.env` do agente e manda ao terminal só
    `[token do Telegram guardado com segurança, final XXXX]`. O token não entra no transcript.
 
 ## Onde está cada coisa

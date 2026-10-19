@@ -34,13 +34,13 @@ Por que existe (requisito da "dieta de contexto" / sono-vigilia):
   responde "qual post?" a um "pode resumir". Eles nao leem a mesma coisa.
   Este modulo extrai EXATAMENTE o que apareceu no canal do dono, em ordem, marcado
   por origem (dono / persona-direta / persona-cron). A instrucao interna do cron
-  ("leia /tmp/dgclaw-poke-... e execute") fica de FORA — ela nunca chegou no canal,
+  ("leia /tmp/iaclaw-poke-... e execute") fica de FORA — ela nunca chegou no canal,
   entao nao pode ser confundida com "o dono disse".
 
   Esse log entra no CARRY-OVER (working-memory) antes de um restart-com-carry-over
   (auto-compact / reflexao), pra a sessao fresca acordar sabendo a conversa recente.
 
-GENERALIZADO pro contrato IAClaw: ZERO hardcode de persona/paths. Tudo por env DGCLAW_*.
+GENERALIZADO pro contrato IAClaw: ZERO hardcode de persona/paths. Tudo por env IACLAW_*.
 
 O que conta como mensagem da thread:
   - ENTRADA (dono), pelo Telegram: user turn cujo conteudo comeca com
@@ -55,7 +55,7 @@ O que conta como mensagem da thread:
     "persona-direta" se foi msg do dono.
 
 O que NAO conta (fica fora da thread):
-  - Poke de cron: user turn "leia /tmp/dgclaw-poke-<slug>-<tag>-... e execute" — so
+  - Poke de cron: user turn "leia /tmp/iaclaw-poke-<slug>-<tag>-... e execute" — so
     muda o gatilho corrente (pra atribuir as saidas seguintes como persona-cron).
   - Recado que o SISTEMA escreveu como se fosse user turn ("Stop hook feedback",
     "[Request interrupted", "Caveat:", a cobranca "STOP BLOQUEADO"). Contar isso como
@@ -64,14 +64,14 @@ O que NAO conta (fica fora da thread):
   - thinking, tool_result, edits, /compact, etc.
 
 Env:
-  DGCLAW_WORKSPACE        raiz do workspace da persona (p/ derivar o session dir).
-  DGCLAW_SESSION_DIR      override do dir dos transcripts .jsonl. Default:
+  IACLAW_WORKSPACE        raiz do workspace da persona (p/ derivar o session dir).
+  IACLAW_SESSION_DIR      override do dir dos transcripts .jsonl. Default:
                             ~/.claude/projects/<workspace com '/' -> '-'>.
-  DGCLAW_CHANNEL_SOURCE   marca do canal no <channel source="...">. Default
+  IACLAW_CHANNEL_SOURCE   marca do canal no <channel source="...">. Default
                             "plugin:telegram:telegram".
-  DGCLAW_SEND_TOOL_HINTS  CSV de substrings que identificam a tool de envio da persona.
+  IACLAW_SEND_TOOL_HINTS  CSV de substrings que identificam a tool de envio da persona.
                             Default cobre o plugin oficial de Telegram E a tool do painel.
-  DGCLAW_OWNER            nome de exibicao do dono quando o <channel> nao traz user=.
+  IACLAW_OWNER            nome de exibicao do dono quando o <channel> nao traz user=.
                             Default "Dono".
 
 Uso (CLI):
@@ -98,21 +98,21 @@ def _env(name, default=""):
 
 def resolve_session_dir() -> Path:
     """Dir dos transcripts .jsonl. Mesma convencao do inject.py/auto-compact.py:
-    DGCLAW_SESSION_DIR, ou ~/.claude/projects/<workspace com '/' -> '-'>."""
-    override = _env("DGCLAW_SESSION_DIR")
+    IACLAW_SESSION_DIR, ou ~/.claude/projects/<workspace com '/' -> '-'>."""
+    override = _env("IACLAW_SESSION_DIR")
     if override:
         return Path(override).resolve()
-    ws = Path(_env("DGCLAW_WORKSPACE") or os.getcwd()).resolve()
+    ws = Path(_env("IACLAW_WORKSPACE") or os.getcwd()).resolve()
     encoded = str(ws).replace("/", "-")
     return Path.home() / ".claude" / "projects" / encoded
 
 
 def _channel_source() -> str:
-    return _env("DGCLAW_CHANNEL_SOURCE") or "plugin:telegram:telegram"
+    return _env("IACLAW_CHANNEL_SOURCE") or "plugin:telegram:telegram"
 
 
 def _send_tool_hints() -> tuple:
-    raw = _env("DGCLAW_SEND_TOOL_HINTS")
+    raw = _env("IACLAW_SEND_TOOL_HINTS")
     if raw:
         hints = tuple(h.strip() for h in raw.split(",") if h.strip())
         if hints:
@@ -125,12 +125,12 @@ def _send_tool_hints() -> tuple:
 
 
 def _owner_name() -> str:
-    return _env("DGCLAW_OWNER") or "Dono"
+    return _env("IACLAW_OWNER") or "Dono"
 
 
 # poke interno de cron (NAO e mensagem do canal). Casa o caminho do poke file gerado
-# por _lib/inject.sh: /tmp/dgclaw-poke-<slug>-<tag>-<YYYYMMDD>-<HHMMSS>.txt
-_POKE_RE = re.compile(r'/tmp/dgclaw-poke-([a-zA-Z0-9_.-]+?)-\d{8}-\d{6}\.txt')
+# por _lib/inject.sh: /tmp/iaclaw-poke-<slug>-<tag>-<YYYYMMDD>-<HHMMSS>.txt
+_POKE_RE = re.compile(r'/tmp/iaclaw-poke-([a-zA-Z0-9_.-]+?)-\d{8}-\d{6}\.txt')
 _CHANNEL_OPEN = re.compile(r'^<channel\b[^>]*>', re.S)
 _CHANNEL_USER = re.compile(r'\buser="([^"]*)"')
 
@@ -688,7 +688,7 @@ def format_md(events, max_chars=320):
 def main():
     ap = argparse.ArgumentParser(description="Log canonico da thread do canal (IAClaw).")
     g = ap.add_mutually_exclusive_group(required=True)
-    g.add_argument("--session", help="customTitle da sessao (ex: dgclaw-<slug>)")
+    g.add_argument("--session", help="customTitle da sessao (ex: iaclaw-<slug>)")
     g.add_argument("--jsonl", help="caminho direto do .jsonl")
     ap.add_argument("--last", type=int, default=14)
     ap.add_argument("--chat", default=None,

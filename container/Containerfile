@@ -3,7 +3,7 @@
 #
 # Contexto de build = raiz do repositório:
 #   podman build --ignorefile container/ignore \
-#     -t localhost/dgclaw-agente:<versao> -t localhost/dgclaw-agente:latest \
+#     -t localhost/iaclaw-agente:<versao> -t localhost/iaclaw-agente:latest \
 #     -f container/Containerfile .
 # Perfil pesado (Chromium + Xvfb): acrescente --build-arg COM_NAVEGADOR=1.
 # Detalhes, tamanhos e montagens em container/README.md.
@@ -38,7 +38,7 @@ RUN npm ci && npm run build && npm prune --omit=dev && npm cache clean --force
 # ---------------------------------------------------------------------------
 FROM docker.io/library/ubuntu:24.04 AS base
 
-ARG DGCLAW_VERSAO=dev
+ARG IACLAW_VERSAO=dev
 ARG COM_NAVEGADOR=1
 ARG NODE_MAJOR=22
 # Versões fixadas: a imagem tem que sair igual hoje e daqui a seis meses.
@@ -47,7 +47,7 @@ ARG CODEX_VERSAO=0.162.1
 ARG BUN_VERSAO=1.4.3
 
 LABEL org.opencontainers.image.title="IAClaw agente" \
-      org.opencontainers.image.version="${DGCLAW_VERSAO}" \
+      org.opencontainers.image.version="${IACLAW_VERSAO}" \
       org.opencontainers.image.source="https://github.com/DGatoM/DG-Claw"
 
 ENV DEBIAN_FRONTEND=noninteractive
@@ -100,7 +100,7 @@ RUN curl --proto '=https' --tlsv1.2 -fsSL https://deb.nodesource.com/gpgkey/node
 # próprio login e ela fica na casa dele. O Bun entra porque o plugin oficial do
 # Telegram roda nele; fica em /usr/bin, portanto no PATH do agente e das unidades.
 # O plugin em si NÃO vai na imagem: a casa /home/agente é montada do host e esconderia
-# a instalação, então quem a faz é o "dgclaw agente criar".
+# a instalação, então quem a faz é o "iaclaw agente criar".
 RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSAO}" "@openai/codex@${CODEX_VERSAO}" "bun@${BUN_VERSAO}" \
     && npm cache clean --force
 
@@ -144,8 +144,8 @@ RUN printf '%s\n' \
       'export CODEX_HOME=/home/agente/.codex' \
       'export TZ=America/Sao_Paulo' \
       'export PLAYWRIGHT_BROWSERS_PATH=/opt/playwright' \
-      'export DGCLAW_RUNNER_URL=http://127.0.0.1:4300' \
-      'export RUNNER_TOKEN_FILE=/run/dgclaw/segredos/runner.token' \
+      'export IACLAW_RUNNER_URL=http://127.0.0.1:4300' \
+      'export RUNNER_TOKEN_FILE=/run/iaclaw/segredos/runner.token' \
       'export PATH=/opt/venv/bin:/home/agente/.local/bin:$PATH' \
       > /etc/profile.d/agente.sh
 ENV HOME=/home/agente
@@ -169,37 +169,37 @@ FROM base AS final
 
 # As duas unidades do contrato. No build não há systemd rodando: "systemctl enable"
 # só cria os links, e é isso que queremos. O ConditionPathExists de cada uma segura
-# a subida até o "dgclaw agente criar" entregar runner.json e painel.env.
-COPY container/units/dgclaw-runner.service container/units/dgclaw-painel.service /etc/systemd/system/
+# a subida até o "iaclaw agente criar" entregar runner.json e painel.env.
+COPY container/units/iaclaw-runner.service container/units/iaclaw-painel.service /etc/systemd/system/
 # Ponto de montagem (somente leitura, vindo do host) do runner.json do agente.
-RUN mkdir -p /etc/dgclaw-runner && chmod 755 /etc/dgclaw-runner
-RUN systemctl enable dgclaw-runner.service dgclaw-painel.service
+RUN mkdir -p /etc/iaclaw-runner && chmod 755 /etc/iaclaw-runner
+RUN systemctl enable iaclaw-runner.service iaclaw-painel.service
 # A ponte do WhatsApp vem na imagem, mas FICA DE FORA do "systemctl enable" de propósito:
-# só sobe quando o dono liga o canal ("dgclaw-agente canal whatsapp ligar"), que cria o
+# só sobe quando o dono liga o canal ("iaclaw-agente canal whatsapp ligar"), que cria o
 # arquivo "ligado" (o ConditionPathExists da unidade) e habilita a unidade.
-COPY container/units/dgclaw-whatsapp.service /etc/systemd/system/
+COPY container/units/iaclaw-whatsapp.service /etc/systemd/system/
 
 # O plugin inteiro (o que container/ignore deixar passar). O runner vem do estágio de
 # build, então o código-fonte que veio junto sai antes de ele entrar.
-COPY . /opt/dgclaw/app
-RUN rm -rf /opt/dgclaw/app/runner /opt/dgclaw/app/container
-COPY --from=runner-build /build/runner/dist /opt/dgclaw/app/runner/dist
-COPY --from=runner-build /build/runner/node_modules /opt/dgclaw/app/runner/node_modules
-COPY --from=runner-build /build/runner/package.json /opt/dgclaw/app/runner/package.json
+COPY . /opt/iaclaw/app
+RUN rm -rf /opt/iaclaw/app/runner /opt/iaclaw/app/container
+COPY --from=runner-build /build/runner/dist /opt/iaclaw/app/runner/dist
+COPY --from=runner-build /build/runner/node_modules /opt/iaclaw/app/runner/node_modules
+COPY --from=runner-build /build/runner/package.json /opt/iaclaw/app/runner/package.json
 
-# CLIs que rodam DENTRO do container (o bin/dgclaw do host não entra no PATH). O link nasce
+# CLIs que rodam DENTRO do container (o bin/iaclaw do host não entra no PATH). O link nasce
 # mesmo que o arquivo ainda não exista; fica pendente até o plugin trazer o arquivo.
-# dgclaw-card: o agente abre um card em outro provedor (a skill cai no caminho completo se
+# iaclaw-card: o agente abre um card em outro provedor (a skill cai no caminho completo se
 # o link faltar).
-# dgclaw-abrir-zip: extrai zip recebido como anexo numa pasta nova, com as travas contra zip slip e zip bomba.
-RUN ln -s /opt/dgclaw/app/bin/dgclaw-agente /usr/local/bin/dgclaw-agente \
- && ln -s /opt/dgclaw/app/bin/dgclaw-card /usr/local/bin/dgclaw-card \
- && ln -s /opt/dgclaw/app/bin/dgclaw-abrir-zip /usr/local/bin/dgclaw-abrir-zip
+# iaclaw-abrir-zip: extrai zip recebido como anexo numa pasta nova, com as travas contra zip slip e zip bomba.
+RUN ln -s /opt/iaclaw/app/bin/iaclaw-agente /usr/local/bin/iaclaw-agente \
+ && ln -s /opt/iaclaw/app/bin/iaclaw-card /usr/local/bin/iaclaw-card \
+ && ln -s /opt/iaclaw/app/bin/iaclaw-abrir-zip /usr/local/bin/iaclaw-abrir-zip
 
 # O painel é JavaScript puro (express e afins), sem parte nativa: instala aqui, sem compilador.
-RUN cd /opt/dgclaw/app/panel && npm install --omit=dev --no-audit --no-fund && npm cache clean --force
+RUN cd /opt/iaclaw/app/panel && npm install --omit=dev --no-audit --no-fund && npm cache clean --force
 
 # A ponte do WhatsApp (Baileys + pino): versões exatas e "integrity" no package-lock.json.
 # --ignore-scripts impede que qualquer script de instalação de dependência rode no build.
 # Não precisa de git nem de GitHub: o libsignal vem do registro npm ("overrides" no package.json).
-RUN cd /opt/dgclaw/app/canais/whatsapp && npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force
+RUN cd /opt/iaclaw/app/canais/whatsapp && npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force

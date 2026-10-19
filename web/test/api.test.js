@@ -26,7 +26,7 @@ async function cenario(opRunner, opWeb) {
   fs.writeFileSync(path.join(home, 'out', 'relatorio.pdf'), '0123456789');
   const agentes = [
     { slug: 'ana', nome: 'Ana', tipo: 'agente', runner: `http://127.0.0.1:${pAna}`, agente_id: 'ana1', chat_id: 'c_ana', avatar: '🌿', cor: '#2f9e5e', provedor: 'claude', modelo: 'sonnet', transcripts_dir: transcripts, home_host: home, home_container: '/home/agente' },
-    { slug: 'admin', nome: 'Admin', tipo: 'admin', runner: `http://127.0.0.1:${pAdmin}`, agente_id: 'adm1', chat_id: 'c_admin', avatar: '🛠', provedor: 'claude', modelo: 'opus', transcripts_dir: transcripts, home_host: pastaTemp('home-adm'), home_container: '/opt/dgclaw/admin' },
+    { slug: 'admin', nome: 'Admin', tipo: 'admin', runner: `http://127.0.0.1:${pAdmin}`, agente_id: 'adm1', chat_id: 'c_admin', avatar: '🛠', provedor: 'claude', modelo: 'opus', transcripts_dir: transcripts, home_host: pastaTemp('home-adm'), home_container: '/opt/iaclaw/admin' },
   ];
   const t = await subirWeb(Object.assign({ agentes }, opWeb));
   await t.login();
@@ -193,7 +193,7 @@ test('send: no Admin, "/..." vai cru; em agente comum vai dentro do envelope', a
 });
 
 test('send: vazio, grande demais, agente inexistente e JSON quebrado', async () => {
-  const s = await cenario({}, { env: { DGCLAW_WEB_MAX_TEXTO: '50' } });
+  const s = await cenario({}, { env: { IACLAW_WEB_MAX_TEXTO: '50' } });
   try {
     assert.equal((await s.t.c.post('/api/v1/agents/ana/send', { json: { text: '  ' } })).status, 400);
     assert.equal((await s.t.c.post('/api/v1/agents/ana/send', { json: { text: 'x'.repeat(51) } })).status, 413);
@@ -403,7 +403,7 @@ test('upload: grava em uploads/AAAA-MM-DD, nome seguro, enviar=0 só guarda e o 
 });
 
 test('upload: acima do limite configurado leva 413 com motivo', async () => {
-  const s = await cenario({}, { env: { DGCLAW_WEB_MAX_UPLOAD_MB: '0.0001' } });
+  const s = await cenario({}, { env: { IACLAW_WEB_MAX_UPLOAD_MB: '0.0001' } });
   try {
     const limite = 'xx99';
     const corpo = Buffer.concat([Buffer.from(`--${limite}\r\nContent-Disposition: form-data; name="file"; filename="g.bin"\r\n\r\n`), Buffer.alloc(200 * 1024, 1), Buffer.from(`\r\n--${limite}--\r\n`)]);
@@ -437,7 +437,7 @@ test('upload de arquivo que não é mídia: marcador com o caminho, MIME certo e
 });
 
 test('upload: /agents expõe o limite real e o 413 diz o tamanho do limite em MB', async () => {
-  const s = await cenario({}, { env: { DGCLAW_WEB_MAX_UPLOAD_MB: '1' } });
+  const s = await cenario({}, { env: { IACLAW_WEB_MAX_UPLOAD_MB: '1' } });
   try {
     const lista = await s.t.c.get('/api/v1/agents');
     assert.equal(lista.json.limite_upload_bytes, 1024 * 1024);

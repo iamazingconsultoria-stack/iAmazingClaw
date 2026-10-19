@@ -1,13 +1,13 @@
 ---
 name: doctor
-description: Diagnostica e conserta um assistente IAClaw que nao sobe, ficou mudo no Telegram, perdeu a personalidade, parou de rodar as rotinas ou esta com o painel fora do ar. Use quando o usuario rodar /dgclaw:doctor, disser que "o bot nao responde", "o servico fica reiniciando", "ele voltou a responder generico", "o painel nao abre", "deu erro na instalacao", ou quiser so conferir se esta tudo certo.
+description: Diagnostica e conserta um assistente IAClaw que nao sobe, ficou mudo no Telegram, perdeu a personalidade, parou de rodar as rotinas ou esta com o painel fora do ar. Use quando o usuario rodar /iaclaw:doctor, disser que "o bot nao responde", "o servico fica reiniciando", "ele voltou a responder generico", "o painel nao abre", "deu erro na instalacao", ou quiser so conferir se esta tudo certo.
 user-invocable: true
 ---
 
-# /dgclaw:doctor: diagnostico e conserto
+# /iaclaw:doctor: diagnostico e conserto
 
 **Se a pessoa chegou com uma queixa** ("ele parou", "nao responde", "deu problema"),
-use a skill `/dgclaw:socorro`: ela carrega o `docs/EMERGENCIA.md` e conduz o
+use a skill `/iaclaw:socorro`: ela carrega o `docs/EMERGENCIA.md` e conduz o
 diagnostico na ordem certa (login vencido, sobrecarga, canal, sessao travada),
 inclusive para agentes em runner ou container, que este doctor nao cobre. O doctor
 e a checagem de ponta a ponta, e o socorro usa ele no meio do caminho.
@@ -15,17 +15,17 @@ e a checagem de ponta a ponta, e o socorro usa ele no meio do caminho.
 Fale em portugues do Brasil e traduza tudo pra linguagem de gente. Primeiro
 descubra o MODO do agente:
 
-- **MODO LOCAL** (computador da pessoa; existe `.dgclaw/config.json` na pasta do
+- **MODO LOCAL** (computador da pessoa; existe `.iaclaw/config.json` na pasta do
   agente) siga "Modo local" logo abaixo.
-- **MODO SERVIDOR** (VPS com systemd; existe `.dgclaw/config.sh`) siga "Modo
+- **MODO SERVIDOR** (VPS com systemd; existe `.iaclaw/config.sh`) siga "Modo
   servidor" mais abaixo.
 
 ## Modo local
 
-Na pasta do agente (procure `Agente*/.dgclaw/config.json` no home, se precisar):
+Na pasta do agente (procure `Agente*/.iaclaw/config.json` no home, se precisar):
 
 ```bash
-cd "<pasta do agente>" && bun .dgclaw/scripts/doctor.ts
+cd "<pasta do agente>" && bun .iaclaw/scripts/doctor.ts
 ```
 
 Ele valida o token (getMe), limpa sozinho o cache que deixa o canal mudo, detecta
@@ -51,23 +51,23 @@ rotinas, injecao na sessao viva, auto-recuperacao, painel, poderes e extensoes).
 ### Achar o agente
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-dgclaw.sh"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-iaclaw.sh"
 ```
 
 Cada linha e `slug|workspace|config|...`. Se houver mais de um agente, pergunte
-qual. Guarde `WS` (workspace) e `CFG` (o `.dgclaw/config.sh`).
+qual. Guarde `WS` (workspace) e `CFG` (o `.iaclaw/config.sh`).
 
-Depois do primeiro `/dgclaw:setup` os scripts tambem vivem numa copia estavel em
-`<WS>/.dgclaw/plugin/scripts/`, que e a que os crons usam. Prefira ela:
+Depois do primeiro `/iaclaw:setup` os scripts tambem vivem numa copia estavel em
+`<WS>/.iaclaw/plugin/scripts/`, que e a que os crons usam. Prefira ela:
 
 ```bash
-PLUGIN="$WS/.dgclaw/plugin"; [ -d "$PLUGIN/scripts" ] || PLUGIN="${CLAUDE_PLUGIN_ROOT}"
+PLUGIN="$WS/.iaclaw/plugin"; [ -d "$PLUGIN/scripts" ] || PLUGIN="${CLAUDE_PLUGIN_ROOT}"
 ```
 
 ### Rodar
 
 ```bash
-sudo bash "$PLUGIN/scripts/doctor.sh" "$WS/.dgclaw/config.sh"
+sudo bash "$PLUGIN/scripts/doctor.sh" "$WS/.iaclaw/config.sh"
 ```
 
 Ele imprime `[ ok ]`, `[aviso]`, `[FALTA]` e `[consertado]`, agrupados por
@@ -78,7 +78,7 @@ Telegram e o contrario: o vigia do canal e retirado, porque ali ele so reinicia 
 Se sobrou coisa faltando, rode de novo pedindo o conserto:
 
 ```bash
-sudo bash "$PLUGIN/scripts/doctor.sh" "$WS/.dgclaw/config.sh" --fix
+sudo bash "$PLUGIN/scripts/doctor.sh" "$WS/.iaclaw/config.sh" --fix
 ```
 
 Com `--fix` ele tambem re-materializa a identidade, religa rotina parada,
@@ -90,10 +90,10 @@ Ele reinicia o servico sozinho quando o conserto so vale depois do restart.
 - **plugin telegram nao esta no config dir do servico:** a causa mais comum de bot
   mudo. Rode o `claude plugin install telegram@claude-plugins-official` no MESMO
   config dir que o servico usa (o doctor mostra o comando pronto). O servico usa o
-  config dir padrao a menos que `DGCLAW_CLAUDE_CONFIG_DIR` esteja no `config.sh`.
+  config dir padrao a menos que `IACLAW_CLAUDE_CONFIG_DIR` esteja no `config.sh`.
 - **servico no ar mas o canal nao conectou:** o bot esta mudo mesmo com o servico
   de pe. O vigia do canal reinicia em ate 2 minutos; na pressa,
-  `systemctl restart dgclaw-<slug>`.
+  `systemctl restart iaclaw-<slug>`.
 - **AGENT.md nao materializado:** e por isso que ele "voltou a responder generico".
   Rode com `--fix` e reinicie o servico.
 - **rotina parada / ausente:** a memoria nao consolida a noite e ele para de ser
@@ -114,14 +114,14 @@ Ele reinicia o servico sozinho quando o conserto so vale depois do restart.
   (uma vez, ~350 MB, sem chave e sem custo) e roda o primeiro reindex; indice vazio ou de
   outro modelo, ele so refaz o indice. Diga ao dono, em uma frase, se ela ficou LIGADA e com
   qual modelo (a linha do doctor diz). "Desligada de proposito" e escolha dele
-  (`DGCLAW_EMBED_PROVIDER=off`): nao religue sem perguntar. Detalhes em
+  (`IACLAW_EMBED_PROVIDER=off`): nao religue sem perguntar. Detalhes em
   `docs/MEMORIA-SEMANTICA.md`.
 - **CLAUDE.md sem `@MEMORY.md` / MEMORY.md sem "Regras aprendidas":** agente instalado antes
   de 05/10/2026. Ele comeca a sessao sem as regras que o dono ja ensinou. `--fix` acrescenta a
   secao no fim do CLAUDE.md (com backup) e cria a secao no MEMORY.md; vale na proxima sessao.
 - **a reflexao da noite nao escreve o diario ha N dias:** o recado sai, mas a sessao
   nao executa. Quase sempre e sessao travada ou login vencido: siga o
-  `/dgclaw:socorro` (manual, secoes 3.3 e 3.6).
+  `/iaclaw:socorro` (manual, secoes 3.3 e 3.6).
 - **mesa de tarefas:** e opcional, so pra quem tem o app DG Telegram; "desligada" e o normal
   pra quem nao tem. Pela metade, chave recusada (401) ou sem resposta: diga ao dono o que a
   linha diz e o que fazer, e NUNCA mostre a chave (nem leia o config.sh em voz alta). CLAUDE.md

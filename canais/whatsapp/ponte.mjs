@@ -8,7 +8,7 @@
 //   node ponte.mjs --parear <digitos> modo pareamento: pede o codigo e espera o dono digita-lo
 //   node ponte.mjs --logout           desconecta o aparelho no WhatsApp e sai
 //
-// Ambiente: HOME, DGCLAW_RUNNER_URL, DGCLAW_AGENTE_ID (ou o "id" do DGCLAW_RUNNER_JSON),
+// Ambiente: HOME, IACLAW_RUNNER_URL, IACLAW_AGENTE_ID (ou o "id" do IACLAW_RUNNER_JSON),
 // RUNNER_TOKEN_FILE (relido a cada envio).
 //
 // Regras que nao se negociam:
@@ -156,9 +156,9 @@ export async function iniciar(opcoes = {}) {
   const home = opcoes.home || env.HOME || os.homedir();
   const modo = opcoes.modo || 'servico';
   const agora = opcoes.agora || (() => new Date());
-  const runnerUrl = (opcoes.runnerUrl || env.DGCLAW_RUNNER_URL || 'http://127.0.0.1:4300').replace(/\/+$/, '');
-  const tokenFile = opcoes.tokenFile || env.RUNNER_TOKEN_FILE || '/run/dgclaw/segredos/runner.token';
-  const runnerJson = opcoes.runnerJson || env.DGCLAW_RUNNER_JSON || '/etc/dgclaw-runner/runner.json';
+  const runnerUrl = (opcoes.runnerUrl || env.IACLAW_RUNNER_URL || 'http://127.0.0.1:4300').replace(/\/+$/, '');
+  const tokenFile = opcoes.tokenFile || env.RUNNER_TOKEN_FILE || '/run/iaclaw/segredos/runner.token';
+  const runnerJson = opcoes.runnerJson || env.IACLAW_RUNNER_JSON || '/etc/iaclaw-runner/runner.json';
   const esperasEntrega = opcoes.esperasEntregaMs || [2000, 5000, 15000];
   const esperaReconInicial = opcoes.esperaReconexaoInicialMs ?? 2000;
   const esperaReconMax = opcoes.esperaReconexaoMaxMs ?? 60000;
@@ -169,7 +169,7 @@ export async function iniciar(opcoes = {}) {
   const timeoutExecArquivo = opcoes.timeoutExecArquivoMs ?? 120000;
   const saida = opcoes.saida || ((l) => process.stdout.write(l + '\n'));
 
-  const dirDgclaw = path.join(home, '.dgclaw');
+  const dirDgclaw = path.join(home, '.iaclaw');
   const dir = path.join(dirDgclaw, 'whatsapp');
   const dirSessao = path.join(dir, 'sessao');
   const arqPermitidos = path.join(dir, 'permitidos.json');
@@ -288,7 +288,7 @@ export async function iniciar(opcoes = {}) {
     Promise.race([Promise.allSettled([...gravacoesPendentes]), estouro]).then((r) => {
       clearTimeout(teto);
       if (r === 'estourou') {
-        registrar(`${gravacoesPendentes.size} gravacao(oes) de credenciais em ${dirSessao} nao terminaram em ${Math.round(tetoGravacaoMs / 1000)} segundos; a sessao pode estar incompleta. Se a ponte nao abrir, rode "dgclaw-agente canal whatsapp desligar --apagar" e pareie de novo.`);
+        registrar(`${gravacoesPendentes.size} gravacao(oes) de credenciais em ${dirSessao} nao terminaram em ${Math.round(tetoGravacaoMs / 1000)} segundos; a sessao pode estar incompleta. Se a ponte nao abrir, rode "iaclaw-agente canal whatsapp desligar --apagar" e pareie de novo.`);
       }
       // Um tick a mais, para o fechamento do servidor assentar antes de o chamador sair.
       setImmediate(() => resolverFim(codigo));
@@ -437,7 +437,7 @@ export async function iniciar(opcoes = {}) {
       const chave = 'ausente:' + e.code;
       if (listaCache.chave !== chave) {
         listaCache = { chave, numeros: [] };
-        registrar(`a lista de permitidos nao pode ser lida (${arqPermitidos}: ${motivoErro(e)}); ninguem pode falar com o agente. Rode "dgclaw-agente canal whatsapp permitir <numero>".`);
+        registrar(`a lista de permitidos nao pode ser lida (${arqPermitidos}: ${motivoErro(e)}); ninguem pode falar com o agente. Rode "iaclaw-agente canal whatsapp permitir <numero>".`);
       }
       return listaCache.numeros;
     }
@@ -453,11 +453,11 @@ export async function iniciar(opcoes = {}) {
         if (norm) numeros.push(norm); else invalidos.push(String(n).slice(0, 30));
       }
       if (invalidos.length) {
-        registrar(`a lista de permitidos (${arqPermitidos}) tem ${invalidos.length} numero(s) invalido(s) que foram ignorados. Rode "dgclaw-agente canal whatsapp remover <numero>" e permita de novo no formato +5511987654321.`);
+        registrar(`a lista de permitidos (${arqPermitidos}) tem ${invalidos.length} numero(s) invalido(s) que foram ignorados. Rode "iaclaw-agente canal whatsapp remover <numero>" e permita de novo no formato +5511987654321.`);
       }
     } catch (e) {
       numeros = [];
-      registrar(`a lista de permitidos esta ilegivel (${arqPermitidos}: ${motivoErro(e)}); ninguem pode falar com o agente. Rode "dgclaw-agente canal whatsapp permitir <numero>" para refazer.`);
+      registrar(`a lista de permitidos esta ilegivel (${arqPermitidos}: ${motivoErro(e)}); ninguem pode falar com o agente. Rode "iaclaw-agente canal whatsapp permitir <numero>" para refazer.`);
     }
     const mudou = listaCache.chave !== null;
     listaCache = { chave, numeros };
@@ -563,12 +563,12 @@ export async function iniciar(opcoes = {}) {
       throw new Error(`nao consegui ler o token do runner em ${tokenFile} (${motivoErro(e)}); confira se o agente esta ligado`);
     }
     if (!token) throw new Error(`o arquivo de token ${tokenFile} esta vazio; reinicie o agente`);
-    let id = opcoes.agenteId || env.DGCLAW_AGENTE_ID;
+    let id = opcoes.agenteId || env.IACLAW_AGENTE_ID;
     if (!id) {
       try {
         id = JSON.parse(fs.readFileSync(runnerJson, 'utf8')).id;
       } catch (e) {
-        throw new Error(`nao achei o id do agente: DGCLAW_AGENTE_ID nao esta definido e ${runnerJson} nao pôde ser lido (${motivoErro(e)})`);
+        throw new Error(`nao achei o id do agente: IACLAW_AGENTE_ID nao esta definido e ${runnerJson} nao pôde ser lido (${motivoErro(e)})`);
       }
     }
     if (!id) throw new Error(`o campo "id" falta em ${runnerJson}`);
@@ -693,7 +693,7 @@ export async function iniciar(opcoes = {}) {
   }
 
   // Lista de PERMITIDAS, nao de proibidas: o arquivo tem que estar na casa do agente e nenhum
-  // pedaco do caminho, a partir da raiz, pode comecar com ponto. Isso barra ~/.dgclaw, ~/.claude,
+  // pedaco do caminho, a partir da raiz, pode comecar com ponto. Isso barra ~/.iaclaw, ~/.claude,
   // ~/.codex, ~/.ssh, ~/.config e qualquer segredo futuro sem precisar lembrar de cada um.
   // So a casa e raiz: nada de pasta em /tmp, que qualquer processo poderia trocar por um atalho.
   // A raiz tem que ser ela mesma (realpath igual ao caminho); raiz que e atalho e recusada.
@@ -817,14 +817,14 @@ export async function iniciar(opcoes = {}) {
       numero = normalizar(p.para);
       if (!numero) return falha('PEDIDO_INVALIDO', motivoNumeroInvalido(p.para));
       if (!estaPermitido(numero)) {
-        return falha('FORA_DA_LISTA', `${numero} nao esta na lista de permitidos; so o dono pode liberar, com "dgclaw-agente canal whatsapp permitir ${numero}"`);
+        return falha('FORA_DA_LISTA', `${numero} nao esta na lista de permitidos; so o dono pode liberar, com "iaclaw-agente canal whatsapp permitir ${numero}"`);
       }
     } else {
       numero = destinoPadrao();
       if (!numero) {
         const n = lerPermitidos().length;
         return falha('SEM_DESTINO', n === 0
-          ? 'a lista de permitidos esta vazia; o dono libera um numero com "dgclaw-agente canal whatsapp permitir <numero>"'
+          ? 'a lista de permitidos esta vazia; o dono libera um numero com "iaclaw-agente canal whatsapp permitir <numero>"'
           : 'ha mais de um numero na lista; passe em "para" o numero do atributo "de" do envelope que voce esta respondendo');
       }
     }
@@ -838,7 +838,7 @@ export async function iniciar(opcoes = {}) {
     try {
       const sock = sockAtual;
       if (!conectado || !sock) {
-        return falha('DESCONECTADO', 'a ponte nao esta conectada ao WhatsApp agora (reconectando ou deslogada); tente de novo em instantes ou confira "dgclaw-agente canal status"');
+        return falha('DESCONECTADO', 'a ponte nao esta conectada ao WhatsApp agora (reconectando ou deslogada); tente de novo em instantes ou confira "iaclaw-agente canal status"');
       }
 
       let jid;
@@ -868,7 +868,7 @@ export async function iniciar(opcoes = {}) {
       try {
         const st = fs.lstatSync(arqSocket);
         if (!st.isSocket()) {
-          reject(new Error(`${arqSocket} existe e nao e um socket; apague-o a mao ou rode "dgclaw-agente canal whatsapp desligar"`));
+          reject(new Error(`${arqSocket} existe e nao e um socket; apague-o a mao ou rode "iaclaw-agente canal whatsapp desligar"`));
           return;
         }
         fs.unlinkSync(arqSocket);
@@ -1004,7 +1004,7 @@ export async function iniciar(opcoes = {}) {
     {
       const { state } = await abrirSocketSoLeitura();
       if (!state.creds || !state.creds.registered) {
-        registrar('a ponte ainda nao foi pareada: nao ha sessao em ' + dirSessao + '. Rode "dgclaw-agente canal whatsapp parear <numero-secundario>".');
+        registrar('a ponte ainda nao foi pareada: nao ha sessao em ' + dirSessao + '. Rode "iaclaw-agente canal whatsapp parear <numero-secundario>".');
         definirEstado('erro', 'ainda não pareado');
         finalizar(0);
         return;
@@ -1030,7 +1030,7 @@ export async function iniciar(opcoes = {}) {
       },
       aoFechar: async ({ codigo }) => {
         if (codigo === LOGGED_OUT) {
-          registrar('o WhatsApp encerrou este aparelho (401). Pareie de novo com "dgclaw-agente canal whatsapp parear <numero-secundario>".');
+          registrar('o WhatsApp encerrou este aparelho (401). Pareie de novo com "iaclaw-agente canal whatsapp parear <numero-secundario>".');
           definirEstado('deslogado', 'o WhatsApp encerrou o aparelho; é preciso parear de novo');
           finalizar(0);
           return 'parar';
@@ -1065,7 +1065,7 @@ export async function iniciar(opcoes = {}) {
       const { state } = await abrirSocketSoLeitura();
       if (state.creds && state.creds.registered) {
         // Nao mexe no estado.json: ele descreve uma ponte que funciona.
-        registrar('este agente ja esta pareado; para trocar de numero rode "dgclaw-agente canal whatsapp desligar --apagar" e pareie de novo.');
+        registrar('este agente ja esta pareado; para trocar de numero rode "iaclaw-agente canal whatsapp desligar --apagar" e pareie de novo.');
         finalizar(1);
         return;
       }

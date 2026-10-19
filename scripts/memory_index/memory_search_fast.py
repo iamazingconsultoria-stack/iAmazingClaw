@@ -32,13 +32,13 @@ Uso CLI (chamado pelo hook UserPromptSubmit, com timeout duro ~3s):
   echo '{"input":"texto da msg"}' | memory_search_fast.py
 
 Envs (contrato IAClaw):
-  DGCLAW_EMBED_PROVIDER   auto | local | gemini | off (ver embedder.py)
-  DGCLAW_WORKSPACE        raiz do workspace da persona (<ws>)
-  DGCLAW_MEMORY_INDEX_DIR dir do indice (default "<ws>/.dgclaw/memory_index")
-  DGCLAW_SLUG             slug da persona (default "agent"); usado so no path do log
-  DGCLAW_LOG_DIR          dir de logs (default "<ws>/.dgclaw/logs")
+  IACLAW_EMBED_PROVIDER   auto | local | gemini | off (ver embedder.py)
+  IACLAW_WORKSPACE        raiz do workspace da persona (<ws>)
+  IACLAW_MEMORY_INDEX_DIR dir do indice (default "<ws>/.iaclaw/memory_index")
+  IACLAW_SLUG             slug da persona (default "agent"); usado so no path do log
+  IACLAW_LOG_DIR          dir de logs (default "<ws>/.iaclaw/logs")
 
-Log de cada disparo: <DGCLAW_LOG_DIR>/memory-recall-fast.jsonl
+Log de cada disparo: <IACLAW_LOG_DIR>/memory-recall-fast.jsonl
 """
 import json, os, re, sqlite3, sys, time, unicodedata
 from pathlib import Path
@@ -49,13 +49,13 @@ def env(name, default=""):
     return os.environ.get(name, default)
 
 
-WORKSPACE = Path(env("DGCLAW_WORKSPACE") or os.getcwd())
-INDEX_DIR = Path(env("DGCLAW_MEMORY_INDEX_DIR") or (WORKSPACE / ".dgclaw" / "memory_index"))
+WORKSPACE = Path(env("IACLAW_WORKSPACE") or os.getcwd())
+INDEX_DIR = Path(env("IACLAW_MEMORY_INDEX_DIR") or (WORKSPACE / ".iaclaw" / "memory_index"))
 DB_PATH = INDEX_DIR / "chunks.db"
 VOCAB_PATH = INDEX_DIR / "baseline-vocab.json"
 
-SLUG = env("DGCLAW_SLUG", "agent")
-LOG_DIR = Path(env("DGCLAW_LOG_DIR") or (WORKSPACE / ".dgclaw" / "logs"))
+SLUG = env("IACLAW_SLUG", "agent")
+LOG_DIR = Path(env("IACLAW_LOG_DIR") or (WORKSPACE / ".iaclaw" / "logs"))
 LOG_PATH = LOG_DIR / "memory-recall-fast.jsonl"
 
 # Reaproveita do search original o embed (com o gate do provedor), a busca pelo termo

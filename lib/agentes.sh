@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# lib/agentes.sh: leitura e escrita do /etc/dgclaw/agentes.json.
+# lib/agentes.sh: leitura e escrita do /etc/iaclaw/agentes.json.
 #
 # O agentes.json e o que o IAClaw Web le para montar o seletor de agentes (ele
 # rele sozinho quando o arquivo muda). Quem escreve sao o instalador (o Admin) e
-# o `dgclaw agente criar|remover`. Por isso a escrita mora aqui, num lugar so:
+# o `iaclaw agente criar|remover`. Por isso a escrita mora aqui, num lugar so:
 #   - sempre com a trava (com_trava), para dois comandos ao mesmo tempo nao
 #     perderem a escrita um do outro;
 #   - sempre atomica (temporario + mv), para o Web nunca ler meio arquivo;

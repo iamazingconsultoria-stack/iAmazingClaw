@@ -4,7 +4,7 @@ description: Marca, lista e desmarca compromissos de verdade do agente NA MAQUIN
 user-invocable: true
 ---
 
-# /dgclaw:agenda, marcar compromisso de verdade
+# /iaclaw:agenda, marcar compromisso de verdade
 
 O dono quer que alguma coisa aconteça num horário, sem ele estar por perto. Esta skill
 transforma esse pedido num **timer do systemd**, que vive na máquina, sobrevive a reinício e
@@ -54,7 +54,7 @@ precisar perguntar nada. Compare:
 
 A hora que ele fala é a hora do relógio dele. "Cinco da tarde" é `17:00:00`, escrito assim,
 e ponto. **Não converta pra UTC, não some nem subtraia nada.** O gerenciador carimba o fuso
-do dono (`DGCLAW_TZ`) no próprio agendamento, então quem faz a conversão é o sistema, que
+do dono (`IACLAW_TZ`) no próprio agendamento, então quem faz a conversão é o sistema, que
 não erra. Fazer a conta na mão é o jeito conhecido de marcar 17h e o compromisso cair às 20h.
 
 Duas coisas que ajudam a não escorregar:
@@ -76,7 +76,7 @@ Sempre pelo gerenciador, nunca mexendo em systemd na mão:
 
 ```
 MGR="${CLAUDE_PLUGIN_ROOT}/scripts/persona-cron-mgr.py"
-CFG="<workspace>/.dgclaw/config.sh"
+CFG="<workspace>/.iaclaw/config.sh"
 
 python3 "$MGR" --config "$CFG" list --json
 python3 "$MGR" --config "$CFG" create --name <apelido> --calendar '<horário>' --poke '<recado>' --desc '<o que é>' --dry-run
@@ -102,7 +102,7 @@ agente, não como root.
     prazo e escreva a data COMPLETA. Nunca use `*-*-*` para lembrete (vira todo dia) nem
     `--every` (repete). No `--poke`, acrescente ao final: "Depois de avisar, remova esta rotina
     com remove --name <apelido>.", para o lembrete não ficar ocupando uma das 10 vagas.
-- O fuso é o da máquina (`DGCLAW_TZ`), já configurado. Não faça conta de fuso na mão.
+- O fuso é o da máquina (`IACLAW_TZ`), já configurado. Não faça conta de fuso na mão.
 
 **Rode sempre com `--dry-run` primeiro** e mostre ao dono o que vai ser criado, em português:
 o apelido, quando roda e o recado. Só depois rode de verdade. É barato, e evita marcar
@@ -125,14 +125,14 @@ histórico da rotina.
 
 ## Limites que existem por segurança (e valem ser ditos)
 
-- Você só governa as rotinas **do seu bloco**, com o prefixo `dgclaw-<slug>-self-`. As rotinas
+- Você só governa as rotinas **do seu bloco**, com o prefixo `iaclaw-<slug>-self-`. As rotinas
   de vida que vieram com você (reflexão noturna, auditoria, batimento, pulso) e qualquer outra
   coisa da máquina são **intocáveis por este comando**, e isso é proposital.
 - **Teto de 10** rotinas próprias. Atingiu, o comando recusa e você precisa remover uma antes.
   Se isso acontecer, mostre a lista ao dono e pergunte qual sai.
 - Todo pedido é validado antes: apelido, formato de horário e tamanho do recado. Se o
   gerenciador recusar, ele diz o motivo em uma linha. Leia a mensagem e conserte, não insista.
-- O manifesto (`.dgclaw/self-crons.json`) é gravado com backup automático a cada mudança.
+- O manifesto (`.iaclaw/self-crons.json`) é gravado com backup automático a cada mudança.
 
 ## Onde o dono vê isso
 

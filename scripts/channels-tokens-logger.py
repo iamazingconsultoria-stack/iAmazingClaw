@@ -8,22 +8,22 @@ no log de tokens com o schema unificado lido pelo painel (aba CUSTOS).
 Tudo parametrizado por env do contrato IAClaw. ZERO hardcode de persona/paths.
 
 Env:
-  DGCLAW_WORKSPACE        (obrigatorio na pratica) — raiz do workspace da persona.
-  DGCLAW_SLUG             (opcional)               — slug da persona; vira o sufixo
+  IACLAW_WORKSPACE        (obrigatorio na pratica) — raiz do workspace da persona.
+  IACLAW_SLUG             (opcional)               — slug da persona; vira o sufixo
                               do `cron` (dm-<slug>-channels) e do nome do arquivo de
                               saida (<slug>-channels-tokens.jsonl). Default: "agente".
-  DGCLAW_SESSION_DIR      (opcional)               — dir dos transcripts .jsonl.
+  IACLAW_SESSION_DIR      (opcional)               — dir dos transcripts .jsonl.
                               Default: ~/.claude/projects/<encoded-workspace>, onde
                               <encoded-workspace> e o path absoluto do workspace com
                               cada '/' substituido por '-' (convencao do Claude Code).
-  DGCLAW_TOKENS_LOG       (opcional)               — caminho do .jsonl de saida.
-                              Default: <ws>/.dgclaw/logs/<slug>-channels-tokens.jsonl
-  DGCLAW_TOKENS_STATE     (opcional)               — state file (dedup por uuid).
-                              Default: <ws>/.dgclaw/logs/.<slug>-tokens-state.json
-  DGCLAW_PRICING_FILE     (opcional)               — JSON de precos ($/M tokens) que
+  IACLAW_TOKENS_LOG       (opcional)               — caminho do .jsonl de saida.
+                              Default: <ws>/.iaclaw/logs/<slug>-channels-tokens.jsonl
+  IACLAW_TOKENS_STATE     (opcional)               — state file (dedup por uuid).
+                              Default: <ws>/.iaclaw/logs/.<slug>-tokens-state.json
+  IACLAW_PRICING_FILE     (opcional)               — JSON de precos ($/M tokens) que
                               sobrescreve/estende a tabela embutida. Schema por modelo:
                               {"in":..,"out":..,"cw5":..,"cw1h":..,"cr":..}.
-                              Default: <ws>/.dgclaw/pricing.json (se existir).
+                              Default: <ws>/.iaclaw/pricing.json (se existir).
 
 Granularidade: 1 entry por assistant message (= 1 chamada API).
 Roda via timer (ex.: a cada 5min).
@@ -41,7 +41,7 @@ from datetime import datetime
 
 
 # Pricing em $/M tokens. Default 5min cache; preco de 1h cache aplicado quando
-# cache_creation.ephemeral_1h_input_tokens > 0. Sobrescrevivel via DGCLAW_PRICING_FILE.
+# cache_creation.ephemeral_1h_input_tokens > 0. Sobrescrevivel via IACLAW_PRICING_FILE.
 # Opus = $5/$25 (preco atual da API). cw5 = 1,25x in; cw1h = 2x in; cr = 0,1x in.
 DEFAULT_PRICING = {
     "claude-opus-4-8":           {"in":  5.0, "out": 25.0, "cw5":  6.25, "cw1h": 10.0, "cr": 0.50},
@@ -69,11 +69,11 @@ def env(name, default=""):
 
 
 def resolve_workspace() -> Path:
-    return Path(env("DGCLAW_WORKSPACE") or os.getcwd()).resolve()
+    return Path(env("IACLAW_WORKSPACE") or os.getcwd()).resolve()
 
 
 def resolve_session_dir(workspace: Path) -> Path:
-    override = env("DGCLAW_SESSION_DIR")
+    override = env("IACLAW_SESSION_DIR")
     if override:
         return Path(override).resolve()
     encoded = str(workspace).replace("/", "-")
@@ -81,28 +81,28 @@ def resolve_session_dir(workspace: Path) -> Path:
 
 
 def resolve_slug() -> str:
-    return env("DGCLAW_SLUG") or "agente"
+    return env("IACLAW_SLUG") or "agente"
 
 
 def resolve_output_log(workspace: Path, slug: str) -> Path:
-    override = env("DGCLAW_TOKENS_LOG")
+    override = env("IACLAW_TOKENS_LOG")
     if override:
         return Path(override).resolve()
-    return workspace / ".dgclaw" / "logs" / f"{slug}-channels-tokens.jsonl"
+    return workspace / ".iaclaw" / "logs" / f"{slug}-channels-tokens.jsonl"
 
 
 def resolve_state_file(workspace: Path, slug: str) -> Path:
-    override = env("DGCLAW_TOKENS_STATE")
+    override = env("IACLAW_TOKENS_STATE")
     if override:
         return Path(override).resolve()
-    return workspace / ".dgclaw" / "logs" / f".{slug}-tokens-state.json"
+    return workspace / ".iaclaw" / "logs" / f".{slug}-tokens-state.json"
 
 
 def load_pricing(workspace: Path) -> dict:
     """Tabela embutida + override do arquivo (merge por modelo)."""
     pricing = {k: dict(v) for k, v in DEFAULT_PRICING.items()}
-    override = env("DGCLAW_PRICING_FILE")
-    pf = Path(override).resolve() if override else (workspace / ".dgclaw" / "pricing.json")
+    override = env("IACLAW_PRICING_FILE")
+    pf = Path(override).resolve() if override else (workspace / ".iaclaw" / "pricing.json")
     if pf.exists():
         try:
             data = json.loads(pf.read_text())

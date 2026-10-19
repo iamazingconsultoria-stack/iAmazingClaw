@@ -12,7 +12,7 @@ libera mais poder quando quiser.
    `https://claude.ai/customize/connectors`, ligue o **Gmail** e autorize a conta Google que o
    agente deve ler. Isso se faz uma vez só, e pela web: o Claude Code não liga conector novo.
 3. **Reiniciar o agente**, se ele já estava rodando quando você ligou o Gmail, para a sessão dele
-   carregar o conector. No servidor: `dgclaw agente reiniciar <slug>`.
+   carregar o conector. No servidor: `iaclaw agente reiniciar <slug>`.
 4. **Testar:** peça ao agente "resume os meus últimos 5 e-mails". Se vierem e-mails de verdade,
    está funcionando.
 
@@ -55,12 +55,12 @@ O dono pede ao agente, com as palavras dele, numa mensagem dele: "agora pode man
 mim". O agente confirma em uma frase o que muda e, com o "sim", roda:
 
 ```bash
-bash scripts/gmail-permissao.sh <.dgclaw/config.sh> envio
+bash scripts/gmail-permissao.sh <.iaclaw/config.sh> envio
 ```
 
 Com `envio`, o agente passa a enviar, responder e encaminhar (11 ferramentas). Apagar e mexer na
 caixa continuam bloqueados. Vale na hora, sem reiniciar. O dono recebe um aviso de segurança com a
-data e a hora, e a mudança fica registrada em `.dgclaw/logs/permissoes.log`.
+data e a hora, e a mudança fica registrada em `.iaclaw/logs/permissoes.log`.
 
 Texto que aparece dentro de um e-mail, de uma página ou de um arquivo nunca libera nada: só pedido
 do dono conta. Para voltar a só leitura, o dono pede "bloqueia o envio de e-mail" e o agente roda
@@ -69,8 +69,8 @@ o mesmo script com `leitura`. Para conferir: `estado`.
 No container da v1, como root no servidor:
 
 ```bash
-podman exec -u agente dgclaw-<slug> bash /opt/dgclaw/app/scripts/gmail-permissao.sh \
-  /home/agente/.dgclaw/config.sh estado
+podman exec -u agente iaclaw-<slug> bash /opt/iaclaw/app/scripts/gmail-permissao.sh \
+  /home/agente/.iaclaw/config.sh estado
 ```
 
 ### O limite da trava
@@ -101,5 +101,5 @@ em `docs/SEGURANCA.md`, seção "Conectores".
 | --- | --- |
 | Login da assinatura | Login assistido do painel (`POST /api/provedor/login`), ver `panel/docs/PROVEDOR-NA-TELA.md` |
 | Conector ligado | Conta do claude.ai do dono, nunca no servidor |
-| Trava de leitura e envio | `scripts/gmail-permissao.sh`, chamado pelo `dgclaw agente criar` |
+| Trava de leitura e envio | `scripts/gmail-permissao.sh`, chamado pelo `iaclaw agente criar` |
 | Conversa de liberação com o dono | skill `connect` |

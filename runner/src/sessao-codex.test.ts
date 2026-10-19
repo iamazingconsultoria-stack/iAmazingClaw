@@ -13,7 +13,7 @@ const { gravarProvedorJson } = await import("./provedores/escolha.js");
 const OAI = chaveFalsaOpenai();
 const ANT = chaveFalsa();
 fs.writeFileSync(path.join(amb.raiz, "cofre.env"), `OPENAI_API_KEY='${OAI}'\n`);
-process.env.DGCLAW_COFRE_ARQUIVO = path.join(amb.raiz, "cofre.env");
+process.env.IACLAW_COFRE_ARQUIVO = path.join(amb.raiz, "cofre.env");
 process.env.OPENAI_API_KEY = OAI;
 process.env.ANTHROPIC_API_KEY = ANT;
 
@@ -65,7 +65,7 @@ test("Codex: sobe com o bypass como argumento, descobre o id no rollout e conta 
   assert.equal(e.env.includes("IS_SANDBOX"), false, "o Codex aceita o bypass como root sem IS_SANDBOX");
   assert.equal(e.env.includes("OPENAI_API_KEY"), false, "na assinatura do Codex a OPENAI_API_KEY sai (limpar do modo)");
   assert.equal(e.env.includes("ANTHROPIC_API_KEY"), false, "herdada, fora do cofre");
-  assert.equal(e.valores.TELEGRAM_STATE_DIR, path.join(amb.raiz, `casa-${id.split("-")[1]}`, ".dgclaw", "telegram-desligado"));
+  assert.equal(e.valores.TELEGRAM_STATE_DIR, path.join(amb.raiz, `casa-${id.split("-")[1]}`, ".iaclaw", "telegram-desligado"));
 
   // Sem SessionStart: a tela quieta por 1,5 s é o "pronto".
   await esperarAte(() => s.estado.status === "idle", 6_000, "a tela quieta virar idle");
@@ -237,16 +237,16 @@ test("recursos só do Claude numa sessão Codex: um aviso por spawn dizendo o qu
 
 test("Codex com o canal Telegram ligado: aviso de que o oficial só existe no Claude, e nada quebra", async () => {
   logarCodex(amb);
-  const estadoTg = path.join(amb.casa, ".dgclaw", "telegram");
+  const estadoTg = path.join(amb.casa, ".iaclaw", "telegram");
   fs.mkdirSync(estadoTg, { recursive: true });
-  fs.writeFileSync(path.join(amb.casa, ".dgclaw", "canais.json"), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: estadoTg } }));
-  test.after(() => fs.rmSync(path.join(amb.casa, ".dgclaw", "canais.json"), { force: true }));
+  fs.writeFileSync(path.join(amb.casa, ".iaclaw", "canais.json"), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: estadoTg } }));
+  test.after(() => fs.rmSync(path.join(amb.casa, ".iaclaw", "canais.json"), { force: true }));
   const { s, id } = await nova({ cwd: amb.casa });
   await s.subir("nova");
   await esperarAte(() => entradasDe(id).length > 0, 5_000);
   assert.match(lerTexto(amb.logDoRunner), /o Telegram oficial só existe no Claude/);
   assert.equal(entradasDe(id)[0].argv.includes("--channels"), false);
-  assert.equal(entradasDe(id)[0].valores.TELEGRAM_STATE_DIR, path.join(amb.casa, ".dgclaw", "telegram-desligado"));
+  assert.equal(entradasDe(id)[0].valores.TELEGRAM_STATE_DIR, path.join(amb.casa, ".iaclaw", "telegram-desligado"));
 });
 
 test("Codex: a tela 'Trust this folder?' é respondida com 1 + Enter antes de digitar, e o texto só entra depois", async () => {

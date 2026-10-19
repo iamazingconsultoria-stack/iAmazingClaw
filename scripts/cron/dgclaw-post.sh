@@ -1,12 +1,12 @@
 #!/bin/bash
-# dgclaw-post.sh — Cron de POST no Instagram da pessoa virtual (IAClaw).
+# iaclaw-post.sh — Cron de POST no Instagram da pessoa virtual (IAClaw).
 #
 # Cron generico/parametrizado de post. ZERO id hardcoded:
-# tudo (workspace, conta IG, modelo, persona, voz) sai de .dgclaw/config.sh +
-# .dgclaw/instagram.json.
+# tudo (workspace, conta IG, modelo, persona, voz) sai de .iaclaw/config.sh +
+# .iaclaw/instagram.json.
 #
-# Uso:  bash dgclaw-post.sh <.dgclaw/config.sh> <HORARIO>
-#   ex: bash dgclaw-post.sh ~/dgclaw/ana/.dgclaw/config.sh 8h
+# Uso:  bash iaclaw-post.sh <.iaclaw/config.sh> <HORARIO>
+#   ex: bash iaclaw-post.sh ~/iaclaw/ana/.iaclaw/config.sh 8h
 #
 # Notas de integracao (mesmas dos crons de vida):
 #   - oneshot via claude --print (NAO usa PTY/`script`; so o canal precisa de pty).
@@ -17,23 +17,23 @@
 
 set -uo pipefail
 
-CONFIG="${1:?Uso: dgclaw-post.sh <.dgclaw/config.sh> <HORARIO>}"
+CONFIG="${1:?Uso: iaclaw-post.sh <.iaclaw/config.sh> <HORARIO>}"
 HORARIO="${2:-8h}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
 
 export PATH="${BUN_BIN_DIR:-$HOME/.bun/bin}:$HOME/.local/bin:$PATH"
 CLAUDE_BIN="${CLAUDE_BIN:-$(command -v claude || echo "$HOME/.local/bin/claude")}"
-WS="$DGCLAW_WORKSPACE"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$WS/.dgclaw/plugin}"
-SLUG="${DGCLAW_SLUG:-agent}"
-NAME="${DGCLAW_NAME:-a assistente}"
-IG_JSON="$WS/.dgclaw/instagram.json"
+WS="$IACLAW_WORKSPACE"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$WS/.iaclaw/plugin}"
+SLUG="${IACLAW_SLUG:-agent}"
+NAME="${IACLAW_NAME:-a assistente}"
+IG_JSON="$WS/.iaclaw/instagram.json"
 
-LOG="$WS/.dgclaw/logs/post-${HORARIO}.log"
+LOG="$WS/.iaclaw/logs/post-${HORARIO}.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null
 cd "$WS" || exit 1
 
@@ -71,24 +71,24 @@ fi
 PROMPT="CRON DE POST — ${HORARIO}
 
 Voce e ${NAME}. Vai publicar no Instagram agora. Leia NESTA ORDEM antes de agir:
-1. .dgclaw/instagram.json (parametros: conta IG, token, foto-base, modelo, voiceId, planilhas)
+1. .iaclaw/instagram.json (parametros: conta IG, token, foto-base, modelo, voiceId, planilhas)
 2. persona/working-memory.md (sua memoria de trabalho)
 3. SOUL.md e PERSONALITY.md (sua VOZ — tom, valores, jeito de escrever; nada disso esta na skill)
 4. skills/instagram/SKILL.md e o sub-doc skills/instagram/post.md (o PROCESSO de postar)
 
-ANTES DE POSTAR — Instrucoes do ${DGCLAW_OWNER:-dono}:
-- Leia a secao 'Instrucoes do ${DGCLAW_OWNER:-dono}' do working-memory.md
+ANTES DE POSTAR — Instrucoes do ${IACLAW_OWNER:-dono}:
+- Leia a secao 'Instrucoes do ${IACLAW_OWNER:-dono}' do working-memory.md
 - Se tiver instrucao com tag [post-${HORARIO}], [post] ou [qualquer]: aplique neste post e MARQUE a linha com ' [APLICADO ${HORARIO}]'
 - Ignore instrucoes com outras tags
 
 Regras invariantes (da skill, NAO pule):
 - QA visual OBRIGATORIO antes de publicar; regenere ate 2x se a imagem estiver off-model.
-- Mostre a imagem/preview ao ${DGCLAW_OWNER:-dono} e aguarde aprovacao antes de publicar.
+- Mostre a imagem/preview ao ${IACLAW_OWNER:-dono} e aguarde aprovacao antes de publicar.
 - Publique via Graph API usando scripts/ig-publish.py (NUNCA invente outro caminho).
 - Registre o post em data/posts.jsonl IMEDIATAMENTE apos publicar (sem isso o cron de comentarios nao ve o post).
-- Ao final atualize persona/working-memory.md (secoes 'Hoje', 'Na Minha Cabeca', 'Quero Falar com o ${DGCLAW_OWNER:-dono} Sobre').
+- Ao final atualize persona/working-memory.md (secoes 'Hoje', 'Na Minha Cabeca', 'Quero Falar com o ${IACLAW_OWNER:-dono} Sobre').
 
-Avise o ${DGCLAW_OWNER:-dono} no inicio e no fim usando:
+Avise o ${IACLAW_OWNER:-dono} no inicio e no fim usando:
   bash $PLUGIN/scripts/notify-owner.sh \"mensagem\"
 (o cron ja mandou o aviso de inicio; mande o relatorio final por essa via).${NOTA_19H}"
 

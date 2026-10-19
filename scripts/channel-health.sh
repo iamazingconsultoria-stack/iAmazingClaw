@@ -17,8 +17,8 @@ CONFIG="${1:?Uso: channel-health.sh <config.sh> [--wait N]}"
 WAIT=0; [ "${2:-}" = "--wait" ] && WAIT="${3:-30}"
 # shellcheck disable=SC1090
 source "$CONFIG"
-WS="${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-SLUG="${DGCLAW_SLUG:-$(basename "$WS")}"
+WS="${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+SLUG="${IACLAW_SLUG:-$(basename "$WS")}"
 STATE_DIR="${TELEGRAM_STATE_DIR:-}"
 
 # projkey do cache do claude = caminho do workspace com / -> - (cwd do servico = WorkingDirectory)
@@ -68,5 +68,5 @@ while : ; do
 done
 
 echo "canal NAO conectou: poller telegram ausente (slug=$SLUG)" >&2
-echo "  causa provavel: cache needs-auth ou o poller (bun server.ts) morreu. Reinicie dgclaw-$SLUG." >&2
+echo "  causa provavel: cache needs-auth ou o poller (bun server.ts) morreu. Reinicie iaclaw-$SLUG." >&2
 exit 1

@@ -56,10 +56,10 @@ aviso embaixo do cartão.
 
 Qualquer uma destas fontes dizendo "rodou hoje, depois das 7h" basta:
 
-1. o **registro do pulso**, `.dgclaw/logs/pulso/AAAA-MM-DD.jsonl`, linhas com
+1. o **registro do pulso**, `.iaclaw/logs/pulso/AAAA-MM-DD.jsonl`, linhas com
    `"id":"build-wm"`, que o `build-wm.sh` grava a cada rodada completa (com
    `"status":"erro"` quando falha);
-2. o **systemd**: o timer `dgclaw-<slug>-build-wm.timer` (existe? quando foi
+2. o **systemd**: o timer `iaclaw-<slug>-build-wm.timer` (existe? quando foi
    ligado? quando é o próximo?) e o fim da última execução do service;
 3. um **log configurado** em `config.json` (`wmRebuildLog`), para quem roda a
    remontagem por cron em vez de timer;
@@ -99,7 +99,7 @@ O conteúdo do arquivo continua em `GET /api/working-memory` e no `GET /api/cere
     "fontes": ["registro do pulso", "systemd"],
     "ultima": { "em": "ISO", "ok": true, "detalhe": "", "fonte": "registro do pulso", "soData": false },
     "proxima": "ISO",
-    "timer": { "unidade": "dgclaw-lara-build-wm.timer", "existe": true, "instaladoEm": "ISO", "proxima": "ISO" }
+    "timer": { "unidade": "iaclaw-lara-build-wm.timer", "existe": true, "instaladoEm": "ISO", "proxima": "ISO" }
   },
   "pendencias": { "existe": true, "texto": "...", "nenhuma": false },
   "geradoEm": "ISO"
@@ -111,7 +111,7 @@ e `howToFix` em português.
 
 Ajustes opcionais no `config.json` do painel: `wmTetoBytes` (força o teto),
 `wmRebuildLog` (log de quem roda por cron), `wmRebuildHora` (hora da remontagem,
-padrão 7), `pluginDir` (onde está o plugin, padrão `<agentDir>/.dgclaw/plugin`).
+padrão 7), `pluginDir` (onde está o plugin, padrão `<agentDir>/.iaclaw/plugin`).
 
 ## Arquivos
 

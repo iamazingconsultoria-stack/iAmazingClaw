@@ -9,43 +9,43 @@
 # nasce valor novo (salto, senha, porta) o que NAO foi encontrado no que ja existe; o
 # config.json e MESCLADO, nunca reescrito do zero.
 #
-# Uso:  sudo bash install-panel-service.sh <.dgclaw/config.sh> [--loopback] [--base <prefixo>]
+# Uso:  sudo bash install-panel-service.sh <.iaclaw/config.sh> [--loopback] [--base <prefixo>]
 #
-#   --loopback         painel passa a escutar SO em 127.0.0.1 (Environment=DGCLAW_PANEL_HOST
+#   --loopback         painel passa a escutar SO em 127.0.0.1 (Environment=IACLAW_PANEL_HOST
 #                       no unit). E o modo de quando o painel fica atras de uma fachada e
 #                       nao deve ser alcancavel direto pelo IP da VPS. Sem a flag, escuta em
 #                       0.0.0.0, igual a sempre.
-#   --base <prefixo>   grava Environment=DGCLAW_PANEL_BASE=<prefixo> no unit: o painel passa
+#   --base <prefixo>   grava Environment=IACLAW_PANEL_BASE=<prefixo> no unit: o painel passa
 #                       a servir sob esse prefixo (ex.: /agente/ana/painel) em vez da raiz.
 #
 # As duas flags valem so pra ESTA execucao; se voce rodar o script de novo sem passa-las, o
 # valor que ja estava no unit e preservado (mesma regra do salto/senha/porta).
 #
 # O config.sh do IAClaw expõe (entre outros):
-#   DGCLAW_SLUG, DGCLAW_WORKSPACE, DGCLAW_NAME, DGCLAW_OWNER,
-#   DGCLAW_OWNER_TELEGRAM_ID, DGCLAW_WORKSPACE, TELEGRAM_STATE_DIR
+#   IACLAW_SLUG, IACLAW_WORKSPACE, IACLAW_NAME, IACLAW_OWNER,
+#   IACLAW_OWNER_TELEGRAM_ID, IACLAW_WORKSPACE, TELEGRAM_STATE_DIR
 #
 # Passos:
 #   1. Sourcia a config.
 #   2. Descobre o que ja existe (salto de hash, senha, porta, host, base) ANTES de mexer
 #      em qualquer arquivo: so sorteia/escolhe o que nao achou.
-#   3. Copia panel/ → $WS/.dgclaw/panel/ (copia estavel: SEM node_modules, SEM config.json;
+#   3. Copia panel/ → $WS/.iaclaw/panel/ (copia estavel: SEM node_modules, SEM config.json;
 #      o config.json do plugin em si e so um EXEMPLO, nunca o do agente).
-#   4. Mescla $WS/.dgclaw/panel/config.json com o que o instalador manda (nao reescreve).
+#   4. Mescla $WS/.iaclaw/panel/config.json com o que o instalador manda (nao reescreve).
 #   5. npm ci/install --omit=dev (versões pinadas; commit do lockfile).
-#   6. Desativa o painel Flask antigo (dgclaw-<slug>-panel) se ativo (rollback-safe).
-#   7. Cria/atualiza e sobe dgclaw-panel-<slug>.service.
+#   6. Desativa o painel Flask antigo (iaclaw-<slug>-panel) se ativo (rollback-safe).
+#   7. Cria/atualiza e sobe iaclaw-panel-<slug>.service.
 #   8. Ecoa URL; a senha SO aparece impressa quando foi criada AGORA.
 #
 # Teste de idempotencia (nunca toca em agente real, nunca cria unit systemd de verdade):
 # scripts/test-install-panel-idempotente.sh. Ele roda este proprio script duas vezes contra
-# um workspace descartavel, com DGCLAW_INSTALL_TEST_MODE=1: a variavel pula os passos 5, 6
+# um workspace descartavel, com IACLAW_INSTALL_TEST_MODE=1: a variavel pula os passos 5, 6
 # e 7 (npm, desativar o painel antigo, criar/subir o unit) e mantem so a descoberta (passo 2)
 # e a mescla do config.json (passo 4), que sao as duas partes que este teste prova.
 
 set -euo pipefail
 
-CONFIG="${1:?Uso: install-panel-service.sh <.dgclaw/config.sh> [--loopback] [--base <prefixo>]}"
+CONFIG="${1:?Uso: install-panel-service.sh <.iaclaw/config.sh> [--loopback] [--base <prefixo>]}"
 shift
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 
@@ -66,23 +66,23 @@ PLUGIN_PANEL_SRC="$(cd "$SCRIPT_DIR/.." && pwd)/panel"
 
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
 
-SLUG="$DGCLAW_SLUG"
-WS="$DGCLAW_WORKSPACE"
-NAME="${DGCLAW_NAME:-$SLUG}"
-OWNER="${DGCLAW_OWNER:-Dono}"
-OWNER_TG="${DGCLAW_OWNER_TELEGRAM_ID:-}"
+SLUG="$IACLAW_SLUG"
+WS="$IACLAW_WORKSPACE"
+NAME="${IACLAW_NAME:-$SLUG}"
+OWNER="${IACLAW_OWNER:-Dono}"
+OWNER_TG="${IACLAW_OWNER_TELEGRAM_ID:-}"
 
-PANEL_DST="$WS/.dgclaw/panel"
+PANEL_DST="$WS/.iaclaw/panel"
 CONFIG_JSON="$PANEL_DST/config.json"
-LOG_DIR="$WS/.dgclaw/logs"
-SVC="dgclaw-panel-${SLUG}.service"
+LOG_DIR="$WS/.iaclaw/logs"
+SVC="iaclaw-panel-${SLUG}.service"
 # Injetavel so pra teste: sem isto, provar que a senha SOBREVIVE a uma reinstalacao
 # exigiria escrever em /etc/systemd/system, e um teste que precisa mexer no systemd de
 # verdade e um teste que ninguem roda. Em uso normal fica no lugar de sempre.
-UNIT_DIR="${DGCLAW_UNIT_DIR:-/etc/systemd/system}"
+UNIT_DIR="${IACLAW_UNIT_DIR:-/etc/systemd/system}"
 UNIT_FILE="$UNIT_DIR/$SVC"
 
 echo "==> IAClaw Painel: instalando para '$SLUG' ($NAME)"
@@ -123,10 +123,10 @@ if [ -f "$CONFIG_JSON" ]; then
   ' "$CONFIG_JSON" 2>/dev/null || true)"
 fi
 
-EXISTING_PANEL_SECRET="$(unit_env DGCLAW_PANEL_PASSWORD)"
-EXISTING_PORT="$(unit_env DGCLAW_PANEL_PORT)"
-EXISTING_HOST="$(unit_env DGCLAW_PANEL_HOST)"
-EXISTING_BASE="$(unit_env DGCLAW_PANEL_BASE)"
+EXISTING_PANEL_SECRET="$(unit_env IACLAW_PANEL_PASSWORD)"
+EXISTING_PORT="$(unit_env IACLAW_PANEL_PORT)"
+EXISTING_HOST="$(unit_env IACLAW_PANEL_HOST)"
+EXISTING_BASE="$(unit_env IACLAW_PANEL_BASE)"
 
 if [ -n "$EXISTING_HASH_SALT" ]; then
   SALT_FINAL="$EXISTING_HASH_SALT"
@@ -156,7 +156,7 @@ if [ -n "$EXISTING_PORT" ]; then
   PORT="$EXISTING_PORT"
   echo "==> porta preservada: $PORT"
 else
-  PORT_DESEJADA="${DGCLAW_PANEL_PORT:-8300}"
+  PORT_DESEJADA="${IACLAW_PANEL_PORT:-8300}"
   if porta_ocupada "$PORT_DESEJADA"; then
     PORT_LIVRE=""
     for off in $(seq 1 20); do
@@ -166,7 +166,7 @@ else
     if [ -z "$PORT_LIVRE" ]; then
       echo "ERRO: a porta $PORT_DESEJADA ja esta em uso por outro processo, e nenhuma das" >&2
       echo "20 seguintes ($((PORT_DESEJADA + 1))-$((PORT_DESEJADA + 20))) esta livre." >&2
-      echo "Libere uma porta ou rode de novo com DGCLAW_PANEL_PORT=<outra> definido." >&2
+      echo "Libere uma porta ou rode de novo com IACLAW_PANEL_PORT=<outra> definido." >&2
       exit 1
     fi
     echo "==> a porta $PORT_DESEJADA ja estava ocupada por outro processo; escolhi $PORT_LIVRE em vez dela"
@@ -184,7 +184,7 @@ if [ "$LOOPBACK" = "1" ]; then
   echo "==> --loopback: painel vai escutar so em 127.0.0.1"
 elif [ -n "$EXISTING_HOST" ]; then
   HOST_FINAL="$EXISTING_HOST"
-  echo "==> DGCLAW_PANEL_HOST preservado: $HOST_FINAL"
+  echo "==> IACLAW_PANEL_HOST preservado: $HOST_FINAL"
 else
   HOST_FINAL=""
 fi
@@ -194,7 +194,7 @@ if [ -n "$BASE_ARG" ]; then
   echo "==> --base: painel vai servir sob $BASE_FINAL"
 elif [ -n "$EXISTING_BASE" ]; then
   BASE_FINAL="$EXISTING_BASE"
-  echo "==> DGCLAW_PANEL_BASE preservado: $BASE_FINAL"
+  echo "==> IACLAW_PANEL_BASE preservado: $BASE_FINAL"
 else
   BASE_FINAL=""
 fi
@@ -229,7 +229,7 @@ echo "==> panel/ copiado para $PANEL_DST"
 # ── 3b. O painel e os scripts que ele chama precisam ser da MESMA versao ─────
 # A aba Conversa nao le nem escreve sozinha: ela chama o `inject.py` e o
 # `thread_log.py`, que NAO moram no painel, e sim na copia estavel do plugin
-# ($WS/.dgclaw/plugin/, feita pelo install-core.sh). Este script atualiza o
+# ($WS/.iaclaw/plugin/, feita pelo install-core.sh). Este script atualiza o
 # painel e nao encosta naquela copia, entao rodar so ele deixa os dois em
 # versoes diferentes.
 #
@@ -239,20 +239,20 @@ echo "==> panel/ copiado para $PANEL_DST"
 # uma frase plausivel e errada, sobre um transcript de 111 KB que estava no disco.
 # Um script que falta e um script que nao achou nada falham igual, entao o alerta
 # tem que vir daqui, onde da pra comparar os dois lados.
-LIB_AGENTE="$WS/.dgclaw/plugin/scripts/_lib"
+LIB_AGENTE="$WS/.iaclaw/plugin/scripts/_lib"
 LIB_PLUGIN="$(cd "$SCRIPT_DIR" && pwd)/_lib"
 if [ -d "$LIB_PLUGIN" ]; then
   if [ ! -d "$LIB_AGENTE" ]; then
     echo "!!  ATENCAO: nao achei $LIB_AGENTE."
     echo "    A aba Conversa nao vai conseguir ler nem escrever ate isso existir."
     echo "    O que fazer: rodar o bootstrap do plugin neste agente"
-    echo "      bash $SCRIPT_DIR/install-core.sh bootstrap --dgclaw-config $CONFIG"
+    echo "      bash $SCRIPT_DIR/install-core.sh bootstrap --iaclaw-config $CONFIG"
   elif ! diff -rq "$LIB_PLUGIN" "$LIB_AGENTE" >/dev/null 2>&1; then
     echo "!!  ATENCAO: a copia do plugin deste agente esta DIFERENTE do plugin que acabei"
     echo "    de instalar o painel. O painel chama inject.py/thread_log.py de la, entao os"
     echo "    dois em versoes diferentes dao erro que se disfarca de 'nao achei a conversa'."
     echo "    O que fazer: atualizar a copia estavel do plugin deste agente"
-    echo "      bash $SCRIPT_DIR/install-core.sh bootstrap --dgclaw-config $CONFIG"
+    echo "      bash $SCRIPT_DIR/install-core.sh bootstrap --iaclaw-config $CONFIG"
   fi
 fi
 
@@ -265,15 +265,15 @@ fi
 #
 # O servidor do canal mora na copia do plugin, nao no painel, entao um painel novo
 # sobre uma copia anterior a 11/08/2026 cai exatamente nisso.
-MCP_AGENTE="$WS/.dgclaw/plugin/scripts/dgchat-mcp/server.mjs"
+MCP_AGENTE="$WS/.iaclaw/plugin/scripts/dgchat-mcp/server.mjs"
 if [ -f "$(cd "$SCRIPT_DIR" && pwd)/dgchat-mcp/server.mjs" ] && [ ! -f "$MCP_AGENTE" ]; then
   echo "!!  ATENCAO: a copia do plugin deste agente nao tem o canal do painel"
   echo "    ($MCP_AGENTE)."
   echo "    Sem ele o agente RECEBE o que for escrito na aba Conversa e nao tem como"
   echo "    responder: a resposta dele nao chega em ninguem e a tela fica muda."
   echo "    O que fazer: atualizar a copia estavel do plugin e reiniciar a sessao dele"
-  echo "      bash $SCRIPT_DIR/install-core.sh bootstrap --dgclaw-config $CONFIG"
-  echo "      systemctl restart dgclaw-<slug>.service"
+  echo "      bash $SCRIPT_DIR/install-core.sh bootstrap --iaclaw-config $CONFIG"
+  echo "      systemctl restart iaclaw-<slug>.service"
 fi
 
 # ── 4. Mescla o config.json (nunca reescreve do zero) ────────────────────────
@@ -285,7 +285,7 @@ MERGE_JS="$(mktemp --suffix=.cjs)"
 cat > "$MERGE_JS" <<'JS'
 const fs = require('fs');
 
-const configPath = process.env.DGCLAW_MERGE_CONFIG_JSON;
+const configPath = process.env.IACLAW_MERGE_CONFIG_JSON;
 const tmpPath = configPath + '.tmp';
 
 const defaults = {
@@ -303,14 +303,14 @@ const defaults = {
 };
 
 const managed = {
-  agentName: process.env.DGCLAW_MERGE_NAME,
-  agentSlug: process.env.DGCLAW_MERGE_SLUG,
-  agentDir: process.env.DGCLAW_MERGE_WS,
-  creatorId: process.env.DGCLAW_MERGE_OWNER_TG,
-  creatorName: process.env.DGCLAW_MERGE_OWNER,
-  logDir: process.env.DGCLAW_MERGE_LOG_DIR,
-  logPrefix: process.env.DGCLAW_MERGE_SLUG,
-  authSalt: process.env.DGCLAW_MERGE_SALT,
+  agentName: process.env.IACLAW_MERGE_NAME,
+  agentSlug: process.env.IACLAW_MERGE_SLUG,
+  agentDir: process.env.IACLAW_MERGE_WS,
+  creatorId: process.env.IACLAW_MERGE_OWNER_TG,
+  creatorName: process.env.IACLAW_MERGE_OWNER,
+  logDir: process.env.IACLAW_MERGE_LOG_DIR,
+  logPrefix: process.env.IACLAW_MERGE_SLUG,
+  authSalt: process.env.IACLAW_MERGE_SALT,
 };
 
 let existing = {};
@@ -330,20 +330,20 @@ fs.writeFileSync(tmpPath, JSON.stringify(merged, null, 2) + '\n');
 fs.renameSync(tmpPath, configPath);
 JS
 
-DGCLAW_MERGE_CONFIG_JSON="$CONFIG_JSON" \
-DGCLAW_MERGE_NAME="$NAME" \
-DGCLAW_MERGE_SLUG="$SLUG" \
-DGCLAW_MERGE_WS="$WS" \
-DGCLAW_MERGE_OWNER_TG="$OWNER_TG" \
-DGCLAW_MERGE_OWNER="$OWNER" \
-DGCLAW_MERGE_LOG_DIR="$LOG_DIR" \
-DGCLAW_MERGE_SALT="$SALT_FINAL" \
+IACLAW_MERGE_CONFIG_JSON="$CONFIG_JSON" \
+IACLAW_MERGE_NAME="$NAME" \
+IACLAW_MERGE_SLUG="$SLUG" \
+IACLAW_MERGE_WS="$WS" \
+IACLAW_MERGE_OWNER_TG="$OWNER_TG" \
+IACLAW_MERGE_OWNER="$OWNER" \
+IACLAW_MERGE_LOG_DIR="$LOG_DIR" \
+IACLAW_MERGE_SALT="$SALT_FINAL" \
 node "$MERGE_JS"
 rm -f "$MERGE_JS"
 echo "==> config.json mesclado ($CONFIG_JSON)"
 
-if [ "${DGCLAW_INSTALL_TEST_MODE:-0}" = "1" ]; then
-  echo "==> DGCLAW_INSTALL_TEST_MODE=1: pulando npm install, systemd e o eco final."
+if [ "${IACLAW_INSTALL_TEST_MODE:-0}" = "1" ]; then
+  echo "==> IACLAW_INSTALL_TEST_MODE=1: pulando npm install, systemd e o eco final."
   echo "==> (so a descoberta do passo 2 e a mescla do passo 4 rodaram, que e o que este modo prova)"
   exit 0
 fi
@@ -360,7 +360,7 @@ fi
 echo "==> dependências instaladas"
 
 # ── 6. Desativa painel Flask antigo (8200), sem apagar ───────
-OLD_SVC="dgclaw-${SLUG}-panel.service"
+OLD_SVC="iaclaw-${SLUG}-panel.service"
 if systemctl list-unit-files "$OLD_SVC" >/dev/null 2>&1 && systemctl is-active --quiet "$OLD_SVC"; then
   echo "==> desativando painel antigo $OLD_SVC (rollback: systemctl enable --now $OLD_SVC)"
   systemctl disable --now "$OLD_SVC" || true
@@ -368,9 +368,9 @@ fi
 
 # ── 7. Cria e sobe o service novo ────────────────────────────
 EXTRA_ENV=""
-[ -n "$HOST_FINAL" ] && EXTRA_ENV="${EXTRA_ENV}Environment=DGCLAW_PANEL_HOST=${HOST_FINAL}
+[ -n "$HOST_FINAL" ] && EXTRA_ENV="${EXTRA_ENV}Environment=IACLAW_PANEL_HOST=${HOST_FINAL}
 "
-[ -n "$BASE_FINAL" ] && EXTRA_ENV="${EXTRA_ENV}Environment=DGCLAW_PANEL_BASE=${BASE_FINAL}
+[ -n "$BASE_FINAL" ] && EXTRA_ENV="${EXTRA_ENV}Environment=IACLAW_PANEL_BASE=${BASE_FINAL}
 "
 
 cat > "$UNIT_FILE" <<UNIT
@@ -383,9 +383,9 @@ Type=simple
 # Plugin classico, onde o agente roda como root. Na v1 o painel nao sobe por este script (chamado so por skills/setup e skills/panel).
 User=root
 Environment=HOME=/root
-Environment=DGCLAW_PANEL_PORT=${PORT}
-Environment=DGCLAW_PANEL_CONFIG=${CONFIG_JSON}
-Environment=DGCLAW_PANEL_PASSWORD=${PANEL_PASSWORD}
+Environment=IACLAW_PANEL_PORT=${PORT}
+Environment=IACLAW_PANEL_CONFIG=${CONFIG_JSON}
+Environment=IACLAW_PANEL_PASSWORD=${PANEL_PASSWORD}
 ${EXTRA_ENV}WorkingDirectory=${PANEL_DST}
 ExecStart=/usr/bin/node server.js
 Restart=always
@@ -430,6 +430,6 @@ else
   # A saida deste script acaba em log e em rolagem de terminal: nunca reimprime uma
   # senha que ja existia so porque o script rodou de novo.
   echo "   Senha: continua a mesma de antes (nao mudou)."
-  echo "   Pra ver: systemctl show -p Environment --value $SVC | tr ' ' '\\n' | grep DGCLAW_PANEL_PASSWORD"
+  echo "   Pra ver: systemctl show -p Environment --value $SVC | tr ' ' '\\n' | grep IACLAW_PANEL_PASSWORD"
 fi
 echo "════════════════════════════════════════════════════════"

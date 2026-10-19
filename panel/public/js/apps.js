@@ -18,7 +18,7 @@
 // essa diferença deixaria o cartão mais bonito e mais mentiroso.
 
 (function () {
-  const BASE = window.DGCLAW_BASE || '';
+  const BASE = window.IACLAW_BASE || '';
 
   /** GET que preserva o corpo do erro. Devolve {ok, status, corpo}. */
   async function pegar(url) {

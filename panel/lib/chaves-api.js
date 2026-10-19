@@ -34,7 +34,7 @@ function sha256(texto) {
 }
 
 function buildChavesApi(config) {
-  const ARQUIVO = config.chavesApiArquivo || path.join(config.agentDir, '.dgclaw', 'panel', 'chaves-api.json');
+  const ARQUIVO = config.chavesApiArquivo || path.join(config.agentDir, '.iaclaw', 'panel', 'chaves-api.json');
   const agora = config.agora || Date.now;
   const ultimoRegistroDeUso = new Map();   // id -> ms da última gravação de ultimoUsoEm
   let cache = null;                         // { mtimeMs, dados }
@@ -118,7 +118,7 @@ function buildChavesApi(config) {
     } catch (err) {
       console.error(`[painel] chaves de API: não consegui gravar ${ARQUIVO}: ${err.message}`);
       return recusa(`Não consegui gravar a chave de API: ${err.message}`, 500,
-        'Quem administra a máquina confere se a pasta .dgclaw/panel do agente aceita escrita.');
+        'Quem administra a máquina confere se a pasta .iaclaw/panel do agente aceita escrita.');
     }
     return {
       ok: true, id: registro.id, nome: registro.nome, token, ultimos4: registro.ultimos4,

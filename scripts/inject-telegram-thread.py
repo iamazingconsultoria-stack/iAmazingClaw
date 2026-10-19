@@ -29,37 +29,37 @@ CONTRATO DO HOOK (Claude Code UserPromptSubmit):
   - Falha SEMPRE em silencio (exit 0, sem stdout) — a DM nao pode quebrar por isso.
 
 ISOLAMENTO / OPT-IN (critico — igual ao hook-memory-inject):
-  So injeta quando DGCLAW_THREAD_HOOK=1 (opt-in, default OFF) E
-  DGCLAW_PRIVATE_CONTEXT=1 (contexto privado do dono). Qualquer outro spawn
+  So injeta quando IACLAW_THREAD_HOOK=1 (opt-in, default OFF) E
+  IACLAW_PRIVATE_CONTEXT=1 (contexto privado do dono). Qualquer outro spawn
   (publico/ronda/post) NAO seta as flags -> nao injeta nada (nao vaza). O outbound log
   e a working-memory podem conter conteudo pessoal.
 
-GENERALIZADO pro contrato IAClaw: ZERO hardcode de persona/paths. Tudo por env DGCLAW_*.
-  DGCLAW_THREAD_HOOK           opt-in (=1 liga). Default OFF.
-  DGCLAW_PRIVATE_CONTEXT       gate de privacidade (=1). Default OFF.
-  DGCLAW_WORKSPACE             raiz do workspace (deriva session dir, logs, WM).
-  DGCLAW_SLUG                  slug da persona (deriva o --name do canal). Default "persona".
-  DGCLAW_CHANNEL_NAME          override do customTitle da sessao (default dgclaw-<slug>).
-  DGCLAW_CHANNEL_SOURCE        marca do <channel source="..."> do inbound.
+GENERALIZADO pro contrato IAClaw: ZERO hardcode de persona/paths. Tudo por env IACLAW_*.
+  IACLAW_THREAD_HOOK           opt-in (=1 liga). Default OFF.
+  IACLAW_PRIVATE_CONTEXT       gate de privacidade (=1). Default OFF.
+  IACLAW_WORKSPACE             raiz do workspace (deriva session dir, logs, WM).
+  IACLAW_SLUG                  slug da persona (deriva o --name do canal). Default "persona".
+  IACLAW_CHANNEL_NAME          override do customTitle da sessao (default iaclaw-<slug>).
+  IACLAW_CHANNEL_SOURCE        marca do <channel source="..."> do inbound.
                                  Default "plugin:telegram:telegram".
-  DGCLAW_SESSION_DIR           override do dir dos transcripts .jsonl.
-  DGCLAW_WORKING_MEMORY        caminho do working-memory.md (senao <ws>/working-memory.md
+  IACLAW_SESSION_DIR           override do dir dos transcripts .jsonl.
+  IACLAW_WORKING_MEMORY        caminho do working-memory.md (senao <ws>/working-memory.md
                                  ou <ws>/persona/working-memory.md).
-  DGCLAW_OUTBOUND_LOG          (OPCIONAL) jsonl com o que os crons postaram fora da sessao
+  IACLAW_OUTBOUND_LOG          (OPCIONAL) jsonl com o que os crons postaram fora da sessao
                                  (formato {ts,text,kind?,source?}). Se ausente, so a thread do
                                  transcript e usada (crons via notify-owner.sh nao aparecem —
                                  ver docs/THREAD-HOOK.md).
-  DGCLAW_THREAD_INJECT_N       quantas msgs injetar. Default 10.
-  DGCLAW_THREAD_INJECT_WINDOW_H  janela recente em horas. Default 8.
-  DGCLAW_THREAD_INJECT_MAX_CHARS truncagem por msg. Default 320.
-  DGCLAW_THREAD_WM_MAX_CHARS   trava de seguranca do bloco WM. Default 60000.
-  DGCLAW_THREAD_WM_KEEP_SESSIONS  quantas sessoes lembrar no state. Default 20.
-  DGCLAW_THREAD_WM_STATE       override do state file das sessoes ja injetadas.
-  DGCLAW_CONFIG                (opcional) 1o argv ou env: config.sh do agente pra herdar
-                                 os DGCLAW_* (igual ao hook-memory-inject).
+  IACLAW_THREAD_INJECT_N       quantas msgs injetar. Default 10.
+  IACLAW_THREAD_INJECT_WINDOW_H  janela recente em horas. Default 8.
+  IACLAW_THREAD_INJECT_MAX_CHARS truncagem por msg. Default 320.
+  IACLAW_THREAD_WM_MAX_CHARS   trava de seguranca do bloco WM. Default 60000.
+  IACLAW_THREAD_WM_KEEP_SESSIONS  quantas sessoes lembrar no state. Default 20.
+  IACLAW_THREAD_WM_STATE       override do state file das sessoes ja injetadas.
+  IACLAW_CONFIG                (opcional) 1o argv ou env: config.sh do agente pra herdar
+                                 os IACLAW_* (igual ao hook-memory-inject).
 
 Uso (registrado pelo Claude Code como UserPromptSubmit; hookInput via stdin):
-  python3 inject-telegram-thread.py [<.dgclaw/config.sh>]
+  python3 inject-telegram-thread.py [<.iaclaw/config.sh>]
 """
 import json
 import os
@@ -76,15 +76,15 @@ except Exception:
     tl = None
 
 
-# ─── config.sh opcional (herda DGCLAW_* como o hook-memory-inject faz via `source`) ──
+# ─── config.sh opcional (herda IACLAW_* como o hook-memory-inject faz via `source`) ──
 
 def _load_config():
-    """Se veio um config.sh (argv[1] ou DGCLAW_CONFIG), extrai as linhas simples
+    """Se veio um config.sh (argv[1] ou IACLAW_CONFIG), extrai as linhas simples
     KEY=VALUE / export KEY=VALUE e injeta no os.environ (sem sobrescrever o que ja
     existe). Best-effort e silencioso — nunca aborta."""
     path = None
     for cand in (sys.argv[1] if len(sys.argv) > 1 else None,
-                 os.environ.get("DGCLAW_CONFIG")):
+                 os.environ.get("IACLAW_CONFIG")):
         if cand and os.path.isfile(cand):
             path = cand
             break
@@ -131,30 +131,30 @@ def _envf(name, default):
         return default
 
 
-SLUG = _env("DGCLAW_SLUG") or "persona"
-CHANNEL_SOURCE = _env("DGCLAW_CHANNEL_SOURCE") or "plugin:telegram:telegram"
-CHANNEL_NAME = _env("DGCLAW_CHANNEL_NAME") or f"dgclaw-{SLUG}"
-N = _envi("DGCLAW_THREAD_INJECT_N", 10)
-WINDOW_H = _envf("DGCLAW_THREAD_INJECT_WINDOW_H", 8)
-MAX_CHARS = _envi("DGCLAW_THREAD_INJECT_MAX_CHARS", 320)
-WM_MAX_CHARS = _envi("DGCLAW_THREAD_WM_MAX_CHARS", 60000)
-WM_KEEP_SESSIONS = _envi("DGCLAW_THREAD_WM_KEEP_SESSIONS", 20)
+SLUG = _env("IACLAW_SLUG") or "persona"
+CHANNEL_SOURCE = _env("IACLAW_CHANNEL_SOURCE") or "plugin:telegram:telegram"
+CHANNEL_NAME = _env("IACLAW_CHANNEL_NAME") or f"iaclaw-{SLUG}"
+N = _envi("IACLAW_THREAD_INJECT_N", 10)
+WINDOW_H = _envf("IACLAW_THREAD_INJECT_WINDOW_H", 8)
+MAX_CHARS = _envi("IACLAW_THREAD_INJECT_MAX_CHARS", 320)
+WM_MAX_CHARS = _envi("IACLAW_THREAD_WM_MAX_CHARS", 60000)
+WM_KEEP_SESSIONS = _envi("IACLAW_THREAD_WM_KEEP_SESSIONS", 20)
 
 
 def _workspace() -> Path:
-    return Path(_env("DGCLAW_WORKSPACE") or os.getcwd()).resolve()
+    return Path(_env("IACLAW_WORKSPACE") or os.getcwd()).resolve()
 
 
 def _logs_dir() -> Path:
     ws = _workspace()
-    override = _env("DGCLAW_LOGS_DIR") or _env("DGCLAW_LOG_DIR")
+    override = _env("IACLAW_LOGS_DIR") or _env("IACLAW_LOG_DIR")
     if override:
         return Path(override).resolve()
-    return ws / ".dgclaw" / "logs"
+    return ws / ".iaclaw" / "logs"
 
 
 def _wm_path() -> Path:
-    override = _env("DGCLAW_WORKING_MEMORY")
+    override = _env("IACLAW_WORKING_MEMORY")
     if override:
         return Path(override).resolve()
     ws = _workspace()
@@ -168,7 +168,7 @@ def _wm_path() -> Path:
 
 
 def _wm_state_path() -> Path:
-    override = _env("DGCLAW_THREAD_WM_STATE")
+    override = _env("IACLAW_THREAD_WM_STATE")
     if override:
         return Path(override).resolve()
     return _logs_dir() / "hook-thread-wm-sessions.json"
@@ -302,7 +302,7 @@ def _thread_events(transcript, floor):
 def _outbound_events(floor):
     """Mescla o outbound log OPCIONAL (crons que postam por processo separado, fora da
     sessao viva — nao aparecem no transcript). Ausente/ilegivel -> lista vazia."""
-    path = _env("DGCLAW_OUTBOUND_LOG")
+    path = _env("IACLAW_OUTBOUND_LOG")
     if not path or not os.path.exists(path):
         return []
     events = []
@@ -330,10 +330,10 @@ def _outbound_events(floor):
 
 def main():
     # 1) Opt-in + gate de isolamento (igual ao hook-memory-inject).
-    if _env("DGCLAW_THREAD_HOOK", "0") != "1":
-        _bail("hook desligado (DGCLAW_THREAD_HOOK!=1)")
-    if _env("DGCLAW_PRIVATE_CONTEXT", "0") != "1":
-        _bail("contexto nao-privado (DGCLAW_PRIVATE_CONTEXT!=1)")
+    if _env("IACLAW_THREAD_HOOK", "0") != "1":
+        _bail("hook desligado (IACLAW_THREAD_HOOK!=1)")
+    if _env("IACLAW_PRIVATE_CONTEXT", "0") != "1":
+        _bail("contexto nao-privado (IACLAW_PRIVATE_CONTEXT!=1)")
 
     raw = sys.stdin.read()
     try:

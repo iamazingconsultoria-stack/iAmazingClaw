@@ -26,19 +26,19 @@ const ok = (msg) => console.log(`✅ ${msg}`);
 const falhou = (msg) => { console.error(`❌ ${msg}`); falhas++; };
 
 // ── Raiz descartavel com dois agentes de mentira ────────────────────────────
-// Nunca toca em agente real. Os dois entram por DGCLAW_ROOTS, que e o caminho pelo qual
+// Nunca toca em agente real. Os dois entram por IACLAW_ROOTS, que e o caminho pelo qual
 // /opt/agentes passou a ser enxergado.
-const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'dgclaw-seletor-'));
+const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'iaclaw-seletor-'));
 const criarAgente = (slug, nome) => {
-  const dir = path.join(raiz, slug, '.dgclaw');
+  const dir = path.join(raiz, slug, '.iaclaw');
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'config.sh'),
-    `export DGCLAW_SLUG="${slug}"\nexport DGCLAW_NAME="${nome}"\n`);
+    `export IACLAW_SLUG="${slug}"\nexport IACLAW_NAME="${nome}"\n`);
 };
 criarAgente('agente-da-dona', 'Agente da Dona');
 criarAgente('agente-de-outra-pessoa', 'Agente de Outra Pessoa');
 
-process.env.DGCLAW_ROOTS = raiz;
+process.env.IACLAW_ROOTS = raiz;
 const { listar } = require('./lib/agents');
 
 // ── 1. Sem fachada: o comportamento de sempre, byte a byte ──────────────────

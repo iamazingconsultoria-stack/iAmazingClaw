@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Teste do dgclaw-card com um runner falso (falso-runner.js). Uso: bash bin/test/dgclaw-card.test.sh
+# Teste do iaclaw-card com um runner falso (falso-runner.js). Uso: bash bin/test/iaclaw-card.test.sh
 set -uo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-BIN="$AQUI/../dgclaw-card"
+BIN="$AQUI/../iaclaw-card"
 T="$(mktemp -d)"
 SRV=""
 trap '[ -z "$SRV" ] || kill $SRV 2>/dev/null; rm -rf "$T"' EXIT
@@ -12,7 +12,7 @@ ok() { N=$((N+1)); if [ "$2" = 0 ]; then echo "ok   $1"; else echo "FALHOU $1"; 
 RUNNER_FAKE="runner-segredo-de-teste-card-123"
 export LOG="$T/log.jsonl" PORTA_ARQ="$T/porta" RUNNER_BEARER="$RUNNER_FAKE"
 printf '%s\n' "$RUNNER_FAKE" > "$T/runner.tok"
-export RUNNER_TOKEN_FILE="$T/runner.tok" DGCLAW_CARD_INTERVALO=0.2
+export RUNNER_TOKEN_FILE="$T/runner.tok" IACLAW_CARD_INTERVALO=0.2
 export HOME="$T/casa"; mkdir -p "$HOME"
 
 subir() { # $1 = modo do runner falso
@@ -30,7 +30,7 @@ subir normal
 "$BIN" abrir --provedor codex --titulo "Revisao" --pedido 'Revise o arquivo "a.md" com \barra e acento: ação' >"$T/o" 2>"$T/e"; c=$?
 ok "abrir sai com 0" $([ $c = 0 ] && echo 0 || echo 1)
 [ "$(head -1 "$T/o")" = "card-abc123" ]; ok "abrir imprime o id na primeira linha" $?
-grep -q "dgclaw-card esperar card-abc123" "$T/o"; ok "abrir diz como acompanhar" $?
+grep -q "iaclaw-card esperar card-abc123" "$T/o"; ok "abrir diz como acompanhar" $?
 node -e '
   const l = require("fs").readFileSync(process.argv[1], "utf8").trim().split("\n").map(JSON.parse);
   const a = l[0], b = l[1];
@@ -75,7 +75,7 @@ tail -1 "$LOG" | grep -q 'mais um detalhe'; ok "mandar entrega o texto do arquiv
 # --- esperar estourando o tempo -------------------------------------------------------------------
 subir nunca-termina
 "$BIN" abrir --provedor codex --titulo x --pedido oi >/dev/null 2>&1
-DGCLAW_CARD_INTERVALO=0.3 "$BIN" esperar card-abc123 --max 1 >"$T/o" 2>"$T/e"; c=$?
+IACLAW_CARD_INTERVALO=0.3 "$BIN" esperar card-abc123 --max 1 >"$T/o" 2>"$T/e"; c=$?
 ok "esperar estourando o tempo sai com 7" $([ $c = 7 ] && echo 0 || echo 1)
 grep -q "segue trabalhando" "$T/e"; ok "esperar diz que a sessao segue trabalhando" $?
 
@@ -83,7 +83,7 @@ grep -q "segue trabalhando" "$T/e"; ok "esperar diz que a sessao segue trabalhan
 subir limite
 "$BIN" abrir --provedor codex --titulo x --pedido oi >"$T/o" 2>"$T/e"; c=$?
 ok "429 sai com 4" $([ $c = 4 ] && echo 0 || echo 1)
-grep -q "limite e 3" "$T/e" && grep -q "dgclaw-card fechar" "$T/e" && grep -q "RUNNER_MAX_SESSOES_EXTRAS" "$T/e"; ok "429 vira a frase do limite com o que fazer" $?
+grep -q "limite e 3" "$T/e" && grep -q "iaclaw-card fechar" "$T/e" && grep -q "RUNNER_MAX_SESSOES_EXTRAS" "$T/e"; ok "429 vira a frase do limite com o que fazer" $?
 
 # --- sem login ------------------------------------------------------------------------------------
 subir sem-login
@@ -96,7 +96,7 @@ grep -q '"metodo":"DELETE"' "$LOG"; ok "sem login fecha o card recem criado (nao
 subir input-falha
 "$BIN" abrir --provedor claude --titulo x --pedido oi >"$T/o" 2>"$T/e"; c=$?
 ok "input que falha sai com 6" $([ $c = 6 ] && echo 0 || echo 1)
-grep -q "card card-abc123 foi criado" "$T/e" && grep -q "dgclaw-card fechar card-abc123" "$T/e"; ok "diz que o card existe e como reenviar ou fechar" $?
+grep -q "card card-abc123 foi criado" "$T/e" && grep -q "iaclaw-card fechar card-abc123" "$T/e"; ok "diz que o card existe e como reenviar ou fechar" $?
 
 # --- Bearer errado (401) e arquivo ausente --------------------------------------------------------
 subir normal
@@ -124,8 +124,8 @@ RUNNER_PORT="80; rm" "$BIN" listar >/dev/null 2>&1; ok "RUNNER_PORT com lixo e r
 
 # --- o endereco e fixo ----------------------------------------------------------------------------
 subir normal
-DGCLAW_RUNNER_URL="http://127.0.0.1:1" "$BIN" listar >/dev/null 2>&1; c=$?
-ok "DGCLAW_RUNNER_URL e ignorada (continua falando com 127.0.0.1:RUNNER_PORT)" $([ $c = 0 ] && echo 0 || echo 1)
+IACLAW_RUNNER_URL="http://127.0.0.1:1" "$BIN" listar >/dev/null 2>&1; c=$?
+ok "IACLAW_RUNNER_URL e ignorada (continua falando com 127.0.0.1:RUNNER_PORT)" $([ $c = 0 ] && echo 0 || echo 1)
 
 # --- uso ------------------------------------------------------------------------------------------
 "$BIN" abrir --provedor gemini --titulo x --pedido y >/dev/null 2>"$T/e"; ok "provedor desconhecido recusado" $([ $? = 1 ] && echo 0 || echo 1)

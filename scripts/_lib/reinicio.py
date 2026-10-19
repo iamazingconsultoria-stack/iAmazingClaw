@@ -17,7 +17,7 @@ DOIS REINICIOS, PORQUE SAO DOIS PROBLEMAS
           dizendo o que houve e pedindo para ele falar com o dono antes de qualquer coisa.
 
 ONDE CADA REINICIO ACONTECE (os tres mundos que o _lib/inject.py conhece)
-  bunker (card do Bunker OU runner proprio, DGCLAW_BUNKER_CARD + DGCLAW_BUNKER_URL):
+  bunker (card do Bunker OU runner proprio, IACLAW_BUNKER_CARD + IACLAW_BUNKER_URL):
       normal  card caido -> POST /resume. Card de pe -> para o terminal e /resume.
               Para parar, o runner usa DELETE /api/agents/:id/remove (so encerra o PTY)
               e o Bunker usa DELETE /api/agents/:id. ⚠️ NO BUNKER O /remove APAGA O CARD.
@@ -28,11 +28,11 @@ ONDE CADA REINICIO ACONTECE (os tres mundos que o _lib/inject.py conhece)
       NUNCA systemctl aqui: reiniciar a unidade do runner sobe `claude --resume`, e o
       veneno volta junto. E o watchdog da jaula roda como usuario comum, sem permissao
       de systemctl (119 "restart FALHOU" num agente ate 01/10/2026).
-  classico (tiocsti/tmux): `systemctl restart <DGCLAW_SERVICE>` (com `sudo -n` quando
+  classico (tiocsti/tmux): `systemctl restart <IACLAW_SERVICE>` (com `sudo -n` quando
       nao for root). O launch.sh nao usa --resume, entao normal e seguro sobem sessao
       nova; o que separa os dois e o que o session-context.sh reinjeta.
 
-O QUE O MODO DE SEGURANCA GRAVA (tudo dentro de <ws>/.dgclaw/, nada e apagado)
+O QUE O MODO DE SEGURANCA GRAVA (tudo dentro de <ws>/.iaclaw/, nada e apagado)
   modo-seguro.json       a marca: motivo, tipo, desde, sessao anterior, cortarDepoisDe.
                          Quem le: hooks/session-context.sh, auto-compact.py, watchdog.py,
                          o painel (/api/saude.modoSeguro).
@@ -98,31 +98,31 @@ def stamp():
 
 
 def workspace() -> Path:
-    return Path(os.environ.get("DGCLAW_WORKSPACE") or os.getcwd()).resolve()
+    return Path(os.environ.get("IACLAW_WORKSPACE") or os.getcwd()).resolve()
 
 
 def slug() -> str:
-    return os.environ.get("DGCLAW_SLUG") or workspace().name or "agente"
+    return os.environ.get("IACLAW_SLUG") or workspace().name or "agente"
 
 
-def dgclaw_dir() -> Path:
-    return workspace() / ".dgclaw"
+def iaclaw_dir() -> Path:
+    return workspace() / ".iaclaw"
 
 
 def marca_path() -> Path:
-    return dgclaw_dir() / "modo-seguro.json"
+    return iaclaw_dir() / "modo-seguro.json"
 
 
 def log(msg):
     linha = f"[{agora().astimezone().strftime('%Y-%m-%dT%H:%M:%S%z')}] {msg}"
     print(linha, file=sys.stderr, flush=True)
     try:
-        d = dgclaw_dir() / "logs"
+        d = iaclaw_dir() / "logs"
         d.mkdir(parents=True, exist_ok=True)
         with (d / "reinicio.log").open("a") as f:
             f.write(linha + "\n")
     except OSError as e:
-        print(f"[reinicio] nao consegui gravar o log em {dgclaw_dir() / 'logs'}: {e}", file=sys.stderr)
+        print(f"[reinicio] nao consegui gravar o log em {iaclaw_dir() / 'logs'}: {e}", file=sys.stderr)
 
 
 def escrever_atomico(p: Path, texto: str):
@@ -148,7 +148,7 @@ def ler_marca():
 # ─── o mundo ──────────────────────────────────────────────────────────────────
 
 def servico() -> str:
-    return os.environ.get("DGCLAW_SERVICE") or f"dgclaw-{slug()}.service"
+    return os.environ.get("IACLAW_SERVICE") or f"iaclaw-{slug()}.service"
 
 
 def eh_runner():
@@ -169,7 +169,7 @@ def mundo():
         if not inject._bunker_card():
             return {"modo": "bunker", "pode": False,
                     "motivo": "o agente está configurado como card da plataforma, mas sem o id do card",
-                    "comoResolver": "Exportar DGCLAW_BUNKER_CARD no .dgclaw/config.sh do agente."}
+                    "comoResolver": "Exportar IACLAW_BUNKER_CARD no .iaclaw/config.sh do agente."}
         card = inject._bunker_estado()
         if card is None:
             return {"modo": "bunker", "pode": False,
@@ -197,7 +197,7 @@ def _systemctl(*args):
 
 def esperar_de_pe(m, sessao_anterior=None, exigir_nova=False, prazo_s=None):
     """Espera a sessao subir. Devolve (ok, card|None, motivo)."""
-    prazo_s = prazo_s or int(os.environ.get("DGCLAW_REINICIO_PRAZO_S", "120"))
+    prazo_s = prazo_s or int(os.environ.get("IACLAW_REINICIO_PRAZO_S", "120"))
     fim = time.monotonic() + prazo_s
     if m["modo"] == "bunker":
         ultimo = None
@@ -214,7 +214,7 @@ def esperar_de_pe(m, sessao_anterior=None, exigir_nova=False, prazo_s=None):
         if inject.is_session_alive(slug()):
             # O TUI demora a aceitar teclado depois que o processo aparece. Digitar
             # antes disso perde as teclas sem erro nenhum.
-            time.sleep(int(os.environ.get("DGCLAW_REINICIO_BOOT_S", "20")))
+            time.sleep(int(os.environ.get("IACLAW_REINICIO_BOOT_S", "20")))
             return True, None, ""
         time.sleep(3)
     return False, None, f"a sessão não voltou em {prazo_s}s"
@@ -358,7 +358,7 @@ def _refazer_wm():
         return {"ok": False, "motivo": f"nao achei {build.name} ao lado de _lib"}
     try:
         r = subprocess.run([sys.executable, str(build), "--agora-only"], capture_output=True,
-                           text=True, timeout=120, env=dict(os.environ, DGCLAW_WORKSPACE=str(workspace())))
+                           text=True, timeout=120, env=dict(os.environ, IACLAW_WORKSPACE=str(workspace())))
     except (OSError, subprocess.TimeoutExpired) as e:
         log(f"modo de segurança: não consegui refazer a working memory: {e}")
         return {"ok": False, "motivo": str(e)}
@@ -370,13 +370,13 @@ def _refazer_wm():
 
 
 def recado_modo_seguro(marca):
-    chat = os.environ.get("DGCLAW_CHAT_ID") or f"c_{slug()}"
+    chat = os.environ.get("IACLAW_CHAT_ID") or f"c_{slug()}"
     q = marca.get("quarentena") or {}
     sobre_q = ""
     if q.get("mensagemEm"):
         hora = _parse_ts(q["mensagemEm"]).astimezone().strftime("%d/%m às %H:%M")
         sobre_q = (f" A mensagem do dono de {hora} foi posta em QUARENTENA: ela não está aqui e você "
-                   f"não deve procurá-la (não abra .dgclaw/quarentena/). Diga a ele que essa mensagem "
+                   f"não deve procurá-la (não abra .iaclaw/quarentena/). Diga a ele que essa mensagem "
                    f"ficou de fora e que, se ainda quiser, ele pode reescrever o pedido com outras palavras.")
     return (
         f"[modo-seguro] Você foi reiniciado em MODO DE SEGURANÇA. Motivo: {marca.get('motivo') or 'a conversa anterior travou'}. "
@@ -395,7 +395,7 @@ def checar():
     """Pode reiniciar daqui? Rapido, nao mexe em nada. Serve ao painel antes de mandar
     o modo de seguranca rodar em segundo plano."""
     m = mundo()
-    lock = dgclaw_dir() / "modo-seguro.lock"
+    lock = iaclaw_dir() / "modo-seguro.lock"
     ocupado = False
     if lock.exists():
         try:
@@ -416,7 +416,7 @@ def checar():
 
 def reiniciar_seguro(motivo="", origem="manual", dry_run=False):
     ws = workspace()
-    dg = dgclaw_dir()
+    dg = iaclaw_dir()
     dg.mkdir(parents=True, exist_ok=True)
     lock_p = dg / "modo-seguro.lock"
     fh = lock_p.open("a")
@@ -542,7 +542,7 @@ def _reiniciar_seguro(ws, dg, motivo, origem, dry_run):
     entregue, confirmado, motivo_recado = False, False, porque
     if de_pe:
         texto = recado_modo_seguro(marca)
-        env = dict(os.environ, DGCLAW_POKE_ENVELOPE="plataforma")
+        env = dict(os.environ, IACLAW_POKE_ENVELOPE="plataforma")
         try:
             r = subprocess.run([sys.executable, str(AQUI / "inject.py"), "--slug", slug(),
                                 "--envelope", "plataforma", texto],
@@ -594,7 +594,7 @@ def encerrar_modo_seguro(motivo="o agente voltou ao normal"):
     marca = ler_marca()
     if not marca:
         return {"ok": True, "acao": "encerrar", "frase": "O modo de segurança não estava ligado."}
-    hist = dgclaw_dir() / "modo-seguro" / "historico"
+    hist = iaclaw_dir() / "modo-seguro" / "historico"
     hist.mkdir(parents=True, exist_ok=True)
     marca.update(ativo=False, encerradoEm=iso(), motivoDoEncerramento=motivo)
     escrever_atomico(hist / f"{stamp()}.json", json.dumps(marca, ensure_ascii=False, indent=2))

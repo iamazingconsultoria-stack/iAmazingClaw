@@ -20,8 +20,8 @@ const DEFAULT_BLOCKED = [
  * POR QUE A LISTA EXISTE (vistoria de 01/10/2026, docs/VISTORIA-2026-10-01.md,
  * seção 4). Até aqui o sanitizador só barrava arquivo cujo NOME começasse com
  * ponto, e uma lista fixa. A rota /api/memory/file entregava, sem reclamar,
- * `.dgclaw/cofre.chave` (a chave mestra do cofre), os segredos cifrados de
- * `.dgclaw/cofre/segredos/`, o `.dgclaw/run/<slug>.env` e os transcripts em
+ * `.iaclaw/cofre.chave` (a chave mestra do cofre), os segredos cifrados de
+ * `.iaclaw/cofre/segredos/`, o `.iaclaw/run/<slug>.env` e os transcripts em
  * `.claude/projects/`. Com a chave e o blob juntos, quem tinha a senha do painel
  * decifrava todas as chaves de serviço do dono. O nome do arquivo não começava
  * com ponto; a PASTA é que começava, e ninguém olhava a pasta.
@@ -85,7 +85,7 @@ function buildSanitizer(config) {
     const relative = path.relative(AGENT_DIR, resolved);
     const segmentos = relative.split(path.sep);
 
-    // Nenhum segmento começado por ponto, em nível nenhum: `.dgclaw/`, `.claude/`,
+    // Nenhum segmento começado por ponto, em nível nenhum: `.iaclaw/`, `.claude/`,
     // `.sessions/` e companhia são a casa das máquinas do agente (cofre, chaves,
     // transcripts, estado interno), e nada ali é memória para o dono editar.
     // A única exceção é o `.replied_comments` na raiz, que sempre foi lido.

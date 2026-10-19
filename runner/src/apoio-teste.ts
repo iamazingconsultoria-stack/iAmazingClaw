@@ -27,7 +27,7 @@ let limpezaRegistrada = false;
 /**
  * Cria uma pasta temporária e a apaga quando o processo de teste termina. Cada arquivo
  * *.test.ts roda no próprio processo, então o `exit` cobre todos. Sem isso, cada `npm test`
- * deixava dezenas de pastas em /tmp. Para depurar, DGCLAW_TESTE_MANTER_TMP=1 mantém as
+ * deixava dezenas de pastas em /tmp. Para depurar, IACLAW_TESTE_MANTER_TMP=1 mantém as
  * pastas e avisa no stderr onde ficaram.
  */
 export function pastaTemporaria(rotulo: string): string {
@@ -36,8 +36,8 @@ export function pastaTemporaria(rotulo: string): string {
   if (!limpezaRegistrada) {
     limpezaRegistrada = true;
     process.on("exit", () => {
-      if (process.env.DGCLAW_TESTE_MANTER_TMP === "1") {
-        process.stderr.write(`DGCLAW_TESTE_MANTER_TMP=1: pastas de teste mantidas:\n${pastasCriadas.join("\n")}\n`);
+      if (process.env.IACLAW_TESTE_MANTER_TMP === "1") {
+        process.stderr.write(`IACLAW_TESTE_MANTER_TMP=1: pastas de teste mantidas:\n${pastasCriadas.join("\n")}\n`);
         return;
       }
       for (const p of pastasCriadas) {
@@ -107,11 +107,11 @@ export function prepararAmbiente(rotulo: string, descritor: Record<string, unkno
   process.env.HOME = path.join(raiz, "home");
   process.env.CLAUDE_CONFIG_DIR = a.claudeDir;
   process.env.CODEX_HOME = a.codexHome;
-  process.env.DGCLAW_COFRE_ARQUIVO = path.join(raiz, "nao-existe", "cofre.env");
+  process.env.IACLAW_COFRE_ARQUIVO = path.join(raiz, "nao-existe", "cofre.env");
   process.env.RUNNER_SUSPENSAO_INTERVALO_MS = "3600000";
   // O catálogo do repo: relativo quando o teste roda dentro do repo, ou o caminho que
   // o tests/rodar.sh passa (ele compila o runner numa pasta temporária, fora do repo).
-  process.env.DGCLAW_CATALOGO = CATALOGO_DE_TESTE;
+  process.env.IACLAW_CATALOGO = CATALOGO_DE_TESTE;
   for (const k of ["RUNNER_LOGIN_HINT", "OPENAI_API_KEY", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN", "TELEGRAM_BOT_TOKEN", "CODEX_API_KEY"]) {
     delete process.env[k];
   }
@@ -188,7 +188,7 @@ export function ctxDeTeste(parcial: Partial<import("./provedores/motor.js").CtxM
 }
 
 const CATALOGO_DE_TESTE =
-  process.env.DGCLAW_CATALOGO?.trim() || fileURLToPath(new URL("../../providers/catalogo.json", import.meta.url));
+  process.env.IACLAW_CATALOGO?.trim() || fileURLToPath(new URL("../../providers/catalogo.json", import.meta.url));
 
 export function carregarCatalogoDeTeste(): import("./provedores/catalogo.js").Catalogo {
   return JSON.parse(fs.readFileSync(CATALOGO_DE_TESTE, "utf8"));

@@ -2,7 +2,7 @@
 """report.py — Coleta um BUNDLE de diagnostico SANITIZADO pro AUTOR do plugin IAClaw.
 
 Objetivo: um cliente do plugin consegue mandar um relatorio de erro/dificuldade pro
-autor (DG Medeiros / DGatoM/DG-Claw) SEM vazar nada pessoal da persona dele.
+autor (DG Medeiros / iamazingconsultoria-stack/iAmazingClaw) SEM vazar nada pessoal da persona dele.
 
 O que entra no bundle (tudo passa pelo SCRUBBER):
   - versao do plugin (.claude-plugin/plugin.json)
@@ -10,7 +10,7 @@ O que entra no bundle (tudo passa pelo SCRUBBER):
   - uname / OS (/etc/os-release)
   - versoes de python / node / claude
   - saida do doctor.sh (se a config.sh existir)
-  - TAILS de linhas de ERRO/stacktrace dos logs em <ws>/.dgclaw/logs
+  - TAILS de linhas de ERRO/stacktrace dos logs em <ws>/.iaclaw/logs
   - a DESCRICAO do problema escrita pelo dono (opcional, via --desc)
 
 O que NUNCA entra:
@@ -20,8 +20,8 @@ O que NUNCA entra:
   - linhas de log que nao sejam de erro
 
 PRIVACIDADE: tudo que sai passa por scrub() que remove:
-  - DGCLAW_OWNER (nome do dono) e DGCLAW_NAME (nome da persona)
-  - DGCLAW_OWNER_TELEGRAM_ID e qualquer sequencia de 6-15 digitos (chat ids)
+  - IACLAW_OWNER (nome do dono) e IACLAW_NAME (nome da persona)
+  - IACLAW_OWNER_TELEGRAM_ID e qualquer sequencia de 6-15 digitos (chat ids)
   - tokens/keys (bot tokens telegram, sk-..., chaves genericas, Bearer)
   - paths com username (/home/<user>/..., /Users/<user>/...) -> /home/<USER>/
 
@@ -29,7 +29,7 @@ REDE: este script NUNCA manda nada sozinho. Sem --consent ele so MOSTRA o que co
 e escreve o bundle local. O envio (endpoint/github/contato) so acontece com --consent.
 
 Uso:
-  report.py --config <.dgclaw/config.sh> [--desc "texto"] [--consent] [--json]
+  report.py --config <.iaclaw/config.sh> [--desc "texto"] [--consent] [--json]
   report.py --config ... --dry-run-scrub   # testa o scrubber com amostras conhecidas
 """
 
@@ -91,9 +91,9 @@ TOKEN_PATTERNS = [
 
 def build_scrubber(cfg):
     """Devolve scrub(text)->text que remove dados pessoais/secrets do bundle."""
-    owner = env_or_cfg(cfg, 'DGCLAW_OWNER')
-    persona = env_or_cfg(cfg, 'DGCLAW_NAME')
-    tg_id = env_or_cfg(cfg, 'DGCLAW_OWNER_TELEGRAM_ID')
+    owner = env_or_cfg(cfg, 'IACLAW_OWNER')
+    persona = env_or_cfg(cfg, 'IACLAW_NAME')
+    tg_id = env_or_cfg(cfg, 'IACLAW_OWNER_TELEGRAM_ID')
 
     literal_subs = []  # (compiled_regex, replacement)
 
@@ -120,7 +120,7 @@ def build_scrubber(cfg):
     m = re.match(r'^/(?:home|Users)/([^/]+)', home or '')
     if m:
         usernames.add(m.group(1))
-    ws = env_or_cfg(cfg, 'DGCLAW_WORKSPACE') or ''
+    ws = env_or_cfg(cfg, 'IACLAW_WORKSPACE') or ''
     m = re.match(r'^/(?:home|Users)/([^/]+)', ws)
     if m:
         usernames.add(m.group(1))
@@ -232,13 +232,13 @@ def read_json_safe(path, allow_keys=None):
 
 # ----------------------------------------------------------------------------- bundle
 def build_bundle(cfg, plugin_root, ws, desc):
-    slug = env_or_cfg(cfg, 'DGCLAW_SLUG') or (os.path.basename(ws) if ws else '?')
-    logs_dir = env_or_cfg(cfg, 'DGCLAW_LOGS_DIR') or (
-        os.path.join(ws, '.dgclaw', 'logs') if ws else '')
+    slug = env_or_cfg(cfg, 'IACLAW_SLUG') or (os.path.basename(ws) if ws else '?')
+    logs_dir = env_or_cfg(cfg, 'IACLAW_LOGS_DIR') or (
+        os.path.join(ws, '.iaclaw', 'logs') if ws else '')
     plugin_json = os.path.join(plugin_root, '.claude-plugin', 'plugin.json')
     if not os.path.isfile(plugin_json):
         plugin_json = os.path.join(plugin_root, 'plugin.json')
-    alive_json = os.path.join(ws, '.dgclaw', 'agent.json') if ws else ''
+    alive_json = os.path.join(ws, '.iaclaw', 'agent.json') if ws else ''
 
     sections = []
     sections.append(('META',
@@ -298,7 +298,7 @@ def github_issue_url(repo, slug, scrubbed_bundle):
     import urllib.parse
     title = f'[report] problema no agente ({slug})'
     body_hint = (
-        'Cole abaixo o bundle de diagnostico (ja sanitizado) gerado por /dgclaw:report.\n'
+        'Cole abaixo o bundle de diagnostico (ja sanitizado) gerado por /iaclaw:report.\n'
         'Por seguranca o conteudo NAO foi pre-preenchido por padrao — anexe/cole manualmente.\n\n'
         '```\n<cole aqui o conteudo do report-*.txt>\n```\n'
     )
@@ -312,7 +312,7 @@ def try_post_endpoint(endpoint, bundle, slug):
     req = urllib.request.Request(
         endpoint, data=data, method='POST',
         headers={'Content-Type': 'text/plain; charset=utf-8',
-                 'X-DG-Claw-Report': slug})
+                 'X-IA-Claw-Report': slug})
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
             return True, f'HTTP {resp.status}'
@@ -344,9 +344,9 @@ SCRUB_SAMPLES = [
 def selftest(cfg):
     # injeta valores conhecidos pra garantir que owner/persona/id sao apagados
     cfg = dict(cfg)
-    cfg.setdefault('DGCLAW_OWNER', 'John Doe')
-    cfg.setdefault('DGCLAW_NAME', 'Aurora')
-    cfg.setdefault('DGCLAW_OWNER_TELEGRAM_ID', '987654321')
+    cfg.setdefault('IACLAW_OWNER', 'John Doe')
+    cfg.setdefault('IACLAW_NAME', 'Aurora')
+    cfg.setdefault('IACLAW_OWNER_TELEGRAM_ID', '987654321')
     os.environ['HOME'] = '/home/johndoe'
     scrub = build_scrubber(cfg)
     print('== dry-run do scrubber ==')
@@ -370,7 +370,7 @@ def selftest(cfg):
 # ----------------------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description='Coleta bundle de diagnostico sanitizado pro autor do IAClaw.')
-    ap.add_argument('--config', help='caminho do .dgclaw/config.sh')
+    ap.add_argument('--config', help='caminho do .iaclaw/config.sh')
     ap.add_argument('--desc', default='', help='descricao do problema escrita pelo dono')
     ap.add_argument('--consent', action='store_true',
                     help='consentimento explicito: autoriza ENVIAR (endpoint/github/gh). Sem isso, so salva local.')
@@ -378,7 +378,7 @@ def main():
     ap.add_argument('--dry-run-scrub', action='store_true', help='testa o scrubber e sai')
     args = ap.parse_args()
 
-    config_path = args.config or os.environ.get('DGCLAW_CONFIG')
+    config_path = args.config or os.environ.get('IACLAW_CONFIG')
     cfg = load_config_sh(config_path) if config_path else {}
     if config_path:
         cfg['__CONFIG_PATH__'] = config_path
@@ -386,11 +386,11 @@ def main():
     if args.dry_run_scrub:
         return selftest(cfg)
 
-    ws = env_or_cfg(cfg, 'DGCLAW_WORKSPACE')
+    ws = env_or_cfg(cfg, 'IACLAW_WORKSPACE')
     if not ws:
-        print('report: DGCLAW_WORKSPACE nao encontrado (passe --config <.dgclaw/config.sh>)', file=sys.stderr)
+        print('report: IACLAW_WORKSPACE nao encontrado (passe --config <.iaclaw/config.sh>)', file=sys.stderr)
         return 2
-    plugin_root = env_or_cfg(cfg, 'DGCLAW_PLUGIN_ROOT') or os.path.join(ws, '.dgclaw', 'plugin')
+    plugin_root = env_or_cfg(cfg, 'IACLAW_PLUGIN_ROOT') or os.path.join(ws, '.iaclaw', 'plugin')
     if not os.path.isdir(plugin_root):
         # fallback: o proprio repo onde este script vive
         plugin_root = str(Path(__file__).resolve().parents[1])
@@ -400,7 +400,7 @@ def main():
     bundle = scrub(raw_bundle)
 
     # salva SEMPRE local
-    reports_dir = os.path.join(ws, '.dgclaw', 'reports')
+    reports_dir = os.path.join(ws, '.iaclaw', 'reports')
     os.makedirs(reports_dir, exist_ok=True)
     ts = time.strftime('%Y%m%d-%H%M%S')
     out_path = os.path.join(reports_dir, f'report-{ts}.txt')
@@ -421,9 +421,9 @@ def main():
     }
 
     # destinos (so com consentimento)
-    endpoint = env_or_cfg(cfg, 'DGCLAW_REPORT_ENDPOINT')
-    repo = env_or_cfg(cfg, 'DGCLAW_REPORT_GITHUB_REPO') or 'DGatoM/DG-Claw'
-    contact = env_or_cfg(cfg, 'DGCLAW_AUTHOR_CONTACT')
+    endpoint = env_or_cfg(cfg, 'IACLAW_REPORT_ENDPOINT')
+    repo = env_or_cfg(cfg, 'IACLAW_REPORT_GITHUB_REPO') or 'iamazingconsultoria-stack/iAmazingClaw'
+    contact = env_or_cfg(cfg, 'IACLAW_AUTHOR_CONTACT')
 
     print(f'bundle salvo em: {out_path}  ({meta["bytes"]} bytes)')
     print(f'scrub: owner={"sim" if scrub.meta["owner_redacted"] else "n/d"}, '
@@ -435,7 +435,7 @@ def main():
         print('\n[SEM CONSENTIMENTO] nada foi enviado pela rede.')
         print('Revise o arquivo acima. Pra ENVIAR pro autor, rode de novo com --consent.')
         print(f'Destinos configurados:')
-        print(f'  endpoint : {endpoint or "(nenhum — DGCLAW_REPORT_ENDPOINT nao setado)"}')
+        print(f'  endpoint : {endpoint or "(nenhum — IACLAW_REPORT_ENDPOINT nao setado)"}')
         print(f'  github   : {repo}')
         print(f'  contato  : {contact or "(use o repo GitHub)"}')
         if args.json:

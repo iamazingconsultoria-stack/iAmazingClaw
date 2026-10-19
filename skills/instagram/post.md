@@ -5,7 +5,7 @@ Acionado pelos crons de 8h/13h/19h e sob demanda. **Voz = SOUL.md/PERSONALITY.md
 
 ## 1. Contexto (ler antes de decidir)
 
-1. `.dgclaw/instagram.json` — `igAccountId`, `tokenPath`, `referencePhoto`, `postModel`,
+1. `.iaclaw/instagram.json` — `igAccountId`, `tokenPath`, `referencePhoto`, `postModel`,
    `voiceId`, `sheets`, `schedule`.
 2. `working-memory.md` — o que ja rolou hoje + secao **"Instrucoes do <dono>"**.
 3. `SOUL.md` + `PERSONALITY.md` — sua voz (tom da legenda, o que te empolga).
@@ -15,7 +15,7 @@ Acionado pelos crons de 8h/13h/19h e sob demanda. **Voz = SOUL.md/PERSONALITY.md
 
 **Avisar o dono — inicio:**
 ```bash
-bash $DGCLAW_PLUGIN_ROOT/scripts/notify-owner.sh "Iniciando post <HORARIO>"
+bash $IACLAW_PLUGIN_ROOT/scripts/notify-owner.sh "Iniciando post <HORARIO>"
 ```
 
 ## 2. Instrucoes do dono (working-memory)
@@ -57,10 +57,10 @@ projeto (publicar so apos aprovacao quando exigida; senao manter como rascunho e
 A imagem precisa estar numa **URL publica** (faca upload pro servico de host configurado).
 Depois:
 ```bash
-TOKEN_PATH=$(python3 -c "import json,os;c=json.load(open('.dgclaw/instagram.json'));print(c.get('tokenPath') or os.path.join(os.environ['DGCLAW_WORKSPACE'],'.instagram_token'))")
-IG_ID=$(python3 -c "import json;print(json.load(open('.dgclaw/instagram.json'))['igAccountId'])")
+TOKEN_PATH=$(python3 -c "import json,os;c=json.load(open('.iaclaw/instagram.json'));print(c.get('tokenPath') or os.path.join(os.environ['IACLAW_WORKSPACE'],'.instagram_token'))")
+IG_ID=$(python3 -c "import json;print(json.load(open('.iaclaw/instagram.json'))['igAccountId'])")
 
-python3 $DGCLAW_PLUGIN_ROOT/scripts/ig-publish.py publish-image \
+python3 $IACLAW_PLUGIN_ROOT/scripts/ig-publish.py publish-image \
   --account "$IG_ID" \
   --image-url "<URL_PUBLICA_DA_IMAGEM>" \
   --caption-file /tmp/caption.txt \
@@ -80,7 +80,7 @@ Se `sheets` estiver configurado no instagram.json, espelhe na planilha (senao, p
 ## 8. Anunciar o resultado e atualizar a memoria
 
 ```bash
-bash $DGCLAW_PLUGIN_ROOT/scripts/ext-event.sh post_success
+bash $IACLAW_PLUGIN_ROOT/scripts/ext-event.sh post_success
 ```
 Atualize `working-memory.md`:
 - **Hoje**: tema postado + por que + a fisgada/hipotese testada.
@@ -90,7 +90,7 @@ Atualize `working-memory.md`:
 ## 9. Relatorio final ao dono
 
 ```bash
-bash $DGCLAW_PLUGIN_ROOT/scripts/notify-owner.sh "Post <HORARIO> publicado: <PERMALINK>"
+bash $IACLAW_PLUGIN_ROOT/scripts/notify-owner.sh "Post <HORARIO> publicado: <PERMALINK>"
 ```
 
 > Se algo falhar (geracao, API, upload): anuncie `post_failed` com o `ext-event.sh`, avise

@@ -47,8 +47,8 @@ jobs:
         shell: bash
         env:
           # O teste usa runner HTTP falso e exige este marcador para recusar chaves reais.
-          DGCLAW_TESTE_CHAVE_ANTHROPIC: sk-ant-SEGREDO-DE-TESTE-1234567890abcdef
-          DGCLAW_TESTE_CHAVE_OPENAI: sk-SEGREDO-DE-TESTE-9876543210
+          IACLAW_TESTE_CHAVE_ANTHROPIC: sk-ant-SEGREDO-DE-TESTE-1234567890abcdef
+          IACLAW_TESTE_CHAVE_OPENAI: sk-SEGREDO-DE-TESTE-9876543210
         run: |
           set -uo pipefail
           falhou=0
@@ -62,7 +62,7 @@ jobs:
             elif [ "$rc" -eq 3 ] && [ "$t" = "test-provedor.mjs" ]; then
               # Saída 3 indica cobertura incompleta; as chaves acima são apenas fixtures.
               # Mantém o motivo visível caso o contrato do teste mude.
-              echo "pulado  $t (sem DGCLAW_TESTE_CHAVE_*)"
+              echo "pulado  $t (sem IACLAW_TESTE_CHAVE_*)"
             else
               echo "::error file=panel/$t::$t saiu com código $rc. Rode 'node $t' dentro de panel/ para ver o motivo."
               falhou=1
@@ -155,7 +155,7 @@ jobs:
   # ---------------------------------------------------------------------------
   # Shell: shellcheck (já vem instalado no ubuntu-24.04).
   #
-  # Arquivos da v1 (lib/, bin/dgclaw, bin/dgclaw-agente, install.sh, tests/cli)
+  # Arquivos da v1 (lib/, bin/iaclaw, bin/iaclaw-agente, install.sh, tests/cli)
   # passam na severidade padrão. Os scripts/*.sh herdados passam na severidade
   # "warning" (erros e avisos, sem as sugestões de estilo).
   #
@@ -166,7 +166,7 @@ jobs:
   #   scripts/migrate-alive.sh             SC1090 (source de caminho dinâmico)
   #   scripts/reflection.sh                SC2034 (variável sem uso)
   #   scripts/memory_index/hook-memory-inject.sh   SC2034 (variável sem uso)
-  #   bin/test/dgclaw-agente.test.sh       23 avisos (teste da v1, a limpar)
+  #   bin/test/iaclaw-agente.test.sh       23 avisos (teste da v1, a limpar)
   # Quando um deles ficar limpo, tire da lista abaixo.
   # ---------------------------------------------------------------------------
   shell:
@@ -181,7 +181,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          arquivos=(lib/*.sh bin/dgclaw bin/dgclaw-agente tests/cli/*.sh)
+          arquivos=(lib/*.sh bin/iaclaw bin/iaclaw-agente tests/cli/*.sh)
           # install.sh vem de outro card: só entra quando existir.
           [ -f install.sh ] && arquivos+=(install.sh)
           shellcheck -x "${arquivos[@]}"
@@ -207,7 +207,7 @@ jobs:
           shellcheck -x -S warning "${arquivos[@]}"
 
   # ---------------------------------------------------------------------------
-  # CLI: testes de bin/dgclaw e bin/dgclaw-agente com podman e systemctl de mentira
+  # CLI: testes de bin/iaclaw e bin/iaclaw-agente com podman e systemctl de mentira
   # (tests/cli/stubs). Nada toca o sistema do runner.
   # ---------------------------------------------------------------------------
   cli:
@@ -219,9 +219,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      - name: Testes do dgclaw (tests/cli)
+      - name: Testes do iaclaw (tests/cli)
         # A bancada confere uid 0 e arquivos 0444 numa raiz temporária com comandos falsos.
         # Precisa de root para exercitar essas permissões, sem instalar serviços no runner.
         run: sudo env "PATH=$PATH" bash tests/cli/rodar.sh
-      - name: Testes do dgclaw-agente
-        run: bash bin/test/dgclaw-agente.test.sh
+      - name: Testes do iaclaw-agente
+        run: bash bin/test/iaclaw-agente.test.sh

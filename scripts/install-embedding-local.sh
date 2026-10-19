@@ -14,8 +14,8 @@
 # (~600 MB, por poucos segundos) e o reindex roda de madrugada. Cabe numa KVM 1 (1 vCPU,
 # 4 GB). Detalhes: scripts/memory_index/embedder.py.
 #
-# ONDE INSTALA: como root, em /opt/dgclaw/embed (todos os agentes da maquina usam a mesma
-# copia); como usuario comum, em ~/.local/share/dgclaw/embed. --dir <pasta> escolhe outra.
+# ONDE INSTALA: como root, em /opt/iaclaw/embed (todos os agentes da maquina usam a mesma
+# copia); como usuario comum, em ~/.local/share/iaclaw/embed. --dir <pasta> escolhe outra.
 #
 # Uso:  bash install-embedding-local.sh [--dir <pasta>] [--reinstalar] [<config.sh>]
 #       Com o <config.sh> do agente, no fim ja roda o primeiro reindex da memoria dele.
@@ -34,7 +34,7 @@ MODELO_SHA="b5ce9d77a3fc4b3b39ccb5643c36777911cc4eb46a66962eadfa3f5f60490d63"
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 EMBEDDER="$SELF_DIR/memory_index/embedder.py"
 
-DIR="${DGCLAW_EMBED_DIR:-}"
+DIR="${IACLAW_EMBED_DIR:-}"
 REINSTALAR=0
 CONFIG=""
 while [ $# -gt 0 ]; do
@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
     esac
 done
 if [ -z "$DIR" ]; then
-    if [ "$(id -u)" = "0" ]; then DIR="/opt/dgclaw/embed"; else DIR="$HOME/.local/share/dgclaw/embed"; fi
+    if [ "$(id -u)" = "0" ]; then DIR="/opt/iaclaw/embed"; else DIR="$HOME/.local/share/iaclaw/embed"; fi
 fi
 
 falha() { echo "ERRO: $*" >&2; exit 1; }
@@ -55,7 +55,7 @@ falha() { echo "ERRO: $*" >&2; exit 1; }
 case "$(uname -m)" in
     x86_64|amd64) ARQ="x64" ;;
     aarch64|arm64) ARQ="arm64" ;;
-    *) falha "processador $(uname -m) sem binario pronto do llama.cpp. A memoria semantica pode usar o Gemini: GEMINI_API_KEY no config.sh e DGCLAW_EMBED_PROVIDER=gemini." ;;
+    *) falha "processador $(uname -m) sem binario pronto do llama.cpp. A memoria semantica pode usar o Gemini: GEMINI_API_KEY no config.sh e IACLAW_EMBED_PROVIDER=gemini." ;;
 esac
 [ "$(uname -s)" = "Linux" ] || falha "este instalador e para Linux (a VPS). No PC, a memoria semantica do modo local ainda nao existe."
 for prog in curl tar sha256sum python3; do
@@ -65,7 +65,7 @@ done
 # memoria e disco: avisa cedo em vez de falhar no meio
 MEM_MB=$(awk '/MemTotal/ {print int($2/1024)}' /proc/meminfo 2>/dev/null || echo 0)
 if [ "$MEM_MB" -gt 0 ] && [ "$MEM_MB" -lt 1500 ]; then
-    falha "a maquina tem ${MEM_MB} MB de RAM; o modelo precisa de ~600 MB livres durante a busca. Com menos de 1,5 GB no total, prefira o Gemini (DGCLAW_EMBED_PROVIDER=gemini)."
+    falha "a maquina tem ${MEM_MB} MB de RAM; o modelo precisa de ~600 MB livres durante a busca. Com menos de 1,5 GB no total, prefira o Gemini (IACLAW_EMBED_PROVIDER=gemini)."
 fi
 mkdir -p "$DIR" || falha "nao consegui criar $DIR (permissao?)"
 LIVRE_MB=$(df -Pm "$DIR" | awk 'NR==2 {print $4}')
@@ -111,24 +111,24 @@ else
     echo "==> modelo ja presente em $DIR/$MODELO"
 fi
 
-# os agentes rodam com usuario proprio (dgclaw-<slug>): precisam ler e executar
+# os agentes rodam com usuario proprio (iaclaw-<slug>): precisam ler e executar
 chmod -R a+rX "$DIR" 2>/dev/null
 
 # 3) prova de vida: sobe, embeda uma frase, desce
 echo "==> testando"
-if ! DGCLAW_EMBED_DIR="$DIR" DGCLAW_EMBED_PROVIDER=local python3 "$EMBEDDER" teste; then
+if ! IACLAW_EMBED_DIR="$DIR" IACLAW_EMBED_PROVIDER=local python3 "$EMBEDDER" teste; then
     falha "instalado, mas o teste nao passou (linha acima). Mande essa linha para o suporte."
 fi
 
 echo
 echo "Memoria semantica local instalada em $DIR."
-echo "Ela liga sozinha (DGCLAW_EMBED_PROVIDER=auto). O indice da memoria e refeito toda madrugada."
+echo "Ela liga sozinha (IACLAW_EMBED_PROVIDER=auto). O indice da memoria e refeito toda madrugada."
 
 # 4) primeiro indice, se veio a config do agente
 if [ -n "$CONFIG" ]; then
     [ -f "$CONFIG" ] || falha "config nao encontrada: $CONFIG"
     echo "==> montando o primeiro indice da memoria do agente (pode levar alguns minutos)"
-    if DGCLAW_EMBED_DIR="$DIR" bash "$SELF_DIR/memory-reindex.sh" "$CONFIG"; then
+    if IACLAW_EMBED_DIR="$DIR" bash "$SELF_DIR/memory-reindex.sh" "$CONFIG"; then
         echo "Indice pronto."
     else
         echo "AVISO: o primeiro indice falhou (o motivo esta no log acima). Ele tenta de novo de madrugada." >&2

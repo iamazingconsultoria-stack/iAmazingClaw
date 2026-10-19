@@ -2,7 +2,7 @@
 # pulso-report.sh (IAClaw) — manda pro dono (via notify-owner.sh) o pulso do dia.
 #
 # Generalizacao do pulso-report do ClaudeClaw: notifica SEMPRE via notify-owner.sh
-# (nunca telegram_notify hardcoded) e le o ledger de DGCLAW_PULSO_DIR.
+# (nunca telegram_notify hardcoded) e le o ledger de IACLAW_PULSO_DIR.
 #
 #   pulso-report.sh <config> [report|alert]
 #     report  → resumo agendado (13h/19h/23h58): % + contagem + lista de problemas.
@@ -10,22 +10,22 @@
 #
 # Texto PLANO — o Telegram (DM admin) NAO renderiza markdown. Sem *, _, `, #.
 #
-# Fonte da verdade: o ledger <ws>/.dgclaw/logs/pulso/<dia>.jsonl escrito pela pulso-lib
+# Fonte da verdade: o ledger <ws>/.iaclaw/logs/pulso/<dia>.jsonl escrito pela pulso-lib
 # (o ultimo status por id no dia vence). DEGRADA GRACIOSO: se nao houver ledger do dia,
 # nao manda nada (exit 0). Registra a si mesmo no Pulso.
 set -uo pipefail
 
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
 
-WS="$DGCLAW_WORKSPACE"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$WS/.dgclaw/plugin}"
+WS="$IACLAW_WORKSPACE"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$WS/.iaclaw/plugin}"
 MODE="${2:-report}"
-LEDGER_DIR="${DGCLAW_PULSO_DIR:-$WS/.dgclaw/logs/pulso}"
+LEDGER_DIR="${IACLAW_PULSO_DIR:-$WS/.iaclaw/logs/pulso}"
 NOTIFY="$PLUGIN/scripts/notify-owner.sh"
 
 # Pulso: registra a propria execucao (degrada gracioso se a lib nao existir).

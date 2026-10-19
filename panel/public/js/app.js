@@ -1372,7 +1372,7 @@ const RESULTADO_ROTINA = {
 
 /**
  * O cartão "Suas rotinas". Só as rotinas que o agente marcou a pedido do dono
- * (os timers dgclaw-<slug>-self-*). Vazio é um CONVITE, não um "nada aqui": diz
+ * (os timers iaclaw-<slug>-self-*). Vazio é um CONVITE, não um "nada aqui": diz
  * como criar a primeira.
  */
 // Editar uma rotina = pedir ao agente: ele mexe no agendador de verdade, e a tela não guarda
@@ -2325,7 +2325,7 @@ async function initPowers() {
         tab.insertBefore(lock, tab.firstChild);
       }
       const label = POWER_LABELS[power] || power;
-      tab.title = `Instale o poder ${label} (/dgclaw:powers install ${power})`;
+      tab.title = `Instale o poder ${label} (/iaclaw:powers install ${power})`;
     }
   });
 }
@@ -2607,7 +2607,7 @@ async function runHaikuAnalysis(sessionId) {
  * Quando uma leitura falha, a tela DIZ, com o motivo que o servidor mandou.
  *
  * Antes o API.get engolia o erro e a tela ficava parada no último estado, calada
- * (vistoria de 01/10/2026, 2.3-2). Agora o api.js dispara `dgclaw:erro-api` e esta
+ * (vistoria de 01/10/2026, 2.3-2). Agora o api.js dispara `iaclaw:erro-api` e esta
  * faixa aparece no topo, dizendo O QUE não carregou e o que fazer. Quando a mesma
  * leitura volta a dar certo, ela some sozinha.
  */
@@ -2628,7 +2628,7 @@ function iniciarAvisoDeErro() {
     const achou = ROTULO_DA_LEITURA.find(([pref]) => String(url || '').startsWith(pref));
     return achou ? achou[1] : 'uma parte desta tela';
   };
-  window.addEventListener('dgclaw:erro-api', (ev) => {
+  window.addEventListener('iaclaw:erro-api', (ev) => {
     const d = ev.detail || {};
     urlAtual = String(d.url || '').split('?')[0];
     const motivo = d.error || (d.status ? `o painel respondeu com o código ${d.status}` : 'sem resposta');
@@ -2638,7 +2638,7 @@ function iniciarAvisoDeErro() {
       + '<button type="button" class="aviso-api-x" aria-label="Fechar o aviso" title="Fechar o aviso">&times;</button>';
     faixa.querySelector('.aviso-api-x').addEventListener('click', () => { faixa.hidden = true; urlAtual = null; });
   });
-  window.addEventListener('dgclaw:ok-api', (ev) => {
+  window.addEventListener('iaclaw:ok-api', (ev) => {
     if (urlAtual && String((ev.detail || {}).url || '').split('?')[0] === urlAtual) { faixa.hidden = true; urlAtual = null; }
   });
 }
@@ -2677,7 +2677,7 @@ function iniciarMenuCelular() {
  */
 function iniciarTema() {
   const raiz = document.documentElement;
-  const guardado = (() => { try { return localStorage.getItem('dgclaw-tema'); } catch { return null; } })();
+  const guardado = (() => { try { return localStorage.getItem('iaclaw-tema'); } catch { return null; } })();
   if (guardado === 'claro' || guardado === 'escuro') raiz.dataset.tema = guardado;
 
   document.getElementById('btn-tema')?.addEventListener('click', () => {
@@ -2686,7 +2686,7 @@ function iniciarTema() {
       : window.matchMedia('(prefers-color-scheme: dark)').matches;
     const novo = escuroAgora ? 'claro' : 'escuro';
     raiz.dataset.tema = novo;
-    try { localStorage.setItem('dgclaw-tema', novo); } catch { /* navegador sem storage: vale so nesta aba */ }
+    try { localStorage.setItem('iaclaw-tema', novo); } catch { /* navegador sem storage: vale so nesta aba */ }
   });
 }
 

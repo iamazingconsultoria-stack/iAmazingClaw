@@ -30,7 +30,7 @@ const arg = (nome, padrao = null) => {
 const tem = (nome) => process.argv.includes(`--${nome}`);
 
 const URL_BASE = (arg("url") || "http://127.0.0.1:8399").replace(/\/+$/, "");
-const SENHA = arg("senha") || process.env.DGCLAW_PANEL_PASSWORD || "";
+const SENHA = arg("senha") || process.env.IACLAW_PANEL_PASSWORD || "";
 const SAIDA = arg("saida") || path.join(process.cwd(), "qa", "conversa");
 const ESCREVER = tem("escrever");
 

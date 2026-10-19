@@ -36,8 +36,8 @@ USO
   conversas_fts.py status [--json]
   conversas_fts.py recall          (stdin {"input": "<prompt cru>"}; usado pelo hook)
 
-  --workspace <dir> antes do subcomando, ou DGCLAW_WORKSPACE (default: pasta atual).
-  DB: <workspace>/.dgclaw/memory_index/conversas.db (ou DGCLAW_CONVERSAS_DB). E conversa
+  --workspace <dir> antes do subcomando, ou IACLAW_WORKSPACE (default: pasta atual).
+  DB: <workspace>/.iaclaw/memory_index/conversas.db (ou IACLAW_CONVERSAS_DB). E conversa
   crua do dono: arquivo 600, nunca versionar, nunca mandar pra fora.
 
 CODIGOS DE SAIDA
@@ -93,17 +93,17 @@ STOPWORDS = set(_STOP) | {
 
 # ─── onde as coisas estao ────────────────────────────────────────────────────
 def workspace(args=None):
-    w = (getattr(args, "workspace", None) or os.environ.get("DGCLAW_WORKSPACE") or os.getcwd())
+    w = (getattr(args, "workspace", None) or os.environ.get("IACLAW_WORKSPACE") or os.getcwd())
     return Path(w).resolve()
 
 
 def db_path(ws):
-    o = os.environ.get("DGCLAW_CONVERSAS_DB")
-    return Path(o) if o else ws / ".dgclaw" / "memory_index" / "conversas.db"
+    o = os.environ.get("IACLAW_CONVERSAS_DB")
+    return Path(o) if o else ws / ".iaclaw" / "memory_index" / "conversas.db"
 
 
 def _tz():
-    nome = os.environ.get("DGCLAW_TZ") or os.environ.get("TZ") or "America/Sao_Paulo"
+    nome = os.environ.get("IACLAW_TZ") or os.environ.get("TZ") or "America/Sao_Paulo"
     try:
         from zoneinfo import ZoneInfo
         return ZoneInfo(nome)
@@ -223,8 +223,8 @@ def indexar_transcript(con, caminho: Path, do_zero=False):
                     (st.st_size, st.st_mtime, str(caminho)))
         return 0
     novos = 0
-    nome_agente = os.environ.get("DGCLAW_NAME") or "agente"
-    with open(caminho, "rb") as f, tempfile.TemporaryDirectory(prefix="dgclaw-fts-") as tmpd:
+    nome_agente = os.environ.get("IACLAW_NAME") or "agente"
+    with open(caminho, "rb") as f, tempfile.TemporaryDirectory(prefix="iaclaw-fts-") as tmpd:
         f.seek(pos)
         while True:
             pedaco = Path(tmpd) / "bloco.jsonl"
@@ -555,7 +555,7 @@ def cmd_status(args):
 
 
 # ─── recall automatico (o hook UserPromptSubmit chama isto) ──────────────────
-_POKE = re.compile(r"/tmp/dgclaw-poke-|<plataforma\b")
+_POKE = re.compile(r"/tmp/iaclaw-poke-|<plataforma\b")
 
 
 def fala_do_dono(prompt):
@@ -652,7 +652,7 @@ def main():
     # do dono: nasce legivel so pelo usuario do agente.
     os.umask(0o077)
     ap = argparse.ArgumentParser(description="Busca em conversas antigas e na memoria (FTS5, sem chave).")
-    ap.add_argument("--workspace", help="pasta do agente (default: DGCLAW_WORKSPACE ou a atual)")
+    ap.add_argument("--workspace", help="pasta do agente (default: IACLAW_WORKSPACE ou a atual)")
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("reindex", help="atualiza o indice (incremental)")
     r.add_argument("--do-zero", action="store_true", help="rele tudo desde o comeco")

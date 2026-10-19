@@ -52,7 +52,7 @@ test('helper usa argv separados, cria uma vez e só abre a badge após resposta 
   let chamadas=0;
   const {EventEmitter}=require('node:events');
   const fakeSpawn=(bin,args,opts)=>{
-    chamadas++; assert.equal(bin,'/usr/local/bin/dgclaw'); assert.equal(opts.shell,false); assert.equal(args[4],nome);
+    chamadas++; assert.equal(bin,'/usr/local/bin/iaclaw'); assert.equal(opts.shell,false); assert.equal(args[4],nome);
     const p=loja(web.dados).ler(pedido.id);
     const reg=JSON.parse(fs.readFileSync(web.agentesPath));reg.agentes.push({slug:p.slug,nome:p.nome,agente_id:p.slug,runner:'http://127.0.0.1:1',porta_painel:8301});fs.writeFileSync(web.agentesPath,JSON.stringify(reg));
     const emitter=new EventEmitter();setImmediate(()=>emitter.emit('exit',0));return emitter;

@@ -16,7 +16,7 @@ O verificador (poke-verify.py) varre os pendentes vencidos, confere o recibo,
 re-injeta K vezes e, esgotado, alerta o dono. Tudo deterministico, ZERO token LLM.
 
 Layout (por agente, sob o workspace):
-  <ws>/.dgclaw/pokes/
+  <ws>/.iaclaw/pokes/
     pending/<key>.json   poke aguardando recibo
     done/<key>           marcador de ACK/sucesso (touch)
     failed/<key>.json    escalado (esgotou retries sem recibo)
@@ -49,7 +49,7 @@ def _safe_key(key: str) -> str:
 
 
 def pokes_dir(ws: str) -> str:
-    return os.path.join(ws, ".dgclaw", "pokes")
+    return os.path.join(ws, ".iaclaw", "pokes")
 
 
 def _sub(ws: str, *parts) -> str:

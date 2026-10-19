@@ -298,7 +298,7 @@ const dirSock = fs.mkdtempSync(path.join(os.tmpdir(), 'dgwa-'));
   const { respostas } = await conversar([
     chamar('whatsapp_reply', { texto: 'oi' }, 1),
     chamar('whatsapp_send_file', { caminho: '/etc/hostname' }, 2),
-  ], { DGCLAW_WHATSAPP_SOCK: path.join(dirSock, 'nao-existe.sock'), DGCHAT_OUTBOUND: outbound });
+  ], { IACLAW_WHATSAPP_SOCK: path.join(dirSock, 'nao-existe.sock'), DGCHAT_OUTBOUND: outbound });
   const a = respostas.find((r) => r.id === 1)?.result;
   const b = respostas.find((r) => r.id === 2)?.result;
   if (a?.isError && b?.isError && /O WhatsApp está desligado; fale pelo chat do IAClaw \(tool reply\)/.test(texto0(a) + texto0(b))) {
@@ -322,7 +322,7 @@ const dirSock = fs.mkdtempSync(path.join(os.tmpdir(), 'dgwa-'));
     chamar('whatsapp_reply', { texto: 'sem destino' }, 2),
     chamar('whatsapp_send_file', { caminho: arq, legenda: 'o pdf' }, 3),
     chamar('whatsapp_send_file', { caminho: arq }, 4),
-  ], { DGCLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: outbound, DGCHAT_AGENT: 'ana' });
+  ], { IACLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: outbound, DGCHAT_AGENT: 'ana' });
   srv.close();
   const r1 = respostas.find((r) => r.id === 1)?.result;
   const r3 = respostas.find((r) => r.id === 3)?.result;
@@ -355,7 +355,7 @@ const dirSock = fs.mkdtempSync(path.join(os.tmpdir(), 'dgwa-'));
   const { srv } = await pontaFalsa(sock, JSON.stringify({ ok: false, codigo: 'FORA_DA_LISTA', erro: 'o numero nao esta na lista' }));
   const { outbound } = casa('wa-nao');
   const { respostas } = await conversar([chamar('whatsapp_reply', { texto: 'oi', para: '+5511900000000' })],
-    { DGCLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: outbound });
+    { IACLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: outbound });
   srv.close();
   const r = respostas[0]?.result;
   if (r?.isError && /NÃO foi entregue/.test(texto0(r)) && /FORA_DA_LISTA/.test(texto0(r)) && /o numero nao esta na lista/.test(texto0(r))) {
@@ -370,7 +370,7 @@ const dirSock = fs.mkdtempSync(path.join(os.tmpdir(), 'dgwa-'));
   const sock = path.join(dirSock, 'lixo.sock');
   const { srv } = await pontaFalsa(sock, 'isto nao e json');
   const { respostas } = await conversar([chamar('whatsapp_reply', { texto: 'oi' })],
-    { DGCLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: casa('wa-lixo').outbound });
+    { IACLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: casa('wa-lixo').outbound });
   srv.close();
   const r = respostas[0]?.result;
   if (r?.isError && /não repita às cegas/i.test(texto0(r)) && /pode ou não ter saído/i.test(texto0(r))) {
@@ -385,7 +385,7 @@ const dirSock = fs.mkdtempSync(path.join(os.tmpdir(), 'dgwa-'));
   const { respostas } = await conversar([
     chamar('whatsapp_reply', { texto: 'oi' }, 1),
     chamar('whatsapp_send_file', { caminho: '/etc/hostname' }, 2),
-  ], { DGCLAW_WHATSAPP_SOCK: sock, DGCHAT_SESSAO_ID: 's_2', DGCHAT_OUTBOUND: casa('wa-par').outbound });
+  ], { IACLAW_WHATSAPP_SOCK: sock, DGCHAT_SESSAO_ID: 's_2', DGCHAT_OUTBOUND: casa('wa-par').outbound });
   srv.close();
   const rs = respostas.map((r) => r.result);
   if (rs.every((r) => r?.isError && /Só a sessão principal fala pelo WhatsApp\. Responda pelo reply do chat desta sessão\./.test(texto0(r)))
@@ -401,7 +401,7 @@ const dirSock = fs.mkdtempSync(path.join(os.tmpdir(), 'dgwa-'));
   const { respostas } = await conversar([
     chamar('whatsapp_reply', { texto: 'sem chat' }, 1),
     chamar('reply', { text: 'sem chat' }, 2),
-  ], { DGCLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: casa('wa-semchat').outbound });
+  ], { IACLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: casa('wa-semchat').outbound });
   srv.close();
   const a = respostas.find((r) => r.id === 1)?.result;
   const b = respostas.find((r) => r.id === 2)?.result;
@@ -419,7 +419,7 @@ const dirSock = fs.mkdtempSync(path.join(os.tmpdir(), 'dgwa-'));
     chamar('whatsapp_reply', { texto: 'x'.repeat(32_001) }, 2),
     chamar('whatsapp_send_file', { caminho: 'relativo.pdf' }, 3),
     chamar('whatsapp_send_file', { caminho: '/tmp/nao-existe-nunca.pdf' }, 4),
-  ], { DGCLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: casa('wa-valida').outbound });
+  ], { IACLAW_WHATSAPP_SOCK: sock, DGCHAT_OUTBOUND: casa('wa-valida').outbound });
   srv.close();
   const rs = [1, 2, 3, 4].map((i) => respostas.find((r) => r.id === i)?.result);
   if (rs.every((r) => r?.isError) && recebidas.length === 0 && /absoluto/.test(texto0(rs[2])) && /não existe/.test(texto0(rs[3]))) {

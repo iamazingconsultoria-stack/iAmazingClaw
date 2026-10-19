@@ -1,4 +1,4 @@
-// dgclaw-agent-<slug>: o processo que É o agente entregue.
+// iaclaw-agent-<slug>: o processo que É o agente entregue.
 //
 // Um por agente, com `Restart=always`. A diferença que isto faz, e que é o
 // motivo do trabalho: antes, a sessão viva de um agente entregue era um card

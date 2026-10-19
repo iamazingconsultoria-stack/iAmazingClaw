@@ -58,7 +58,7 @@ class ExecLineEUnit(unittest.TestCase):
             self.mod.install_units(self.c, "lembrete", "*-*-* 08:00:00", None,
                                    "lembre a dona Marta do pao", "lembrete")
         self.assertEqual(run.call_count, 2)  # daemon-reload e enable, sem systemctl de verdade
-        svc = (Path(self.tmp) / "dgclaw-ana-self-lembrete.service").read_text()
+        svc = (Path(self.tmp) / "iaclaw-ana-self-lembrete.service").read_text()
         self.assertIn("RestartForceExitStatus=75", svc)
         self.assertIn("RestartSec=120", svc)
         self.assertIn("--require-idle", svc)
@@ -73,8 +73,8 @@ class PulsoLedger(unittest.TestCase):
             subprocess.run(
                 ["bash", "-c", f'source "{SCRIPTS}/_lib/pulso-lib.sh"; PULSO_ID=reflection '
                  'pulso erro "a sessão não estava no ar"'],
-                env={**os.environ, "DGCLAW_PULSO_DIR": d}, check=True)
-            ps = _carregar("pulso-status.py", "pulso_status", {"DGCLAW_PULSO_DIR": d})
+                env={**os.environ, "IACLAW_PULSO_DIR": d}, check=True)
+            ps = _carregar("pulso-status.py", "pulso_status", {"IACLAW_PULSO_DIR": d})
             visto = ps.read_ledger("hoje")
         self.assertIn("reflection", visto)
         self.assertEqual(visto["reflection"]["status"], "erro")
@@ -86,28 +86,28 @@ class RotinasComSessaoMorta(unittest.TestCase):
     def setUp(self):
         self.tmp = Path(tempfile.mkdtemp())
         self.ws = self.tmp / "ws"
-        (self.ws / ".dgclaw").mkdir(parents=True)
+        (self.ws / ".iaclaw").mkdir(parents=True)
         self.plugin = self.tmp / "plugin"
         shutil.copytree(SCRIPTS, self.plugin / "scripts",
                         ignore=shutil.ignore_patterns("__pycache__", "legado"))
         (self.plugin / "scripts" / "_lib" / "inject.py").write_text(STUB_INJECT)
         self.pulso = self.tmp / "pulso"
-        self.cfg = self.ws / ".dgclaw" / "config.sh"
+        self.cfg = self.ws / ".iaclaw" / "config.sh"
         self.cfg.write_text(
-            f'DGCLAW_WORKSPACE="{self.ws}"\nDGCLAW_SLUG=ana\nDGCLAW_NAME=Ana\n'
-            f'DGCLAW_OWNER=Marta\nDGCLAW_PLUGIN_ROOT="{self.plugin}"\n')
+            f'IACLAW_WORKSPACE="{self.ws}"\nIACLAW_SLUG=ana\nIACLAW_NAME=Ana\n'
+            f'IACLAW_OWNER=Marta\nIACLAW_PLUGIN_ROOT="{self.plugin}"\n')
 
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
         # o inject.sh deixa o poke em /tmp quando a "injecao" (stub) funciona
-        for f in Path("/tmp").glob("dgclaw-poke-ana-*.txt"):
+        for f in Path("/tmp").glob("iaclaw-poke-ana-*.txt"):
             f.unlink(missing_ok=True)
 
     def _rodar(self, script, **env):
-        e = {**os.environ, "HOME": str(self.tmp), "DGCLAW_PULSO_DIR": str(self.pulso),
-             "DGCLAW_HEARTBEAT_FORCE": "1", **{k: str(v) for k, v in env.items()}}
-        e.pop("DGCLAW_REFLECT_MODE", None)
-        e.pop("DGCLAW_INJECT_DRYRUN", None)
+        e = {**os.environ, "HOME": str(self.tmp), "IACLAW_PULSO_DIR": str(self.pulso),
+             "IACLAW_HEARTBEAT_FORCE": "1", **{k: str(v) for k, v in env.items()}}
+        e.pop("IACLAW_REFLECT_MODE", None)
+        e.pop("IACLAW_INJECT_DRYRUN", None)
         r = subprocess.run(["bash", str(self.plugin / "scripts" / script), str(self.cfg)],
                            env=e, capture_output=True, text=True, timeout=120)
         return r

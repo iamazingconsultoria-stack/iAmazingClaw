@@ -29,7 +29,7 @@ function lerEnvArquivo(caminho) {
 
 /**
  * Monta a configuração. `opcoes.env` (objeto) ignora arquivo e ambiente: é o caminho dos testes.
- * Sem ele: valores do arquivo DGCLAW_WEB_ENV e, por cima, as variáveis do ambiente.
+ * Sem ele: valores do arquivo IACLAW_WEB_ENV e, por cima, as variáveis do ambiente.
  */
 function carregaConfig(opcoes, log) {
   opcoes = opcoes || {};
@@ -37,7 +37,7 @@ function carregaConfig(opcoes, log) {
   if (opcoes.env) {
     env = Object.assign({}, opcoes.env);
   } else {
-    const arquivo = process.env.DGCLAW_WEB_ENV || '/etc/dgclaw/web.env';
+    const arquivo = process.env.IACLAW_WEB_ENV || '/etc/iaclaw/web.env';
     const r = lerEnvArquivo(arquivo);
     if (r.erro) {
       log('aviso', `Não li o arquivo de ambiente ${arquivo} (${r.erro}). Sigo só com as variáveis do ambiente do processo; ` +
@@ -48,17 +48,17 @@ function carregaConfig(opcoes, log) {
   const num = (v, pad) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? n : pad; };
   return {
     env,
-    host: opcoes.host || env.DGCLAW_WEB_HOST || '127.0.0.1',
-    porta: opcoes.porta != null ? opcoes.porta : num(env.DGCLAW_WEB_PORT, 8300),
-    agentesPath: opcoes.agentesPath || env.DGCLAW_AGENTES || '/etc/dgclaw/agentes.json',
-    dataDir: opcoes.dataDir || env.DGCLAW_WEB_DATA || '/var/lib/dgclaw/web',
+    host: opcoes.host || env.IACLAW_WEB_HOST || '127.0.0.1',
+    porta: opcoes.porta != null ? opcoes.porta : num(env.IACLAW_WEB_PORT, 8300),
+    agentesPath: opcoes.agentesPath || env.IACLAW_AGENTES || '/etc/iaclaw/agentes.json',
+    dataDir: opcoes.dataDir || env.IACLAW_WEB_DATA || '/var/lib/iaclaw/web',
     publicDir: opcoes.publicDir || path.join(__dirname, '..', 'public'),
-    origensExtras: new Set(String(env.DGCLAW_WEB_ORIGENS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean)),
-    proxiesConfiaveis: new Set(String(env.DGCLAW_WEB_PROXIES_CONFIAVEIS || '').split(',').map((s) => s.trim()).filter(Boolean)),
-    maxUploadBytes: Math.round(num(env.DGCLAW_WEB_MAX_UPLOAD_MB, 50) * 1024 * 1024),
-    maxTexto: Math.round(num(env.DGCLAW_WEB_MAX_TEXTO, 20000)),
-    tz: opcoes.tz || env.DGCLAW_WEB_TZ || env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
-    canalTelegram: env.DGCLAW_CHANNEL_SOURCE || 'plugin:telegram',
+    origensExtras: new Set(String(env.IACLAW_WEB_ORIGENS || '').split(',').map((s) => s.trim().replace(/\/+$/, '')).filter(Boolean)),
+    proxiesConfiaveis: new Set(String(env.IACLAW_WEB_PROXIES_CONFIAVEIS || '').split(',').map((s) => s.trim()).filter(Boolean)),
+    maxUploadBytes: Math.round(num(env.IACLAW_WEB_MAX_UPLOAD_MB, 50) * 1024 * 1024),
+    maxTexto: Math.round(num(env.IACLAW_WEB_MAX_TEXTO, 20000)),
+    tz: opcoes.tz || env.IACLAW_WEB_TZ || env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+    canalTelegram: env.IACLAW_CHANNEL_SOURCE || 'plugin:telegram',
     sessaoDias: 30,
   };
 }

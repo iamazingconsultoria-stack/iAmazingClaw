@@ -2,7 +2,7 @@
 # install-consolidate-timer.sh — Agenda a consolidacao noturna via systemd timer.
 #
 # Uso:  sudo bash install-consolidate-timer.sh <config.sh> [HH:MM]
-# Default: 04:00. Cria dgclaw-<slug>-consolidate.{service,timer}.
+# Default: 04:00. Cria iaclaw-<slug>-consolidate.{service,timer}.
 
 set -euo pipefail
 
@@ -13,26 +13,26 @@ WHEN="${2:-04:00}"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
 
 RUN_USER="${SUDO_USER:-$(id -un)}"
 RUN_HOME="$(getent passwd "$RUN_USER" | cut -d: -f6)"; [ -n "$RUN_HOME" ] || RUN_HOME="$HOME"
 
-cat > "/etc/systemd/system/dgclaw-${DGCLAW_SLUG}-consolidate.service" <<EOF
+cat > "/etc/systemd/system/iaclaw-${IACLAW_SLUG}-consolidate.service" <<EOF
 [Unit]
-Description=IAClaw consolidacao de memoria: ${DGCLAW_SLUG}
+Description=IAClaw consolidacao de memoria: ${IACLAW_SLUG}
 
 [Service]
 Type=oneshot
 User=${RUN_USER}
 Environment=HOME=${RUN_HOME}
-WorkingDirectory=${DGCLAW_WORKSPACE}
+WorkingDirectory=${IACLAW_WORKSPACE}
 ExecStart=/bin/bash ${SCRIPT_DIR}/consolidate.sh ${CONFIG}
 EOF
 
-cat > "/etc/systemd/system/dgclaw-${DGCLAW_SLUG}-consolidate.timer" <<EOF
+cat > "/etc/systemd/system/iaclaw-${IACLAW_SLUG}-consolidate.timer" <<EOF
 [Unit]
-Description=IAClaw consolidacao noturna: ${DGCLAW_SLUG} (${WHEN})
+Description=IAClaw consolidacao noturna: ${IACLAW_SLUG} (${WHEN})
 
 [Timer]
 OnCalendar=*-*-* ${WHEN}:00
@@ -43,7 +43,7 @@ WantedBy=timers.target
 EOF
 
 systemctl daemon-reload
-systemctl enable --now "dgclaw-${DGCLAW_SLUG}-consolidate.timer"
+systemctl enable --now "iaclaw-${IACLAW_SLUG}-consolidate.timer"
 echo "Timer de consolidacao agendado pra ${WHEN} todo dia."
-echo "Rodar agora (teste):  sudo systemctl start dgclaw-${DGCLAW_SLUG}-consolidate.service"
-echo "Ver log:              cat ${DGCLAW_WORKSPACE}/.dgclaw/logs/consolidate.log"
+echo "Rodar agora (teste):  sudo systemctl start iaclaw-${IACLAW_SLUG}-consolidate.service"
+echo "Ver log:              cat ${IACLAW_WORKSPACE}/.iaclaw/logs/consolidate.log"

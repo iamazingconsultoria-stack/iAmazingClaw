@@ -141,7 +141,7 @@ export function resolverEscolha(ent: EntradaDaEscolha): SaidaDaEscolha {
     problemas.push({
       motivo: err instanceof ErroCatalogo ? err.message : `falha ao ler o catálogo de provedores: ${err}`,
       comoResolver:
-        "restaurar providers/catalogo.json (ou apontar DGCLAW_CATALOGO para ele). Sem o catálogo só o padrão " +
+        "restaurar providers/catalogo.json (ou apontar IACLAW_CATALOGO para ele). Sem o catálogo só o padrão " +
         "(Claude, na assinatura) é possível, e o agente sobe assim para não ficar fora do ar",
     });
     return { escolha: padrao, problemas, catalogo: catalogoDeEmergencia() };

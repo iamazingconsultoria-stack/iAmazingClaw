@@ -1,5 +1,5 @@
 {
-  "name": "dgclaw-panel",
+  "name": "iaclaw-panel",
   "version": "1.0.0",
   "description": "Painel robusto parametrizado do plugin IAClaw",
   "main": "server.js",

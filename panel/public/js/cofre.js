@@ -29,7 +29,7 @@
 // do que nas outras.
 
 (function () {
-  const BASE = window.DGCLAW_BASE || '';
+  const BASE = window.IACLAW_BASE || '';
 
   function esc(s) {
     return String(s == null ? '' : s)

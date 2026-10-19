@@ -2,7 +2,7 @@
 """quarentena.py (IAClaw) — O que NUNCA volta ao agente depois de um modo de seguranca.
 
 POR QUE EXISTE (05/10/2026). O modo de seguranca (_lib/reinicio.py) sobe uma sessao nova
-sem a conversa que travou e guarda a mensagem culpada em <ws>/.dgclaw/quarentena/. Mas a
+sem a conversa que travou e guarda a mensagem culpada em <ws>/.iaclaw/quarentena/. Mas a
 conversa antiga continua no disco, e varias rotinas leem o disco e entregam o que acharam
 ao agente: a working memory ("Ultimas conversas", "Agora", "Ontem"), a reflexao da noite
 ("o que se falou hoje"), a busca em conversas do recall e a memoria semantica. Qualquer
@@ -19,8 +19,8 @@ O QUE CONTA COMO QUARENTENA
      (ou a mensagem inteira, se ela for curta). Vale para quem so tem o texto (a memoria
      semantica, o recado que o recall monta).
 
-DE ONDE VEM A REGRA: todo <ws>/.dgclaw/quarentena/*.json (para sempre: o texto nao volta
-nem depois que o modo de seguranca acaba) e a marca <ws>/.dgclaw/modo-seguro.json enquanto
+DE ONDE VEM A REGRA: todo <ws>/.iaclaw/quarentena/*.json (para sempre: o texto nao volta
+nem depois que o modo de seguranca acaba) e a marca <ws>/.iaclaw/modo-seguro.json enquanto
 ela existir. Arquivo ilegivel e registrado no stderr e ignorado; nunca derruba quem chamou.
 
 CLI:
@@ -119,8 +119,8 @@ def _ler_json(p):
 
 
 def carregar(ws=None):
-    ws = Path(ws or os.environ.get("DGCLAW_WORKSPACE") or os.getcwd())
-    dg = ws / ".dgclaw"
+    ws = Path(ws or os.environ.get("IACLAW_WORKSPACE") or os.getcwd())
+    dg = ws / ".iaclaw"
     r = Regras()
     pasta = dg / "quarentena"
     if pasta.is_dir():

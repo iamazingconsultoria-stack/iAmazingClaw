@@ -14,7 +14,7 @@ const { gravarProvedorJson } = await import("./provedores/escolha.js");
 const OAI = chaveFalsaOpenai();
 const ANT = chaveFalsa();
 fs.writeFileSync(path.join(amb.raiz, "cofre.env"), `OPENAI_API_KEY='${OAI}'\nTELEGRAM_BOT_TOKEN='123:telegram-falso'\n`);
-process.env.DGCLAW_COFRE_ARQUIVO = path.join(amb.raiz, "cofre.env");
+process.env.IACLAW_COFRE_ARQUIVO = path.join(amb.raiz, "cofre.env");
 process.env.OPENAI_API_KEY = OAI;
 process.env.TELEGRAM_BOT_TOKEN = "123:telegram-falso";
 process.env.ANTHROPIC_API_KEY = ANT;
@@ -67,7 +67,7 @@ test("Claude na assinatura: argv, ambiente por modo, canal desligado e nada grav
   assert.equal(e.valores.IS_SANDBOX, "1");
   // O plugin do Telegram faria polling sozinho: o token sai e o estado aponta para a pasta vazia.
   assert.equal(e.env.includes("TELEGRAM_BOT_TOKEN"), false);
-  assert.equal(e.valores.TELEGRAM_STATE_DIR, path.join(amb.casa, ".dgclaw", "telegram-desligado"));
+  assert.equal(e.valores.TELEGRAM_STATE_DIR, path.join(amb.casa, ".iaclaw", "telegram-desligado"));
   // A pasta de estado recebe tudo; o descritor continua sozinho na pasta dele.
   assert.deepEqual(fs.readdirSync(path.dirname(amb.descritor)), ["runner.json"]);
   assert.ok(fs.existsSync(path.join(pasta, "runner-hooks", "runner-hook.mjs")));
@@ -259,10 +259,10 @@ test("troca de provedor ou de auth no boot abre conversa NOVA; só o modelo dife
 
 test("canal Telegram: principal Claude com canais.json ligado leva --channels e o estado dele; o cache needs-auth é limpo", async () => {
   logarClaude(amb);
-  const estadoTg = path.join(amb.casa, ".dgclaw", "telegram");
+  const estadoTg = path.join(amb.casa, ".iaclaw", "telegram");
   fs.mkdirSync(estadoTg, { recursive: true });
-  fs.writeFileSync(path.join(amb.casa, ".dgclaw", "canais.json"), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: estadoTg } }));
-  test.after(() => fs.rmSync(path.join(amb.casa, ".dgclaw", "canais.json"), { force: true }));
+  fs.writeFileSync(path.join(amb.casa, ".iaclaw", "canais.json"), JSON.stringify({ versao: 1, telegram: { ligado: true, estado_dir: estadoTg } }));
+  test.after(() => fs.rmSync(path.join(amb.casa, ".iaclaw", "canais.json"), { force: true }));
   fs.writeFileSync(path.join(amb.claudeDir, "mcp-needs-auth-cache.json"), JSON.stringify({ "plugin:telegram:telegram": { timestamp: 1 }, "x:y": { timestamp: 2 } }));
   const { s, id } = await nova();
   await s.subir("nova");
@@ -290,7 +290,7 @@ test("canal Telegram: principal Claude com canais.json ligado leva --channels e 
   const ep = entradasDe(par.id)[0];
   assert.equal(ep.argv.includes("--channels"), false);
   assert.equal(ep.env.includes("TELEGRAM_BOT_TOKEN"), false);
-  assert.equal(ep.valores.TELEGRAM_STATE_DIR, path.join(amb.casa, ".dgclaw", "telegram-desligado"));
+  assert.equal(ep.valores.TELEGRAM_STATE_DIR, path.join(amb.casa, ".iaclaw", "telegram-desligado"));
 });
 
 test("sem login a assinatura sobe o PTY e fica errored runner:sem-login (o dono vê a tela de login)", async () => {

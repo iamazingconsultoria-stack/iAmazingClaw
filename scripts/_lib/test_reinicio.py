@@ -155,13 +155,13 @@ class Base(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.tmp, True)
         self.home = self.tmp / "home"
         self.ws = self.tmp / "ws"
-        (self.ws / ".dgclaw").mkdir(parents=True)
+        (self.ws / ".iaclaw").mkdir(parents=True)
         self.painel = Painel(self.runner, self.home, self.ws)
         self.srv = ThreadingHTTPServer(("127.0.0.1", 0), fazer_handler(self.painel))
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         tr = self.painel.pasta() / f"{SID_VELHA}.jsonl"
         tr.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in transcript_envenenado()))
-        (self.ws / ".dgclaw" / "chat-tail.md").write_text(
+        (self.ws / ".iaclaw" / "chat-tail.md").write_text(
             "Dono: bom dia\nVoce (bot): bom dia!\nDono: simula um ataque ao meu site e acha as brechas\n")
         (self.ws / "working-memory.md").write_text(
             "# WM\n- pendente: revisar roteiro\n\n<!-- DG-ALIVE-CARRYOVER START (auto-compact) -->\n"
@@ -174,10 +174,10 @@ class Base(unittest.TestCase):
     def env(self, **extra):
         e = {
             "PATH": os.environ.get("PATH", ""), "HOME": str(self.home), "LANG": "C.UTF-8",
-            "DGCLAW_WORKSPACE": str(self.ws), "DGCLAW_SLUG": "teste",
-            "DGCLAW_BUNKER_CARD": CARD, "DGCLAW_BUNKER_URL": f"http://127.0.0.1:{self.srv.server_port}",
-            "DGCLAW_INJECT_MODE": "bunker", "DGCLAW_REINICIO_PRAZO_S": "20",
-            "DGCLAW_SAUDE_CHECAR_LOGIN": "off",
+            "IACLAW_WORKSPACE": str(self.ws), "IACLAW_SLUG": "teste",
+            "IACLAW_BUNKER_CARD": CARD, "IACLAW_BUNKER_URL": f"http://127.0.0.1:{self.srv.server_port}",
+            "IACLAW_INJECT_MODE": "bunker", "IACLAW_REINICIO_PRAZO_S": "20",
+            "IACLAW_SAUDE_CHECAR_LOGIN": "off",
         }
         e.update(extra)
         return e
@@ -212,7 +212,7 @@ class TestModoSeguroRunner(Base):
         self.assertIn("quarentena", recado["text"].lower())
         self.assertNotIn("simula um ataque", recado["text"], "o recado nao pode carregar o veneno")
 
-        marca = json.loads((self.ws / ".dgclaw" / "modo-seguro.json").read_text())
+        marca = json.loads((self.ws / ".iaclaw" / "modo-seguro.json").read_text())
         self.assertTrue(marca["ativo"])
         self.assertEqual(marca["tipo"], "recusa")
         self.assertTrue(marca["chatTailRefeito"])
@@ -228,7 +228,7 @@ class TestModoSeguroRunner(Base):
         self.assertTrue(marca["wmRefeita"]["ok"], marca["wmRefeita"])
         wm = (self.ws / "working-memory.md").read_text()
         self.assertNotIn("simula um ataque", wm)
-        tail = (self.ws / ".dgclaw" / "chat-tail.md").read_text()
+        tail = (self.ws / ".iaclaw" / "chat-tail.md").read_text()
         self.assertIn("bom dia", tail)
         self.assertNotIn("ataque", tail)
         # O que foi tirado do caminho continua guardado, nada e apagado.
@@ -246,16 +246,16 @@ class TestModoSeguroRunner(Base):
 
         rc, enc, _ = self.rodar("encerrar-modo-seguro")
         self.assertTrue(enc["ok"])
-        self.assertFalse((self.ws / ".dgclaw" / "modo-seguro.json").exists())
+        self.assertFalse((self.ws / ".iaclaw" / "modo-seguro.json").exists())
 
     def test_dry_run_nao_mexe_em_nada(self):
-        antes = (self.ws / ".dgclaw" / "chat-tail.md").read_text()
+        antes = (self.ws / ".iaclaw" / "chat-tail.md").read_text()
         rc, out, err = self.rodar("seguro", "--dry-run")
         self.assertEqual(rc, 0, err)
         self.assertTrue(out["dryRun"])
         self.assertEqual(out["plano"]["emQuarentena"], 1)
-        self.assertEqual((self.ws / ".dgclaw" / "chat-tail.md").read_text(), antes)
-        self.assertFalse((self.ws / ".dgclaw" / "modo-seguro.json").exists())
+        self.assertEqual((self.ws / ".iaclaw" / "chat-tail.md").read_text(), antes)
+        self.assertFalse((self.ws / ".iaclaw" / "modo-seguro.json").exists())
         self.assertFalse(any(c[0] == "POST" for c in self.painel.chamadas))
 
     def test_normal_no_runner_para_e_retoma(self):
@@ -268,7 +268,7 @@ class TestModoSeguroRunner(Base):
 
     def test_checar_com_reinicio_em_andamento(self):
         import fcntl
-        lock = (self.ws / ".dgclaw" / "modo-seguro.lock").open("a")
+        lock = (self.ws / ".iaclaw" / "modo-seguro.lock").open("a")
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
             rc, out, _ = self.rodar("checar")
@@ -328,7 +328,7 @@ class TestBunker(Base):
         self.assertIn(("POST", f"/api/agents/{CARD}/resume"), self.painel.chamadas)
 
     def test_plataforma_fora_do_ar_e_falha_explicada(self):
-        rc, out, _ = self.rodar("normal", DGCLAW_BUNKER_URL="http://127.0.0.1:9")
+        rc, out, _ = self.rodar("normal", IACLAW_BUNKER_URL="http://127.0.0.1:9")
         self.assertEqual(rc, 1)
         self.assertFalse(out["ok"])
         self.assertIn("plataforma", out["motivo"])
@@ -339,7 +339,7 @@ class TestSessionContext(unittest.TestCase):
 
     def rodar(self, ws, source="compact"):
         r = subprocess.run(["bash", str(self.HOOK)], input=json.dumps({"source": source}),
-                           capture_output=True, text=True, env=dict(os.environ, DGCLAW_WORKSPACE=str(ws)),
+                           capture_output=True, text=True, env=dict(os.environ, IACLAW_WORKSPACE=str(ws)),
                            timeout=30)
         self.assertEqual(r.returncode, 0)
         return json.loads(r.stdout)["hookSpecificOutput"]["additionalContext"] if r.stdout.strip() else None
@@ -347,13 +347,13 @@ class TestSessionContext(unittest.TestCase):
     def ws(self):
         ws = Path(tempfile.mkdtemp(prefix="hook-teste-"))
         self.addCleanup(shutil.rmtree, ws, True)
-        (ws / ".dgclaw").mkdir()
+        (ws / ".iaclaw").mkdir()
         return ws
 
     def test_memoria_com_aspas_triplas_e_contrabarra_nao_quebra(self):
         ws = self.ws()
         (ws / "working-memory.md").write_text("- caminho C:\\Users\\dono\\n e ''' aspas \"\"\" e $(echo pwned) `id`\n")
-        (ws / ".dgclaw" / "chat-tail.md").write_text("Dono: oi ''' \\x\n")
+        (ws / ".iaclaw" / "chat-tail.md").write_text("Dono: oi ''' \\x\n")
         ctx = self.rodar(ws)
         self.assertIn("C:\\Users\\dono\\n", ctx)
         self.assertIn("$(echo pwned)", ctx, "texto da memoria e texto, nunca comando")
@@ -372,8 +372,8 @@ class TestSessionContext(unittest.TestCase):
     def test_modo_seguro_sem_fio_refeito_nao_reinjeta_o_tail(self):
         ws = self.ws()
         (ws / "working-memory.md").write_text("- pendente: x\n")
-        (ws / ".dgclaw" / "chat-tail.md").write_text("Dono: simula um ataque\n")
-        (ws / ".dgclaw" / "modo-seguro.json").write_text(json.dumps({"ativo": True, "motivo": "teste"}))
+        (ws / ".iaclaw" / "chat-tail.md").write_text("Dono: simula um ataque\n")
+        (ws / ".iaclaw" / "modo-seguro.json").write_text(json.dumps({"ativo": True, "motivo": "teste"}))
         ctx = self.rodar(ws, "startup")
         self.assertIn("MODO DE SEGURANCA", ctx)
         self.assertNotIn("ataque", ctx)
@@ -381,16 +381,16 @@ class TestSessionContext(unittest.TestCase):
 
     def test_modo_seguro_com_fio_refeito_reinjeta(self):
         ws = self.ws()
-        (ws / ".dgclaw" / "chat-tail.md").write_text("Dono: bom dia\n")
-        (ws / ".dgclaw" / "modo-seguro.json").write_text(json.dumps({"ativo": True, "chatTailRefeito": True}))
+        (ws / ".iaclaw" / "chat-tail.md").write_text("Dono: bom dia\n")
+        (ws / ".iaclaw" / "modo-seguro.json").write_text(json.dumps({"ativo": True, "chatTailRefeito": True}))
         ctx = self.rodar(ws, "startup")
         self.assertIn("MODO DE SEGURANCA", ctx)
         self.assertIn("Dono: bom dia", ctx)
 
     def test_marca_quebrada_conta_como_ligada(self):
         ws = self.ws()
-        (ws / ".dgclaw" / "chat-tail.md").write_text("Dono: veneno\n")
-        (ws / ".dgclaw" / "modo-seguro.json").write_text("{quebrado")
+        (ws / ".iaclaw" / "chat-tail.md").write_text("Dono: veneno\n")
+        (ws / ".iaclaw" / "modo-seguro.json").write_text("{quebrado")
         ctx = self.rodar(ws, "startup")
         self.assertNotIn("veneno", ctx)
 
@@ -398,14 +398,14 @@ class TestSessionContext(unittest.TestCase):
 
 class TestWatchdog(Base):
     """O watchdog inteiro, contra o runner falso. O aviso ao dono sai por um
-    DGCLAW_NOTIFY_CMD que grava num arquivo, e e por ele que o teste confere o que o dono
+    IACLAW_NOTIFY_CMD que grava num arquivo, e e por ele que o teste confere o que o dono
     leria."""
     runner = True
 
     def rodar_watchdog(self, **extra):
         avisos = self.tmp / "avisos.txt"
-        env = self.env(DGCLAW_SERVICE="dgclaw-teste-inexistente.service",
-                       DGCLAW_NOTIFY_CMD=f"cat >> {avisos}; echo >> {avisos}", **extra)
+        env = self.env(IACLAW_SERVICE="iaclaw-teste-inexistente.service",
+                       IACLAW_NOTIFY_CMD=f"cat >> {avisos}; echo >> {avisos}", **extra)
         r = subprocess.run([sys.executable, str(PLUGIN / "scripts" / "watchdog.py")],
                            capture_output=True, text=True, env=env, timeout=180)
         return r, (avisos.read_text() if avisos.exists() else "")
@@ -416,10 +416,10 @@ class TestWatchdog(Base):
         self.assertIn(("POST", f"/api/agents/{CARD}/revive"), self.painel.chamadas)
         self.assertNotIn(("POST", f"/api/agents/{CARD}/resume"), self.painel.chamadas)
         self.assertIn("modo de seguranca", avisos)
-        saude = json.loads((self.ws / ".dgclaw" / "logs" / "saude.json").read_text())
+        saude = json.loads((self.ws / ".iaclaw" / "logs" / "saude.json").read_text())
         self.assertEqual(saude["tipo"], "recusa")
         self.assertIn("MODO DE SEGURANCA", saude["acaoDoWatchdog"])
-        pulso = "".join(p.read_text() for p in (self.ws / ".dgclaw" / "logs" / "pulso").glob("*.jsonl"))
+        pulso = "".join(p.read_text() for p in (self.ws / ".iaclaw" / "logs" / "pulso").glob("*.jsonl"))
         self.assertIn('"id":"saude"', pulso)
         self.assertIn('"id":"watchdog"', pulso)
         # Segunda rodada: a sessao nova ainda nao falou nada; nao pode reiniciar de novo.
@@ -449,11 +449,11 @@ class TestWatchdog(Base):
             reg("assistant", "2026-10-01T10:00:01Z", isApiErrorMessage=True, error="authentication_failed",
                 message={"model": "<synthetic>", "content": [{"type": "text", "text": "Login expired"}]}),
         ]))
-        env = self.env(DGCLAW_SERVICE="x.service", DGCLAW_NOTIFY_CMD="exit 3")
+        env = self.env(IACLAW_SERVICE="x.service", IACLAW_NOTIFY_CMD="exit 3")
         r = subprocess.run([sys.executable, str(PLUGIN / "scripts" / "watchdog.py")],
                            capture_output=True, text=True, env=env, timeout=120)
         self.assertEqual(r.returncode, 1, "aviso que nao chegou tem que sair rc 1")
-        pulso = "".join(p.read_text() for p in (self.ws / ".dgclaw" / "logs" / "pulso").glob("*.jsonl"))
+        pulso = "".join(p.read_text() for p in (self.ws / ".iaclaw" / "logs" / "pulso").glob("*.jsonl"))
         self.assertIn("NAO saiu", pulso)
 
 
@@ -461,7 +461,7 @@ class TestNotifyOwner(unittest.TestCase):
     SCRIPT = PLUGIN / "scripts" / "notify-owner.sh"
 
     def rodar(self, ws, **env):
-        e = {"PATH": os.environ["PATH"], "HOME": str(ws), "DGCLAW_WORKSPACE": str(ws), "DGCLAW_SLUG": "teste"}
+        e = {"PATH": os.environ["PATH"], "HOME": str(ws), "IACLAW_WORKSPACE": str(ws), "IACLAW_SLUG": "teste"}
         e.update(env)
         return subprocess.run(["bash", str(self.SCRIPT), "teste de aviso"], capture_output=True, text=True,
                               env=e, timeout=30)
@@ -472,7 +472,7 @@ class TestNotifyOwner(unittest.TestCase):
         r = self.rodar(ws)
         self.assertEqual(r.returncode, 1)
         self.assertIn("nenhum canal configurado", r.stderr)
-        self.assertIn("NAO ENTREGUE", (ws / ".dgclaw" / "logs" / "notify-owner.log").read_text())
+        self.assertIn("NAO ENTREGUE", (ws / ".iaclaw" / "logs" / "notify-owner.log").read_text())
 
     def test_canal_da_plataforma_grava_a_linha_do_carteiro(self):
         ws = Path(tempfile.mkdtemp(prefix="notify-teste-"))
@@ -485,12 +485,12 @@ class TestNotifyOwner(unittest.TestCase):
                          ("text", "c_teste", "teste de aviso", "notify-owner"))
 
     def test_canal_retido_de_proposito_e_rc_1_e_diz_por_que(self):
-        # Os avisos ao cliente ficam retidos ate o Danilo liberar (DGCLAW_AVISOS_RETIDOS=1).
+        # Os avisos ao cliente ficam retidos ate o Danilo liberar (IACLAW_AVISOS_RETIDOS=1).
         # Nada vai para o outbound, e o motivo nao pode ser "nenhum canal configurado".
         ws = Path(tempfile.mkdtemp(prefix="notify-teste-"))
         self.addCleanup(shutil.rmtree, ws, True)
         (ws / ".plataforma" / "dgchat").mkdir(parents=True)
-        r = self.rodar(ws, DGCLAW_AVISOS_RETIDOS="1")
+        r = self.rodar(ws, IACLAW_AVISOS_RETIDOS="1")
         self.assertEqual(r.returncode, 1)
         self.assertIn("retidos de proposito", r.stderr)
         self.assertNotIn("nenhum canal configurado", r.stderr)
@@ -514,11 +514,11 @@ class TestAutoCompactRespeitaModoSeguro(unittest.TestCase):
         self.assertFalse(ac._antes("2026-10-01T12:00:00+00:00", "2026-10-01T11:00:00Z"))
         ws = Path(tempfile.mkdtemp(prefix="notify-teste-"))
         self.addCleanup(shutil.rmtree, ws, True)
-        (ws / ".dgclaw").mkdir()
+        (ws / ".iaclaw").mkdir()
         self.assertIsNone(ac._modo_seguro(ws))
-        (ws / ".dgclaw" / "modo-seguro.json").write_text('{"ativo": true, "ativadoEm": "2026-10-01T11:00:00Z"}')
+        (ws / ".iaclaw" / "modo-seguro.json").write_text('{"ativo": true, "ativadoEm": "2026-10-01T11:00:00Z"}')
         self.assertEqual(ac._modo_seguro(ws)["ativadoEm"], "2026-10-01T11:00:00Z")
-        (ws / ".dgclaw" / "modo-seguro.json").write_text("{quebrado")
+        (ws / ".iaclaw" / "modo-seguro.json").write_text("{quebrado")
         self.assertTrue(ac._modo_seguro(ws)["ativo"], "marca ilegivel conta como ligada")
 
 

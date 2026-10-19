@@ -31,10 +31,10 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const RAIZ = fs.mkdtempSync(path.join(os.tmpdir(), 'saude-teste-'));
 const HOME = path.join(RAIZ, 'home');
 const WS = path.join(RAIZ, 'agente');
-fs.mkdirSync(path.join(WS, '.dgclaw', 'logs'), { recursive: true });
+fs.mkdirSync(path.join(WS, '.iaclaw', 'logs'), { recursive: true });
 process.env.HOME = HOME;
-process.env.DGCLAW_SAUDE_CHECAR_LOGIN = 'off';
-process.env.DGCLAW_PANEL_PASSWORD = 'senha-que-nao-pode-vazar';
+process.env.IACLAW_SAUDE_CHECAR_LOGIN = 'off';
+process.env.IACLAW_PANEL_PASSWORD = 'senha-que-nao-pode-vazar';
 const CARD = 'cardDoTeste';
 const SID = 'aaaaaaaa-1111-2222-3333-444444444444';
 const pastaTranscripts = path.join(HOME, '.claude', 'projects', path.resolve(WS).replace(/\//g, '-'));
@@ -88,7 +88,7 @@ const URL_RUNNER = `http://127.0.0.1:${srv.address().port}`;
 const ARGS_LOG = path.join(RAIZ, 'claude-args.jsonl');
 const FAKE_CLAUDE = path.join(RAIZ, 'claude');
 // Ele responde ao --help como o CLI de verdade (o socorro pergunta se a máquina conhece
-// --permission-prompts, que o 2.1.247 da jaula não tem). DGCLAW_FAKE_ANTIGO=1 imita o antigo.
+// --permission-prompts, que o 2.1.247 da jaula não tem). IACLAW_FAKE_ANTIGO=1 imita o antigo.
 const fakeClaude = (antigo) => `#!/usr/bin/env node
 const fs = require('fs');
 if (process.argv[2] === '--help') {
@@ -98,7 +98,7 @@ if (process.argv[2] === '--help') {
 fs.appendFileSync(${JSON.stringify(ARGS_LOG)}, JSON.stringify({ argv: process.argv.slice(2), cwd: process.cwd(), env: Object.keys(process.env) }) + '\\n');
 const p = (o) => process.stdout.write(JSON.stringify(o) + '\\n');
 p({ type: 'system', subtype: 'init', session_id: 'sess-socorro-1' });
-p({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'cat .dgclaw/logs/saude.json' } }] } });
+p({ type: 'assistant', message: { content: [{ type: 'tool_use', name: 'Bash', input: { command: 'cat .iaclaw/logs/saude.json' } }] } });
 p({ type: 'assistant', message: { content: [{ type: 'text', text: 'Olhei: a Anthropic bloqueou uma resposta. Posso reiniciar em modo de segurança?' }] } });
 p({ type: 'result', subtype: 'success', is_error: false, session_id: 'sess-socorro-1', total_cost_usd: 0.01, duration_ms: 1200 });
 `;
@@ -129,7 +129,7 @@ function montar(configExtra) {
   return chamar;
 }
 
-process.env.DGCLAW_INJECT_MODE = 'bunker';
+process.env.IACLAW_INJECT_MODE = 'bunker';
 const chamar = montar({});
 
 console.log('\nGET /api/saude');
@@ -175,7 +175,7 @@ ok(r2.status === 409, 'pedir de novo enquanto roda: 409 com o motivo');
 let marca = null;
 for (let i = 0; i < 60; i++) {
   try {
-    marca = JSON.parse(fs.readFileSync(path.join(WS, '.dgclaw', 'modo-seguro.json'), 'utf-8'));
+    marca = JSON.parse(fs.readFileSync(path.join(WS, '.iaclaw', 'modo-seguro.json'), 'utf-8'));
     if (marca.recado && marca.recado.entregue) break;
   } catch { /* ainda nao gravou */ }
   await dormir(500);
@@ -215,8 +215,8 @@ const prompt = a1[a1.indexOf('--append-system-prompt') + 1];
 ok(/PERGUNT|posso fazer/i.test(prompt) && /PARE/.test(prompt), 'o prompt manda perguntar antes de mudar qualquer coisa');
 ok(/EMERGENCIA\.md/.test(prompt), 'o prompt aponta o manual de emergência');
 ok(path.resolve(chamadas[0].cwd) !== path.resolve(WS), 'o cwd NÃO é a casa do agente (transcript separado)');
-ok(!chamadas[0].env.includes('DGCLAW_PANEL_PASSWORD'), 'a senha do painel não entra no ambiente do socorro');
-ok(fs.readdirSync(path.join(WS, '.dgclaw', 'socorro')).some((f) => f.endsWith('.jsonl')), 'o histórico fica em .dgclaw/socorro/<data>.jsonl');
+ok(!chamadas[0].env.includes('IACLAW_PANEL_PASSWORD'), 'a senha do painel não entra no ambiente do socorro');
+ok(fs.readdirSync(path.join(WS, '.iaclaw', 'socorro')).some((f) => f.endsWith('.jsonl')), 'o histórico fica em .iaclaw/socorro/<data>.jsonl');
 
 r = await chamar('POST', '/api/socorro/mensagem', { body: { texto: 'sim, pode' } });
 for (let i = 0; i < 40; i++) {

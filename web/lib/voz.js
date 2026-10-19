@@ -52,7 +52,7 @@ function criarVoz({ env, log }) {
         // O Cloudflare da Groq bloqueia o User-Agent padrão do fetch, por isso o próprio.
         fd.append('model', 'whisper-large-v3-turbo');
         fd.append('language', 'pt');
-        r = await chama('transcrição (Groq)', 'https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'User-Agent': 'DGClaw/1.0' }, body: fd });
+        r = await chama('transcrição (Groq)', 'https://api.groq.com/openai/v1/audio/transcriptions', { method: 'POST', headers: { Authorization: `Bearer ${env.GROQ_API_KEY}`, 'User-Agent': 'IAClaw/1.0' }, body: fd });
       } else {
         fd.append('model', 'whisper-1');
         fd.append('language', 'pt');

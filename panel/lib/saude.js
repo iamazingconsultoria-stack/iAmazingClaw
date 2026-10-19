@@ -45,11 +45,11 @@ function buildSaude(CONFIG, serverDir) {
     console.error(
       '[saude] NAO ACHEI o saude_sessao.py, entao o selo nao vai saber se ele RESPONDE (so se esta de pe).\n' +
       `        Procurei em: ${candidatos.join(', ')}\n` +
-      '        O que fazer: atualizar a copia do plugin do agente (.dgclaw/plugin) para a versao do painel.',
+      '        O que fazer: atualizar a copia do plugin do agente (.iaclaw/plugin) para a versao do painel.',
     );
   }
   const SLUG = CONFIG.agentSlug || 'agente';
-  const CONFIG_SH = path.join(CONFIG.agentDir, '.dgclaw', 'config.sh');
+  const CONFIG_SH = path.join(CONFIG.agentDir, '.iaclaw', 'config.sh');
 
   /**
    * O ambiente dos scripts, item por item (mesmo motivo do `ambiente()` do conversa.js:
@@ -63,21 +63,21 @@ function buildSaude(CONFIG, serverDir) {
       LANG: process.env.LANG || 'C.UTF-8',
       PYTHONIOENCODING: 'utf-8',
       TZ: process.env.TZ || 'America/Sao_Paulo',
-      DGCLAW_SLUG: SLUG,
-      DGCLAW_WORKSPACE: CONFIG.agentDir,
-      DGCLAW_NAME: CONFIG.agentName || '',
+      IACLAW_SLUG: SLUG,
+      IACLAW_WORKSPACE: CONFIG.agentDir,
+      IACLAW_NAME: CONFIG.agentName || '',
     };
     const opcionais = {
-      DGCLAW_BUNKER_CARD: CONFIG.bunkerCard || process.env.DGCLAW_BUNKER_CARD,
-      DGCLAW_BUNKER_URL: CONFIG.bunkerUrl || process.env.DGCLAW_BUNKER_URL,
+      IACLAW_BUNKER_CARD: CONFIG.bunkerCard || process.env.IACLAW_BUNKER_CARD,
+      IACLAW_BUNKER_URL: CONFIG.bunkerUrl || process.env.IACLAW_BUNKER_URL,
       RUNNER_TOKEN_FILE: caminhoDoToken(CONFIG),
-      DGCLAW_CHANNEL_NAME: process.env.DGCLAW_CHANNEL_NAME,
-      DGCLAW_SESSION_DIR: process.env.DGCLAW_SESSION_DIR,
-      DGCLAW_INJECT_MODE: process.env.DGCLAW_INJECT_MODE,
-      DGCLAW_SERVICE: CONFIG.cofreUnidade || process.env.DGCLAW_SERVICE,
-      DGCLAW_CHAT_ID: process.env.DGCLAW_CHAT_ID || CONFIG.chat,
+      IACLAW_CHANNEL_NAME: process.env.IACLAW_CHANNEL_NAME,
+      IACLAW_SESSION_DIR: process.env.IACLAW_SESSION_DIR,
+      IACLAW_INJECT_MODE: process.env.IACLAW_INJECT_MODE,
+      IACLAW_SERVICE: CONFIG.cofreUnidade || process.env.IACLAW_SERVICE,
+      IACLAW_CHAT_ID: process.env.IACLAW_CHAT_ID || CONFIG.chat,
       CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR,
-      DGCLAW_CLAUDE_BIN: process.env.DGCLAW_CLAUDE_BIN || process.env.CLAUDE_BIN,
+      IACLAW_CLAUDE_BIN: process.env.IACLAW_CLAUDE_BIN || process.env.CLAUDE_BIN,
     };
     for (const [k, v] of Object.entries(opcionais)) if (v) e[k] = String(v);
     return Object.assign(e, extra || {});
@@ -86,7 +86,7 @@ function buildSaude(CONFIG, serverDir) {
   /**
    * Como rodar o reinicio.py. Com o config.sh do agente legível, ele é LIDO antes
    * (`source`), igual ao timer do watchdog: assim o reinício do painel enxerga o mesmo
-   * DGCLAW_SERVICE, o mesmo modo de injeção e o mesmo canal de aviso que o vigia. Sem o
+   * IACLAW_SERVICE, o mesmo modo de injeção e o mesmo canal de aviso que o vigia. Sem o
    * config.sh, vale o ambiente montado aqui.
    */
   function comandoReinicio(args) {
@@ -209,14 +209,14 @@ function buildSaude(CONFIG, serverDir) {
       console.error(`[saude] reiniciar(${modo}): reinicio.py ausente (procurei em ${candidatos.join(', ')})`);
       return { status: 500, corpo: {
         error: 'Este painel não tem a parte que sabe reiniciar o agente.',
-        howToFix: 'Quem cuida do sistema precisa atualizar o plugin do agente (.dgclaw/plugin) para a versão deste painel.',
+        howToFix: 'Quem cuida do sistema precisa atualizar o plugin do agente (.iaclaw/plugin) para a versão deste painel.',
       } };
     }
     _cache = { em: 0, valor: null }; // o diagnóstico de antes do reinício não vale mais
 
     if (modo === 'normal') {
       const c = comandoReinicio(['normal', '--origem', 'painel', '--json']);
-      const r = await rodar(c.bin, c.args, { timeout: 90000, env: ambiente({ DGCLAW_REINICIO_PRAZO_S: '25' }) });
+      const r = await rodar(c.bin, c.args, { timeout: 90000, env: ambiente({ IACLAW_REINICIO_PRAZO_S: '25' }) });
       if (r.json && r.json.ok) return { status: 200, corpo: { reiniciado: true, ...r.json } };
       const motivo = (r.json && r.json.motivo) || r.stderr.trim().split('\n').pop() || `saiu com código ${r.code}`;
       console.error(`[saude] reinicio NORMAL falhou (rc ${r.code}): ${motivo}`);
@@ -247,7 +247,7 @@ function buildSaude(CONFIG, serverDir) {
       } };
     }
 
-    const log = path.join(CONFIG.agentDir, '.dgclaw', 'logs', 'reinicio-painel.log');
+    const log = path.join(CONFIG.agentDir, '.iaclaw', 'logs', 'reinicio-painel.log');
     let fd;
     try {
       fs.mkdirSync(path.dirname(log), { recursive: true });
@@ -255,7 +255,7 @@ function buildSaude(CONFIG, serverDir) {
     } catch (e) {
       console.error(`[saude] nao consegui abrir o registro ${log}: ${e.message}`);
       return { status: 500, corpo: { error: 'Não consegui preparar o registro do reinício.',
-        howToFix: 'Avise quem cuida do sistema: a pasta .dgclaw/logs do agente não está gravável.' } };
+        howToFix: 'Avise quem cuida do sistema: a pasta .iaclaw/logs do agente não está gravável.' } };
     }
     const c = comandoReinicio(['seguro', '--origem', 'painel', '--json']);
     const filho = spawn(c.bin, c.args, { env: ambiente(), stdio: ['ignore', fd, fd], detached: true });
@@ -266,7 +266,7 @@ function buildSaude(CONFIG, serverDir) {
         resolve();
       });
       filho.on('exit', (code) => {
-        if (code !== 0) console.error(`[saude] o modo de seguranca terminou com codigo ${code}; ver .dgclaw/logs/reinicio-painel.log`);
+        if (code !== 0) console.error(`[saude] o modo de seguranca terminou com codigo ${code}; ver .iaclaw/logs/reinicio-painel.log`);
         _cache = { em: 0, valor: null };
         resolve();
       });

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { parseCookies, ipDoPedido, esquemaDoPedido } = require('./http');
 
-const NOME_COOKIE = 'dgclaw_sessao';
+const NOME_COOKIE = 'iaclaw_sessao';
 const MAX_N = 2 ** 20;
 const TENTATIVAS_MAX = 5;
 const JANELA_MS = 15 * 60 * 1000;
@@ -57,8 +57,8 @@ function scrypt(senha, h) {
  */
 function criarAuth({ config, log, agora }) {
   const relogio = agora || (() => Date.now());
-  const usuario = String(config.env.DGCLAW_PANEL_USER || '').trim();
-  const hashInicial = String(config.env.DGCLAW_PANEL_PASSWORD_HASH || '').trim();
+  const usuario = String(config.env.IACLAW_PANEL_USER || '').trim();
+  const hashInicial = String(config.env.IACLAW_PANEL_PASSWORD_HASH || '').trim();
   // "sem senha ainda": o usuário existe e o hash está vazio (instalação sem senha, esperando o primeiro acesso).
   let semSenha = !!usuario && !hashInicial;
   let parsed = parseHash(hashInicial);
@@ -66,16 +66,16 @@ function criarAuth({ config, log, agora }) {
   let motivoTrancado = null;
   function calculaMotivo() {
     if (!trancado) return null;
-    if (!usuario) return 'Falta o usuário do painel (DGCLAW_PANEL_USER).';
+    if (!usuario) return 'Falta o usuário do painel (IACLAW_PANEL_USER).';
     if (semSenha) return 'Ainda não há senha cadastrada. Use o link de primeiro acesso.';
     return `O hash da senha não vale: ${parsed.erro}.`;
   }
   if (trancado) {
     motivoTrancado = calculaMotivo();
     if (semSenha) {
-      log('info', 'Painel sem senha ainda: aguardando o primeiro acesso pelo link (sudo dgclaw primeiro-acesso gera outro).');
+      log('info', 'Painel sem senha ainda: aguardando o primeiro acesso pelo link (sudo iaclaw primeiro-acesso gera outro).');
     } else {
-      log('aviso', `Login TRANCADO: ${motivoTrancado} Rode o gerador de hash do instalador e coloque DGCLAW_PANEL_USER e DGCLAW_PANEL_PASSWORD_HASH no web.env. Ninguém consegue entrar até lá.`);
+      log('aviso', `Login TRANCADO: ${motivoTrancado} Rode o gerador de hash do instalador e coloque IACLAW_PANEL_USER e IACLAW_PANEL_PASSWORD_HASH no web.env. Ninguém consegue entrar até lá.`);
     }
   }
 

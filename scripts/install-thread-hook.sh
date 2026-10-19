@@ -1,21 +1,21 @@
 #!/bin/bash
 # install-thread-hook.sh — Registra o hook UserPromptSubmit inject-telegram-thread.py no
-# settings.json do WORKSPACE do agente (nao edita o dgclaw-plugin).
+# settings.json do WORKSPACE do agente (nao edita o iaclaw-plugin).
 #
 # O hook injeta, a cada mensagem do dono no canal, a THREAD REAL do Telegram (o que ele VE,
 # incluindo o que os crons postaram) e — na 1a msg de cada sessao — a working-memory completa.
 # Ver docs/THREAD-HOOK.md. Opt-in DUPLO: o registro so faz efeito se, no launch da sessao
-# viva, o dono exportar DGCLAW_THREAD_HOOK=1 e DGCLAW_PRIVATE_CONTEXT=1. Sem as flags o
+# viva, o dono exportar IACLAW_THREAD_HOOK=1 e IACLAW_PRIVATE_CONTEXT=1. Sem as flags o
 # hook sai 0 na hora (inerte) — nao muda o comportamento de instalacoes existentes.
 #
 # Idempotente: rerodar nao duplica. `--off` remove o registro.
 #
-# Uso:  bash install-thread-hook.sh <.dgclaw/config.sh>
-#       bash install-thread-hook.sh <.dgclaw/config.sh> --off
+# Uso:  bash install-thread-hook.sh <.iaclaw/config.sh>
+#       bash install-thread-hook.sh <.iaclaw/config.sh> --off
 
 set -uo pipefail
 
-CONFIG="${1:?Uso: install-thread-hook.sh <.dgclaw/config.sh> [--off]}"
+CONFIG="${1:?Uso: install-thread-hook.sh <.iaclaw/config.sh> [--off]}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 OFF=0; [ "${2:-}" = "--off" ] && OFF=1
 
@@ -23,10 +23,10 @@ set +u
 # shellcheck disable=SC1090
 source "$CONFIG"
 set -u
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-WS="$DGCLAW_WORKSPACE"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+WS="$IACLAW_WORKSPACE"
 CONFIG_ABS="$(cd "$(dirname "$CONFIG")" && pwd)/$(basename "$CONFIG")"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
 HOOK="$PLUGIN/scripts/inject-telegram-thread.py"
 SETTINGS="$WS/.claude/settings.json"
 
@@ -37,7 +37,7 @@ fi
 mkdir -p "$(dirname "$SETTINGS")" 2>/dev/null || true
 
 # Comando literal (paths absolutos resolvidos no install — nao depende de expansao de env
-# no run-time do hook). O config.sh vai como argv[1] pra o hook herdar os DGCLAW_*.
+# no run-time do hook). O config.sh vai como argv[1] pra o hook herdar os IACLAW_*.
 CMD="python3 \"$HOOK\" \"$CONFIG_ABS\""
 
 OFF="$OFF" SETTINGS="$SETTINGS" HOOK="$HOOK" CMD="$CMD" python3 - <<'PY'
@@ -106,8 +106,8 @@ else
 thread-hook registrado em $SETTINGS.
   hook: $HOOK
 Falta LIGAR no launch da sessao viva (exporte ANTES de subir o 'claude --channels'):
-  export DGCLAW_THREAD_HOOK=1
-  export DGCLAW_PRIVATE_CONTEXT=1     # SO na sessao privada do dono (DM)
+  export IACLAW_THREAD_HOOK=1
+  export IACLAW_PRIVATE_CONTEXT=1     # SO na sessao privada do dono (DM)
 Sem essas flags o hook sai 0 na hora (inerte). Detalhes: docs/THREAD-HOOK.md
 EOF
 fi

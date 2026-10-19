@@ -20,7 +20,7 @@ export const CATALOGO_PADRAO = path.resolve(AQUI, '..', '..', 'providers', 'cata
 
 export class ErroCatalogo extends Error {}
 
-export function carregar(arquivo = process.env.DGCLAW_CATALOGO || CATALOGO_PADRAO) {
+export function carregar(arquivo = process.env.IACLAW_CATALOGO || CATALOGO_PADRAO) {
   let bruto;
   try { bruto = fs.readFileSync(arquivo, 'utf8'); }
   catch (e) { throw new ErroCatalogo(`Não consegui ler o catálogo de provedores em ${arquivo}: ${e.message}`); }

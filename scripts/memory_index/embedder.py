@@ -13,7 +13,7 @@ RAM enquanto esta de pe e zero no resto do tempo: cabe numa KVM 1 (1 vCPU, 4 GB)
 reindex roda de madrugada. Medido em 05/10/2026 com 1 nucleo: 0,24 s por busca, ~1 s por
 trecho de 200 palavras no reindex.
 
-QUAL PROVEDOR VALE (DGCLAW_EMBED_PROVIDER):
+QUAL PROVEDOR VALE (IACLAW_EMBED_PROVIDER):
   auto   (padrao) local se estiver instalado; senao Gemini se houver GEMINI_API_KEY; senao
          desligada, com o motivo e o comando que liga.
   local  so o local (instalar: bash scripts/install-embedding-local.sh)
@@ -24,9 +24,9 @@ QUAL PROVEDOR VALE (DGCLAW_EMBED_PROVIDER):
 Vetores de provedores diferentes NAO se misturam: cada um tem uma impressao digital
 (fingerprint) gravada no chunks.db, e trocar de provedor obriga a reindexar.
 
-Onde o local mora (DGCLAW_EMBED_DIR, senao o primeiro que existir):
-  /opt/dgclaw/embed            instalacao como root, compartilhada por todos os agentes
-  ~/.local/share/dgclaw/embed  instalacao de um usuario so
+Onde o local mora (IACLAW_EMBED_DIR, senao o primeiro que existir):
+  /opt/iaclaw/embed            instalacao como root, compartilhada por todos os agentes
+  ~/.local/share/iaclaw/embed  instalacao de um usuario so
 Dentro: llama/llama-server (com as .so ao lado) e embeddinggemma-300M-Q8_0.gguf.
 
 Uso pela linha de comando (doctor e wizard):
@@ -52,7 +52,7 @@ from pathlib import Path
 DIM = 768
 
 LOCAL_MODELO = "embeddinggemma-300M-Q8_0.gguf"
-LOCAL_DIRS = (Path("/opt/dgclaw/embed"), Path.home() / ".local" / "share" / "dgclaw" / "embed")
+LOCAL_DIRS = (Path("/opt/iaclaw/embed"), Path.home() / ".local" / "share" / "iaclaw" / "embed")
 # Os prefixos que o EmbeddingGemma espera (model card): a busca e o documento sao
 # embedados com instrucoes diferentes, e sem eles a qualidade cai.
 LOCAL_PREFIXO_BUSCA = "task: search result | query: "
@@ -80,7 +80,7 @@ def _env(nome, padrao=""):
 
 def local_dir():
     """A pasta da instalacao local, ou None se nao ha nenhuma completa."""
-    candidatos = [Path(_env("DGCLAW_EMBED_DIR"))] if _env("DGCLAW_EMBED_DIR") else list(LOCAL_DIRS)
+    candidatos = [Path(_env("IACLAW_EMBED_DIR"))] if _env("IACLAW_EMBED_DIR") else list(LOCAL_DIRS)
     for d in candidatos:
         if (d / "llama" / "llama-server").is_file() and (d / LOCAL_MODELO).is_file():
             return d
@@ -126,7 +126,7 @@ class EmbedderLocal:
         binario = self.pasta / "llama" / "llama-server"
         porta = _porta_livre()
         try:
-            threads = int(_env("DGCLAW_EMBED_THREADS") or os.cpu_count() or 1)
+            threads = int(_env("IACLAW_EMBED_THREADS") or os.cpu_count() or 1)
         except ValueError:
             threads = os.cpu_count() or 1
         cmd = [str(binario), "-m", str(self.pasta / LOCAL_MODELO), "--embedding",
@@ -147,14 +147,14 @@ class EmbedderLocal:
                              "bash <plugin>/scripts/install-embedding-local.sh --reinstalar")
         atexit.register(self.fechar)
         self.url = f"http://127.0.0.1:{porta}"
-        limite = time.time() + float(_env("DGCLAW_EMBED_SUBIDA_S") or 60)
+        limite = time.time() + float(_env("IACLAW_EMBED_SUBIDA_S") or 60)
         while time.time() < limite:
             if self.proc.poll() is not None:
                 self._log.seek(0)
                 err = self._log.read().decode(errors="replace")[-600:]
                 raise EmbedError(f"o llama-server morreu ao subir (codigo {self.proc.returncode}). "
                                  f"Ultimas linhas: {err.strip() or '(nada)'}. Se for falta de "
-                                 "memoria, feche algo ou use DGCLAW_EMBED_PROVIDER=gemini.")
+                                 "memoria, feche algo ou use IACLAW_EMBED_PROVIDER=gemini.")
             try:
                 with urllib.request.urlopen(self.url + "/health", timeout=1) as r:
                     if r.status == 200:
@@ -259,9 +259,9 @@ class EmbedderGemini:
 def escolher():
     """(embedder, motivo). embedder None = memoria semantica desligada, e o motivo diz
     por que e como ligar."""
-    pedido = (_env("DGCLAW_EMBED_PROVIDER") or "auto").lower()
+    pedido = (_env("IACLAW_EMBED_PROVIDER") or "auto").lower()
     if pedido == "off":
-        return None, "memoria semantica desligada de proposito (DGCLAW_EMBED_PROVIDER=off)"
+        return None, "memoria semantica desligada de proposito (IACLAW_EMBED_PROVIDER=off)"
     if pedido in ("auto", "local"):
         d = local_dir()
         if d:
@@ -273,9 +273,9 @@ def escolher():
         if chave:
             return EmbedderGemini(chave), f"ligada: {EmbedderGemini.descricao}"
         if pedido == "gemini":
-            return None, "memoria semantica desligada: DGCLAW_EMBED_PROVIDER=gemini mas sem GEMINI_API_KEY"
+            return None, "memoria semantica desligada: IACLAW_EMBED_PROVIDER=gemini mas sem GEMINI_API_KEY"
     if pedido not in ("auto", "local", "gemini"):
-        return None, (f"memoria semantica desligada: DGCLAW_EMBED_PROVIDER={pedido} nao existe "
+        return None, (f"memoria semantica desligada: IACLAW_EMBED_PROVIDER={pedido} nao existe "
                       "(use auto, local, gemini ou off)")
     return None, f"memoria semantica desligada: sem modelo local e sem GEMINI_API_KEY; {COMO_LIGAR}"
 

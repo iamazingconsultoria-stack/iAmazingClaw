@@ -3,16 +3,16 @@
 #
 # Os crons NAO chamam mais `claude -p` (que queima credito de
 # API). reflection/audit/heartbeat fazem prep deterministico e INJETAM um poke na sessao
-# --channels viva do agente (a mesma que serve o bot Telegram, subida pelo dgclaw-<slug>.service).
+# --channels viva do agente (a mesma que serve o bot Telegram, subida pelo iaclaw-<slug>.service).
 # A persona executa na assinatura flat do dono. build-wm continua python puro (sem Claude).
 #
 # Timers (rodam como root, igual ao servico principal do IAClaw):
-#   dgclaw-<slug>-reflection  23:30  reflexao noturna  -> injeta poke na sessao viva
-#   dgclaw-<slug>-audit       23:50  auditoria          -> checks deterministicos + poke semantico
-#   dgclaw-<slug>-build-wm     7:00  rebuild da working-memory (python puro, sem Claude)
-#   dgclaw-<slug>-heartbeat   30min  smart-check (decay) -> injeta poke se houver motivo
-#   dgclaw-<slug>-conversas-fts 15min indice da busca em conversas (python puro, sem Claude)
-#   dgclaw-<slug>-memory-reindex 4:20 indice da memoria semantica (modelo local, sem Claude)
+#   iaclaw-<slug>-reflection  23:30  reflexao noturna  -> injeta poke na sessao viva
+#   iaclaw-<slug>-audit       23:50  auditoria          -> checks deterministicos + poke semantico
+#   iaclaw-<slug>-build-wm     7:00  rebuild da working-memory (python puro, sem Claude)
+#   iaclaw-<slug>-heartbeat   30min  smart-check (decay) -> injeta poke se houver motivo
+#   iaclaw-<slug>-conversas-fts 15min indice da busca em conversas (python puro, sem Claude)
+#   iaclaw-<slug>-memory-reindex 4:20 indice da memoria semantica (modelo local, sem Claude)
 #
 # A LISTA de timers e uma ARRAY EXTENSIVEL (TIMERS[]) — ondas futuras (pulso/watchdog/etc)
 # acrescentam uma linha sem reescrever a logica de geracao.
@@ -20,34 +20,34 @@
 # Notas de integracao:
 #   - root + IS_SANDBOX=1: vem do config.sh do IAClaw (herdado pelo config.sh do Alive).
 #   - SEM PTY: estes sao oneshot e NAO chamam claude diretamente (injetam na sessao viva, que
-#     ja roda sob `script`/PTY pelo dgclaw-<slug>.service). So o canal precisa de PTY.
+#     ja roda sob `script`/PTY pelo iaclaw-<slug>.service). So o canal precisa de PTY.
 #   - CLAUDE_CONFIG_DIR: o config.sh do IAClaw ja faz `unset` -> usa o ~/.claude logado.
-#   - Paths estaveis: apontam pra $WS/.dgclaw/plugin/scripts (a pasta do plugin instalado some).
+#   - Paths estaveis: apontam pra $WS/.iaclaw/plugin/scripts (a pasta do plugin instalado some).
 #   - TZ=America/Sao_Paulo no .service: senao OnCalendar usa UTC e os horarios saem errados.
 #
-# Uso:  sudo bash install-timers.sh <.dgclaw/config.sh> [--tz America/Sao_Paulo]
+# Uso:  sudo bash install-timers.sh <.iaclaw/config.sh> [--tz America/Sao_Paulo]
 
 set -euo pipefail
 
-CONFIG="${1:?Uso: install-timers.sh <.dgclaw/config.sh>}"
+CONFIG="${1:?Uso: install-timers.sh <.iaclaw/config.sh>}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 TZ_VAL="America/Sao_Paulo"
 [ "${2:-}" = "--tz" ] && TZ_VAL="${3:?--tz precisa de valor}"
 
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-SLUG="$DGCLAW_SLUG"
-WS="$DGCLAW_WORKSPACE"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$WS/.dgclaw/plugin}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+SLUG="$IACLAW_SLUG"
+WS="$IACLAW_WORKSPACE"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$WS/.iaclaw/plugin}"
 ABS_CONFIG="$(readlink -f "$CONFIG")"
 
-mkdir -p "$WS/.dgclaw/logs"
+mkdir -p "$WS/.iaclaw/logs"
 
 # ─── ARRAY EXTENSIVEL de timers ───────────────────────────────────────────────
 # Cada linha:  "name|desc|script|oncalendar|onactivesec"
-#   name         sufixo da unit (dgclaw-<slug>-<name>)
+#   name         sufixo da unit (iaclaw-<slug>-<name>)
 #   desc         descricao humana
 #   script       basename em $PLUGIN/scripts (recebe o config.sh como arg)
 #   oncalendar   valor de OnCalendar (vazio se for intervalo)
@@ -89,38 +89,38 @@ TIMERS=(
 
 # ─── MODULO 4: timers de AUTO-RECOVERY (opt-in) ───────────────────────────────
 # watchdog (5min): vigia a SESSAO --channels VIVA em si (o "corpo" da persona). Se ela morre
-#   com o servico ainda "active" (TUI travada), reinicia dgclaw-<slug>.service com backoff
+#   com o servico ainda "active" (TUI travada), reinicia iaclaw-<slug>.service com backoff
 #   exponencial e avisa o dono. Cobre o buraco que o channel-watchdog (so canal/MCP) nao pega.
 # auto-compact (30min): quando o transcript da sessao viva fica grande, INJETA um poke pedindo
 #   pra propria persona salvar memoria + rodar /compact (assinatura flat, sem claude -p).
 #
-# Ambos sao OPT-IN via DGCLAW_AUTO_RECOVERY. Default ON (assinatura flat 24/7 quer a vida
+# Ambos sao OPT-IN via IACLAW_AUTO_RECOVERY. Default ON (assinatura flat 24/7 quer a vida
 # auto-recuperando), mas o wizard de instalacao PERGUNTA e grava a escolha no config. Com a flag = off, os
 # scripts viram no-op puro (so observam/logam) — entao instalar os timers sempre e seguro;
 # quem decide AGIR ou nao e o env. So evitamos criar os timers se o dono recusou explicitamente.
-if [ "${DGCLAW_AUTO_RECOVERY:-on}" != "off" ]; then
+if [ "${IACLAW_AUTO_RECOVERY:-on}" != "off" ]; then
     # Canonico = .py (tem cap anti-storm + backoff + respeita service DISABLED no watchdog;
-    # cooldown via state file + atomicidade no auto-compact). Ambos honram DGCLAW_AUTO_RECOVERY.
+    # cooldown via state file + atomicidade no auto-compact). Ambos honram IACLAW_AUTO_RECOVERY.
     # Os .sh viraram wrappers finos pros .py (compat), mas o timer roda direto o .py.
     TIMERS+=(
         "watchdog|auto-recovery da sessao viva|watchdog.py||5min"
         "auto-compact|auto-compactacao da sessao viva|auto-compact.py||30min"
     )
-    echo "==> auto-recovery LIGADO (DGCLAW_AUTO_RECOVERY=${DGCLAW_AUTO_RECOVERY:-on}): incluindo timers watchdog (5min) + auto-compact (30min)"
+    echo "==> auto-recovery LIGADO (IACLAW_AUTO_RECOVERY=${IACLAW_AUTO_RECOVERY:-on}): incluindo timers watchdog (5min) + auto-compact (30min)"
 else
-    echo "==> auto-recovery DESLIGADO (DGCLAW_AUTO_RECOVERY=off): NAO instalo watchdog/auto-compact (da pra religar depois pelo /dgclaw:setup)"
+    echo "==> auto-recovery DESLIGADO (IACLAW_AUTO_RECOVERY=off): NAO instalo watchdog/auto-compact (da pra religar depois pelo /iaclaw:setup)"
 fi
 
 # Helper: gera um par service(oneshot)+timer
 make_unit() {
     local name="$1" desc="$2" exec="$3" cal="$4" active="$5"
-    cat > "/etc/systemd/system/dgclaw-${SLUG}-${name}.service" <<EOF
+    cat > "/etc/systemd/system/iaclaw-${SLUG}-${name}.service" <<EOF
 [Unit]
 Description=IAClaw ${desc}: ${SLUG}
 
 [Service]
 Type=oneshot
-# Nasce como root; o vida_script do bin/dgclaw troca para User=agente/HOME=/home/agente na criacao do agente na v1.
+# Nasce como root; o vida_script do bin/iaclaw troca para User=agente/HOME=/home/agente na criacao do agente na v1.
 User=root
 Environment=HOME=/root
 Environment=IS_SANDBOX=1
@@ -140,14 +140,14 @@ EOF
         echo
         echo "[Install]"
         echo "WantedBy=timers.target"
-    } > "/etc/systemd/system/dgclaw-${SLUG}-${name}.timer"
+    } > "/etc/systemd/system/iaclaw-${SLUG}-${name}.timer"
 }
 
 # ─── gera todos os timers a partir da array ───────────────────────────────────
 # Por extensao escolhemos o "runner":
 #   *.sh  -> /bin/bash <script> <config>   (o proprio script sourcia o config)
 #   *.py  -> /bin/bash -c 'source <config>; exec python3 <script>'  (Python le env;
-#            quem exporta DGCLAW_* e o config, entao sourciamos antes de exec)
+#            quem exporta IACLAW_* e o config, entao sourciamos antes de exec)
 NAMES=()
 for row in "${TIMERS[@]}"; do
     IFS='|' read -r name desc script cal active <<< "$row"
@@ -165,17 +165,17 @@ done
 
 systemctl daemon-reload
 for t in "${NAMES[@]}"; do
-    systemctl enable --now "dgclaw-${SLUG}-${t}.timer"
+    systemctl enable --now "iaclaw-${SLUG}-${t}.timer"
 done
 
 echo "==> timers de vida instalados e ativos:"
-systemctl list-timers "dgclaw-${SLUG}-*" --no-pager 2>/dev/null | head -10 || true
+systemctl list-timers "iaclaw-${SLUG}-*" --no-pager 2>/dev/null | head -10 || true
 
 # Desativa a consolidacao simples do IAClaw, se existir (a reflexao do Alive ja consolida).
-if systemctl list-unit-files "dgclaw-${SLUG}-consolidate.timer" >/dev/null 2>&1; then
-    if systemctl is-enabled --quiet "dgclaw-${SLUG}-consolidate.timer" 2>/dev/null; then
-        systemctl disable --now "dgclaw-${SLUG}-consolidate.timer" 2>/dev/null || true
-        echo "==> consolidacao simples do IAClaw (dgclaw-${SLUG}-consolidate.timer) desativada"
+if systemctl list-unit-files "iaclaw-${SLUG}-consolidate.timer" >/dev/null 2>&1; then
+    if systemctl is-enabled --quiet "iaclaw-${SLUG}-consolidate.timer" 2>/dev/null; then
+        systemctl disable --now "iaclaw-${SLUG}-consolidate.timer" 2>/dev/null || true
+        echo "==> consolidacao simples do IAClaw (iaclaw-${SLUG}-consolidate.timer) desativada"
         echo "    (a reflexao noturna do Alive assume a consolidacao, de forma mais rica)"
     fi
 fi

@@ -2,7 +2,7 @@
 # pulso-lib.sh (IAClaw) — registro no ledger do Pulso (camada de PRECISAO) p/ crons .sh.
 #
 # ZERO path hardcoded de maquina/agente. O ledger vai pra
-# DGCLAW_PULSO_DIR (default <ws>/.dgclaw/logs/pulso), derivado de DGCLAW_WORKSPACE.
+# IACLAW_PULSO_DIR (default <ws>/.iaclaw/logs/pulso), derivado de IACLAW_WORKSPACE.
 #
 # Uso (retrofit de 1 linha no topo/fim de qualquer cron .sh):
 #   source "$PLUGIN/scripts/_lib/pulso-lib.sh"; pulso_auto <nome>
@@ -16,13 +16,13 @@
 #
 # Append-only, defensivo, nunca derruba o script chamador (|| true em tudo).
 
-# Ledger: env explicito > derivado do workspace > fallback ./.dgclaw/logs/pulso.
-if [ -n "${DGCLAW_PULSO_DIR:-}" ]; then
-  PULSO_LEDGER_DIR="$DGCLAW_PULSO_DIR"
-elif [ -n "${DGCLAW_WORKSPACE:-}" ]; then
-  PULSO_LEDGER_DIR="$DGCLAW_WORKSPACE/.dgclaw/logs/pulso"
+# Ledger: env explicito > derivado do workspace > fallback ./.iaclaw/logs/pulso.
+if [ -n "${IACLAW_PULSO_DIR:-}" ]; then
+  PULSO_LEDGER_DIR="$IACLAW_PULSO_DIR"
+elif [ -n "${IACLAW_WORKSPACE:-}" ]; then
+  PULSO_LEDGER_DIR="$IACLAW_WORKSPACE/.iaclaw/logs/pulso"
 else
-  PULSO_LEDGER_DIR="${PULSO_LEDGER_DIR:-$PWD/.dgclaw/logs/pulso}"
+  PULSO_LEDGER_DIR="${PULSO_LEDGER_DIR:-$PWD/.iaclaw/logs/pulso}"
 fi
 
 # id default = nome do script sem .sh; pode ser sobrescrito por PULSO_ID/argumento.

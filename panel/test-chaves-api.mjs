@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const { buildChavesApi, PREFIXO } = require('./lib/chaves-api.js');
 
 const RAIZ = fs.mkdtempSync(path.join(os.tmpdir(), 'chaves-api-teste-'));
-const ARQUIVO = path.join(RAIZ, '.dgclaw', 'panel', 'chaves-api.json');
+const ARQUIVO = path.join(RAIZ, '.iaclaw', 'panel', 'chaves-api.json');
 let agora = Date.parse('2026-01-01T10:00:00Z');
 const config = { agentDir: RAIZ, creatorName: 'Dono de Teste', agora: () => agora };
 const chaves = buildChavesApi(config);
@@ -102,7 +102,7 @@ for (const [pedido, porque] of [
 console.log('\nArquivo ilegível não vira "nenhuma chave" em silêncio');
 {
   const dir = path.join(RAIZ, 'quebrado');
-  const arq = path.join(dir, '.dgclaw', 'panel', 'chaves-api.json');
+  const arq = path.join(dir, '.iaclaw', 'panel', 'chaves-api.json');
   fs.mkdirSync(path.dirname(arq), { recursive: true });
   fs.writeFileSync(arq, '{ isto não é json', { mode: 0o600 });
   const impresso = [];

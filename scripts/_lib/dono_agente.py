@@ -27,18 +27,18 @@ def dono_do_workspace(ws):
         st = os.stat(ws)
     except OSError as e:
         raise ErroDono(f"nao consegui ler o dono da pasta do agente ({ws}): {e}. "
-                       f"Confira DGCLAW_WORKSPACE no config.sh do agente.")
+                       f"Confira IACLAW_WORKSPACE no config.sh do agente.")
     return st.st_uid, st.st_gid
 
 
 def usuario_da_rotina(ws):
-    """(usuario, home) com que a unit vai rodar. DGCLAW_ROTINA_USUARIO manda; senao o dono da pasta."""
-    forcado = os.environ.get("DGCLAW_ROTINA_USUARIO")
+    """(usuario, home) com que a unit vai rodar. IACLAW_ROTINA_USUARIO manda; senao o dono da pasta."""
+    forcado = os.environ.get("IACLAW_ROTINA_USUARIO")
     if forcado:
         try:
             pw = pwd.getpwnam(forcado)
         except KeyError:
-            raise ErroDono(f"DGCLAW_ROTINA_USUARIO={forcado!r} nao existe neste sistema "
+            raise ErroDono(f"IACLAW_ROTINA_USUARIO={forcado!r} nao existe neste sistema "
                            f"(getpwnam nao achou). Corrija o nome no config.sh do agente "
                            f"ou remova a variavel.")
         return pw.pw_name, pw.pw_dir
@@ -48,7 +48,7 @@ def usuario_da_rotina(ws):
     except KeyError:
         raise ErroDono(f"a pasta do agente ({ws}) pertence ao uid {uid}, que nao tem entrada no "
                        f"passwd, entao nao sei com que usuario rodar. Defina "
-                       f"DGCLAW_ROTINA_USUARIO=<usuario> no config.sh do agente.")
+                       f"IACLAW_ROTINA_USUARIO=<usuario> no config.sh do agente.")
     return pw.pw_name, pw.pw_dir
 
 

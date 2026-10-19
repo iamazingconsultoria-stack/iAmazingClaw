@@ -30,7 +30,7 @@ O QUE ELE DEVOLVE (contrato, a tela do painel e o watchdog dependem dele)
   modo de seguranca, para saber ate onde a conversa anterior e segura.
 
 AS ASSINATURAS (levantadas nos transcripts reais em 01/10/2026; relatorio completo em
-docs/interno/dgclaw-assinaturas-erro-api-2026-10-01.md)
+docs/interno/iaclaw-assinaturas-erro-api-2026-10-01.md)
   - Recusa do filtro de seguranca: NAO e erro de API. Tres registros, e nem sempre os
     tres aparecem (no segundo corte da Isa o primeiro nem foi gravado):
       assistant normal com message.stop_reason == "refusal" e stop_details.explanation;
@@ -68,7 +68,7 @@ ONDE ESTA A SESSAO
   NAO reimplementa: pergunta a ele (inject.live_transcript / is_session_alive).
 
 CLI:
-  saude_sessao.py --json                      diagnostico da sessao viva (envs DGCLAW_*)
+  saude_sessao.py --json                      diagnostico da sessao viva (envs IACLAW_*)
   saude_sessao.py --json --jsonl <arquivo>    diagnostico de um transcript dado (testes)
   saude_sessao.py --json --interno            inclui o bloco _interno (modo de seguranca)
   Opcoes de teste: --agora <ISO> (relogio fixo), --sem-checar-vida, --vivo / --morto.
@@ -100,13 +100,13 @@ def _env_int(nome, padrao):
         return padrao
 
 
-TAIL_BYTES = _env_int("DGCLAW_SAUDE_TAIL_KB", 300) * 1024
-SEM_RESPOSTA_MIN = _env_int("DGCLAW_SAUDE_SEM_RESPOSTA_MIN", 10)
-PERSISTE_MIN = _env_int("DGCLAW_SAUDE_PERSISTE_MIN", 30)
+TAIL_BYTES = _env_int("IACLAW_SAUDE_TAIL_KB", 300) * 1024
+SEM_RESPOSTA_MIN = _env_int("IACLAW_SAUDE_SEM_RESPOSTA_MIN", 10)
+PERSISTE_MIN = _env_int("IACLAW_SAUDE_PERSISTE_MIN", 30)
 # O Claude Code tenta continuar sozinho UMA vez depois de um corte ("continuing once
 # with that noted"). Nas sessoes interativas isso funciona; na Isa nao funcionou.
 # Antes deste prazo, um corte recente e "atencao"; depois, sem resposta, e inativo.
-RECUSA_CARENCIA_S = _env_int("DGCLAW_SAUDE_RECUSA_CARENCIA_S", 120)
+RECUSA_CARENCIA_S = _env_int("IACLAW_SAUDE_RECUSA_CARENCIA_S", 120)
 # Registros do mesmo tipo a menos disto um do outro sao UM incidente (um corte grava
 # ate tres registros em menos de um segundo).
 AGRUPA_S = 20
@@ -244,7 +244,7 @@ def extrair_volta(texto):
 
 _DONO_CANAL = re.compile(r"<channel\b[^>]*source=", re.S)
 _DONO_DGCHAT = re.compile(r"<dgchat\b[^>]*\bchat=\"[^\"]+\"", re.S)
-_POKE = re.compile(r"/tmp/dgclaw-poke-|^\s*<plataforma\b|\[retomada-poscompact\]|\[modo-seguro\]")
+_POKE = re.compile(r"/tmp/iaclaw-poke-|^\s*<plataforma\b|\[retomada-poscompact\]|\[modo-seguro\]")
 
 
 def evento(o):
@@ -559,7 +559,7 @@ def _indeterminado(frase, como, agora, sid=None):
 
 
 def _claude_bin():
-    cand = os.environ.get("DGCLAW_CLAUDE_BIN") or os.environ.get("CLAUDE_BIN")
+    cand = os.environ.get("IACLAW_CLAUDE_BIN") or os.environ.get("CLAUDE_BIN")
     if cand and os.path.exists(cand):
         return cand
     for d in os.environ.get("PATH", "").split(os.pathsep) + [str(Path.home() / ".local" / "bin")]:
@@ -575,7 +575,7 @@ def estado_do_login(config_dir=None, cache_s=300):
     Existe para pegar login vencido ANTES da proxima mensagem do dono: o erro de login
     so aparece no transcript quando alguem fala com ele, e ai o dono ja ficou sem
     resposta uma vez. Custa ~0,2 s, mas o painel pergunta a cada 20 s; por isso o
-    resultado fica guardado 5 minutos em <ws>/.dgclaw/logs/.login-status.json.
+    resultado fica guardado 5 minutos em <ws>/.iaclaw/logs/.login-status.json.
 
     Devolve {"logado": True|False|None, "motivo": str}. None = nao medi (sem binario,
     timeout, saida estranha): e nunca vira "esta logado".
@@ -585,8 +585,8 @@ def estado_do_login(config_dir=None, cache_s=300):
     sobre a conta errada. Por isso quem chama passa o config dir do card quando sabe, e
     por isso "sem login" aqui vira ATENCAO, nunca inativo sozinho."""
     import subprocess
-    ws = os.environ.get("DGCLAW_WORKSPACE") or ""
-    cache = Path(ws, ".dgclaw", "logs", ".login-status.json") if ws else None
+    ws = os.environ.get("IACLAW_WORKSPACE") or ""
+    cache = Path(ws, ".iaclaw", "logs", ".login-status.json") if ws else None
     if cache and cache.exists():
         try:
             c = json.loads(cache.read_text())
@@ -623,12 +623,12 @@ def diagnosticar(slug=None, jsonl=None, agora=None, checar_vida=True, vivo=None,
     (publico, interno). Nunca levanta: falha de leitura vira 'indeterminado' COM o
     motivo, porque erro aqui nao pode virar selo verde nem vermelho."""
     agora = agora or datetime.now(timezone.utc)
-    slug = slug if slug is not None else (os.environ.get("DGCLAW_SLUG") or "")
+    slug = slug if slug is not None else (os.environ.get("IACLAW_SLUG") or "")
     interno = {"modo": inject.resolve_mode()}
     if checar_login is None:
-        checar_login = not jsonl and (os.environ.get("DGCLAW_SAUDE_CHECAR_LOGIN", "on").lower()
+        checar_login = not jsonl and (os.environ.get("IACLAW_SAUDE_CHECAR_LOGIN", "on").lower()
                                       not in ("0", "off", "no", "false"))
-    config_dir = os.environ.get("CLAUDE_CONFIG_DIR") or os.environ.get("DGCLAW_CLAUDE_CONFIG_DIR") or None
+    config_dir = os.environ.get("CLAUDE_CONFIG_DIR") or os.environ.get("IACLAW_CLAUDE_CONFIG_DIR") or None
 
     publico, interno = _diagnosticar(slug, jsonl, agora, checar_vida, vivo, interno)
 

@@ -771,7 +771,7 @@ export class Sessao extends EventEmitter {
         this.a("pty"),
         `pty.spawn("${binario}") falhou em ${cwd}: ${motivo}`,
         `conferir se o executável "${binario}" está no PATH DESTE serviço ` +
-          `(systemctl show dgclaw-agent-${this.descritor.slug} -p Environment) e se a casa do agente existe`,
+          `(systemctl show iaclaw-agent-${this.descritor.slug} -p Environment) e se a casa do agente existe`,
       );
       return;
     }

@@ -1,10 +1,10 @@
 ---
 name: report
-description: Manda um relatorio de erro ou dificuldade pro autor do plugin IAClaw (DG Medeiros, repo DGatoM/DG-Claw). Use quando o usuario pedir "reportar problema", "mandar o erro pro autor", "relatar um bug do IAClaw", "abrir um report", "isso nao funciona, avisa o criador", ou rodar /dgclaw:report. Coleta um pacote de diagnostico SANITIZADO (versao do plugin, sistema, versoes de runtime, saida do doctor e so as linhas de erro dos logs), MOSTRA um preview, pede CONSENTIMENTO explicito e so entao envia. Nunca inclui memoria, identidade, personalidade nem token.
+description: Manda um relatorio de erro ou dificuldade pro autor do plugin IAClaw (DG Medeiros, repo iamazingconsultoria-stack/iAmazingClaw). Use quando o usuario pedir "reportar problema", "mandar o erro pro autor", "relatar um bug do IAClaw", "abrir um report", "isso nao funciona, avisa o criador", ou rodar /iaclaw:report. Coleta um pacote de diagnostico SANITIZADO (versao do plugin, sistema, versoes de runtime, saida do doctor e so as linhas de erro dos logs), MOSTRA um preview, pede CONSENTIMENTO explicito e so entao envia. Nunca inclui memoria, identidade, personalidade nem token.
 user-invocable: true
 ---
 
-# /dgclaw:report: reportar um problema pro autor
+# /iaclaw:report: reportar um problema pro autor
 
 Voce vai ajudar o dono a mandar um relatorio util pro autor do plugin, sem vazar
 nada pessoal dele nem do assistente.
@@ -40,16 +40,16 @@ tarefas, re-imprima o checklist a cada passo.
 ## Passo 1: achar o agente
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-dgclaw.sh"
-WS="<workspace>"; CFG="$WS/.dgclaw/config.sh"
-PLUGIN="$WS/.dgclaw/plugin"; [ -d "$PLUGIN/scripts" ] || PLUGIN="${CLAUDE_PLUGIN_ROOT}"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-iaclaw.sh"
+WS="<workspace>"; CFG="$WS/.iaclaw/config.sh"
+PLUGIN="$WS/.iaclaw/plugin"; [ -d "$PLUGIN/scripts" ] || PLUGIN="${CLAUDE_PLUGIN_ROOT}"
 ```
 
 ## Passo 2: explicar e coletar a descricao
 
 Diga em texto claro o que vai ser coletado: versao do plugin, versao e slug da
 instalacao, sistema e kernel, versoes de python, node e claude, a saida do doctor,
-**so as linhas de erro** dos logs em `<ws>/.dgclaw/logs`, e a descricao que ele
+**so as linhas de erro** dos logs em `<ws>/.iaclaw/logs`, e a descricao que ele
 escrever agora. Repita o que nunca entra (lista acima).
 
 Pergunte: "descreve numa frase o que deu errado, o que voce esperava e o que
@@ -61,7 +61,7 @@ aconteceu?". Guarde como `DESC`.
 python3 "$PLUGIN/scripts/report.py" --config "$CFG" --desc "$DESC"
 ```
 
-Salva em `<ws>/.dgclaw/reports/report-<data>.txt` com permissao 600 e **nao envia
+Salva em `<ws>/.iaclaw/reports/report-<data>.txt` com permissao 600 e **nao envia
 nada**. Mostre pro dono o caminho do arquivo, as primeiras linhas mais o bloco de
 erros, e a linha de `scrub:` que confirma o que foi removido. Peca pra ele
 conferir; se quiser, ele pode editar ou apagar trechos antes de enviar.
@@ -79,12 +79,12 @@ python3 "$PLUGIN/scripts/report.py" --config "$CFG" --desc "$DESC" --consent
 
 Ordem de destino, tudo configuravel por variavel de ambiente:
 
-1. `DGCLAW_REPORT_ENDPOINT` setado: manda o pacote por POST.
-2. Senao `DGCLAW_REPORT_GITHUB_REPO` (padrao `DGatoM/DG-Claw`): usa `gh issue
+1. `IACLAW_REPORT_ENDPOINT` setado: manda o pacote por POST.
+2. Senao `IACLAW_REPORT_GITHUB_REPO` (padrao `iamazingconsultoria-stack/iAmazingClaw`): usa `gh issue
    create` se o `gh` estiver logado; senao gera um link de issue ja preenchido pro
    dono abrir e colar.
 3. Senao: mantem o pacote local e explica o envio manual, mostrando
-   `DGCLAW_AUTHOR_CONTACT` se estiver setado.
+   `IACLAW_AUTHOR_CONTACT` se estiver setado.
 
 ## Passo 6: resumo
 

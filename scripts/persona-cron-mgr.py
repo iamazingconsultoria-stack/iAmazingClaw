@@ -7,20 +7,20 @@ agendamento real, sem precisar do dono mexer em systemd na mao. Mas dar `crontab
 cru pra um LLM e perigoso. Este wrapper e a fronteira segura:
 
   - BLOCO DELIMITADO: a persona so cria timers no namespace dela, com prefixo fixo
-        dgclaw-<slug>-self-<name>
+        iaclaw-<slug>-self-<name>
     Tudo que ela cria/edita/remove fica DENTRO desse prefixo. Os timers de VIDA do plugin
     (reflection/audit/heartbeat/pulso/etc — sem o infixo `-self-`) e quaisquer outras units
     do sistema sao INTOCAVEIS por este script. Ele recusa operar fora do bloco.
-  - MANIFESTO com marcadores: um JSON em <ws>/.dgclaw/self-crons.json guarda a lista
+  - MANIFESTO com marcadores: um JSON em <ws>/.iaclaw/self-crons.json guarda a lista
     declarativa dos crons da persona, cercada por marcadores textuais
         # >>> DG-ALIVE SELF-CRONS (slug=<slug>) — NAO EDITAR FORA DESTE BLOCO <<<
         ... json ...
         # <<< DG-ALIVE SELF-CRONS END >>>
     pra ficar obvio (pra humano e pra ferramenta) que so este programa mexe ali.
-  - CAP: no maximo DGCLAW_SELF_CRON_CAP timers self (default 10). Atingiu, recusa criar.
+  - CAP: no maximo IACLAW_SELF_CRON_CAP timers self (default 10). Atingiu, recusa criar.
   - BACKUP antes de editar: toda escrita no manifesto faz um snapshot timestampado em
-        <ws>/.dgclaw/backups/self-crons/<utc>.json
-    (rotacao: mantem os ultimos DGCLAW_SELF_CRON_BACKUPS, default 20).
+        <ws>/.iaclaw/backups/self-crons/<utc>.json
+    (rotacao: mantem os ultimos IACLAW_SELF_CRON_BACKUPS, default 20).
   - VALIDACAO dura: slug-name kebab-case 3-40 chars; OnCalendar OU intervalo (um dos dois);
     a ACAO e so um TEXTO de poke que vai ser INJETADO na sessao viva via _lib/inject.py
     (NUNCA um comando shell arbitrario da persona). Assim a pior coisa que um cron self pode
@@ -31,14 +31,14 @@ ele so INJETA um poke (o texto que a persona definiu) na sessao --channels VIVA 
 inject.py. A persona "acorda", le o poke e age na assinatura flat do dono. Se a sessao estiver
 morta (dono desligou o 24/7), inject.py faz no-op gracioso (exit 2) e o cron nao faz nada.
 
-Tudo parametrizado por env DGCLAW_* (lidos do config.sh do agente). ZERO dado pessoal.
+Tudo parametrizado por env IACLAW_* (lidos do config.sh do agente). ZERO dado pessoal.
 Notificacao (quando habilitada) SEMPRE via scripts/notify-owner.sh.
 
 ────────────────────────────────────────────────────────────────────────────────────────────
-COMO A PERSONA INVOCA (a sessao viva tem Bash; o config.sh ja exporta os DGCLAW_*):
+COMO A PERSONA INVOCA (a sessao viva tem Bash; o config.sh ja exporta os IACLAW_*):
 
   # criar um lembrete diario as 9h
-  python3 "$DGCLAW_PLUGIN_ROOT/scripts/persona-cron-mgr.py" create \\
+  python3 "$IACLAW_PLUGIN_ROOT/scripts/persona-cron-mgr.py" create \\
       --name lembrete-agua --calendar '*-*-* 09:00:00' \\
       --poke '[self-cron] hora de lembrar o dono de beber agua'
 
@@ -55,21 +55,21 @@ COMO A PERSONA INVOCA (a sessao viva tem Bash; o config.sh ja exporta os DGCLAW_
   # remover
   python3 .../persona-cron-mgr.py remove --name lembrete-agua
 
-Sem --slug/--config explicito, o script le DGCLAW_CONFIG (ou os DGCLAW_* ja no ambiente).
+Sem --slug/--config explicito, o script le IACLAW_CONFIG (ou os IACLAW_* ja no ambiente).
 `--dry-run` em create/edit/remove mostra o que faria sem tocar systemd nem o manifesto.
 
 ENV:
-  DGCLAW_SLUG              (obrig.) slug do agente — namespace dos timers
-  DGCLAW_WORKSPACE         (obrig.) raiz do workspace (.dgclaw/ fica dentro)
-  DGCLAW_CONFIG            (opcional) caminho do config.sh; se setado e os DGCLAW_* nao
+  IACLAW_SLUG              (obrig.) slug do agente — namespace dos timers
+  IACLAW_WORKSPACE         (obrig.) raiz do workspace (.iaclaw/ fica dentro)
+  IACLAW_CONFIG            (opcional) caminho do config.sh; se setado e os IACLAW_* nao
                              estiverem no ambiente, o script o sourcia pra carregar tudo
-  DGCLAW_PLUGIN_ROOT       (opcional) raiz do plugin instalado (default <ws>/.dgclaw/plugin)
-  DGCLAW_SELF_CRON_CAP     (opcional) maximo de crons self (default 10)
-  DGCLAW_SELF_CRON_BACKUPS (opcional) quantos backups do manifesto guardar (default 20)
-  DGCLAW_TZ                (opcional) timezone dos timers (default America/Sao_Paulo)
-  DGCLAW_SELF_CRON_NOTIFY  (opcional) 1 = avisa o dono via notify-owner ao criar/remover
-  DGCLAW_INJECT_DRYRUN     (opcional) repassado pro inject.py no exec do timer (1 = nao injeta)
-  DGCLAW_SYSTEMD_DIR       (opcional) onde gravar as unit-files (default /etc/systemd/system;
+  IACLAW_PLUGIN_ROOT       (opcional) raiz do plugin instalado (default <ws>/.iaclaw/plugin)
+  IACLAW_SELF_CRON_CAP     (opcional) maximo de crons self (default 10)
+  IACLAW_SELF_CRON_BACKUPS (opcional) quantos backups do manifesto guardar (default 20)
+  IACLAW_TZ                (opcional) timezone dos timers (default America/Sao_Paulo)
+  IACLAW_SELF_CRON_NOTIFY  (opcional) 1 = avisa o dono via notify-owner ao criar/remover
+  IACLAW_INJECT_DRYRUN     (opcional) repassado pro inject.py no exec do timer (1 = nao injeta)
+  IACLAW_SYSTEMD_DIR       (opcional) onde gravar as unit-files (default /etc/systemd/system;
                              sobrescrevivel so pra teste)
 """
 
@@ -91,7 +91,7 @@ import dono_agente  # noqa: E402  (ajudante comum com o install-ig-timers.sh)
 
 # ─── constantes / marcadores ──────────────────────────────────────────────────
 
-SELF_INFIX = "self"  # dgclaw-<slug>-self-<name> — a fronteira do bloco da persona
+SELF_INFIX = "self"  # iaclaw-<slug>-self-<name> — a fronteira do bloco da persona
 MARKER_BEGIN = "# >>> DG-ALIVE SELF-CRONS (slug={slug}) — NAO EDITAR FORA DESTE BLOCO <<<"
 MARKER_END = "# <<< DG-ALIVE SELF-CRONS END >>>"
 
@@ -138,7 +138,7 @@ def chown_dono(c, path):
         die(str(e))
 
 
-VARS_ELEVADO = "DGCLAW_CRON_MGR_ELEVADO"
+VARS_ELEVADO = "IACLAW_CRON_MGR_ELEVADO"
 
 
 def _gravavel(pasta: str) -> bool:
@@ -158,7 +158,7 @@ def elevar_se_preciso(c):
     pasta = c["unit_dir"]
     if os.environ.get(VARS_ELEVADO) == "1":
         die(f"tentei gravar a rotina em {pasta} com sudo e mesmo assim a pasta nao aceita escrita. "
-            f"Confira as permissoes dessa pasta (ou DGCLAW_SYSTEMD_DIR) com quem administra o servidor.")
+            f"Confira as permissoes dessa pasta (ou IACLAW_SYSTEMD_DIR) com quem administra o servidor.")
     r = subprocess.run(["sudo", "-n", "true"], capture_output=True, text=True)
     if r.returncode != 0:
         die(f"tentei gravar a unit da rotina em {pasta}, mas este usuario nao e root e nao tem sudo "
@@ -166,33 +166,33 @@ def elevar_se_preciso(c):
             f"Rode o comando com sudo, ou peca ao dono do servidor para liberar.")
     log_err(f"este usuario nao e root e {pasta} nao aceita escrita; vou repetir o comando com sudo")
     os.environ[VARS_ELEVADO] = "1"
-    nomes = sorted(k for k in os.environ if k.startswith("DGCLAW_") or k == "RUNNER_TOKEN_FILE")
+    nomes = sorted(k for k in os.environ if k.startswith("IACLAW_") or k == "RUNNER_TOKEN_FILE")
     cmd = ["sudo", "-n", f"--preserve-env={','.join(nomes)}",
            sys.executable, os.path.abspath(sys.argv[0]), *sys.argv[1:]]
     os.execvp("sudo", cmd)
 
 
-# ─── carga de config (env DGCLAW_*) ─────────────────────────────────────────
+# ─── carga de config (env IACLAW_*) ─────────────────────────────────────────
 
 def load_config(config_path: str | None):
-    """Garante que os DGCLAW_* estejam no os.environ. Se ja estao (timer/sessao viva os
+    """Garante que os IACLAW_* estejam no os.environ. Se ja estao (timer/sessao viva os
     exportou), nao faz nada. Senao, e se houver um config.sh, sourcia-o num subshell e importa
-    so as DGCLAW_* de volta (nunca exec do conteudo aqui dentro)."""
-    if os.environ.get("DGCLAW_SLUG") and os.environ.get("DGCLAW_WORKSPACE"):
+    so as IACLAW_* de volta (nunca exec do conteudo aqui dentro)."""
+    if os.environ.get("IACLAW_SLUG") and os.environ.get("IACLAW_WORKSPACE"):
         return
-    cfg = config_path or os.environ.get("DGCLAW_CONFIG")
+    cfg = config_path or os.environ.get("IACLAW_CONFIG")
     if not cfg:
         return
     cfg = os.path.abspath(cfg)
     if not os.path.isfile(cfg):
         die(f"config nao encontrada: {cfg}")
     # registra o caminho resolvido pra que o ExecStart dos timers sourceie o config (e exporte
-    # os DGCLAW_* que o inject.py precisa quando o timer disparar fora da sessao).
-    os.environ["DGCLAW_CONFIG"] = cfg
-    # sourceia e dumpa SO as DGCLAW_* (env -0 pra valores com newline/espaco)
+    # os IACLAW_* que o inject.py precisa quando o timer disparar fora da sessao).
+    os.environ["IACLAW_CONFIG"] = cfg
+    # sourceia e dumpa SO as IACLAW_* (env -0 pra valores com newline/espaco)
     out = subprocess.run(
         ["bash", "-c", f'set -a; source {shlex.quote(cfg)}; set +a; '
-                       f'env -0 | grep -z "^DGCLAW_" || true'],
+                       f'env -0 | grep -z "^IACLAW_" || true'],
         capture_output=True, text=False,
     )
     for chunk in out.stdout.split(b"\x00"):
@@ -202,7 +202,7 @@ def load_config(config_path: str | None):
             k, _, v = chunk.decode().partition("=")
         except Exception:
             continue
-        if k.startswith("DGCLAW_"):
+        if k.startswith("IACLAW_"):
             os.environ.setdefault(k, v)
 
 
@@ -221,38 +221,38 @@ def fuso_sem_config() -> str:
         out = ""
     if out and out != "UTC":
         return out
-    log_err("DGCLAW_TZ nao esta na config e o relogio da maquina esta em UTC. "
+    log_err("IACLAW_TZ nao esta na config e o relogio da maquina esta em UTC. "
             "Assumindo America/Sao_Paulo. Se o dono nao vive nesse fuso, acerte agora: "
-            "escreva DGCLAW_TZ no .dgclaw/config.sh (ou rode 'timedatectl set-timezone <fuso>').")
+            "escreva IACLAW_TZ no .iaclaw/config.sh (ou rode 'timedatectl set-timezone <fuso>').")
     return "America/Sao_Paulo"
 
 
 def ctx():
     """Resolve o contexto (slug, ws, plugin, paths) do ambiente. Falha se faltar o essencial."""
-    slug = os.environ.get("DGCLAW_SLUG")
-    ws = os.environ.get("DGCLAW_WORKSPACE")
+    slug = os.environ.get("IACLAW_SLUG")
+    ws = os.environ.get("IACLAW_WORKSPACE")
     if not slug:
-        die("DGCLAW_SLUG nao setado (passe --config ou rode com o ambiente do agente)")
+        die("IACLAW_SLUG nao setado (passe --config ou rode com o ambiente do agente)")
     if not ws:
-        die("DGCLAW_WORKSPACE nao setado")
+        die("IACLAW_WORKSPACE nao setado")
     if not NAME_RE.match(slug):
-        die(f"DGCLAW_SLUG invalido: {slug!r}")
-    plugin = os.environ.get("DGCLAW_PLUGIN_ROOT") or f"{ws}/.dgclaw/plugin"
-    dgdir = Path(ws) / ".dgclaw"
+        die(f"IACLAW_SLUG invalido: {slug!r}")
+    plugin = os.environ.get("IACLAW_PLUGIN_ROOT") or f"{ws}/.iaclaw/plugin"
+    dgdir = Path(ws) / ".iaclaw"
     return {
         "slug": slug,
         "ws": ws,
         "plugin": plugin,
-        "config": os.path.abspath(os.environ["DGCLAW_CONFIG"]) if os.environ.get("DGCLAW_CONFIG") else "",
+        "config": os.path.abspath(os.environ["IACLAW_CONFIG"]) if os.environ.get("IACLAW_CONFIG") else "",
         "dgdir": dgdir,
         "manifest": dgdir / "self-crons.json",
         "backup_dir": dgdir / "backups" / "self-crons",
-        "tz": os.environ.get("DGCLAW_TZ") or fuso_sem_config(),
-        "cap": int(os.environ.get("DGCLAW_SELF_CRON_CAP", "10")),
-        "n_backups": int(os.environ.get("DGCLAW_SELF_CRON_BACKUPS", "20")),
-        "notify": os.environ.get("DGCLAW_SELF_CRON_NOTIFY", "0") == "1",
+        "tz": os.environ.get("IACLAW_TZ") or fuso_sem_config(),
+        "cap": int(os.environ.get("IACLAW_SELF_CRON_CAP", "10")),
+        "n_backups": int(os.environ.get("IACLAW_SELF_CRON_BACKUPS", "20")),
+        "notify": os.environ.get("IACLAW_SELF_CRON_NOTIFY", "0") == "1",
         # diretorio das unit-files. /etc/systemd/system em prod; sobrescrevivel em teste.
-        "unit_dir": os.environ.get("DGCLAW_SYSTEMD_DIR", "/etc/systemd/system"),
+        "unit_dir": os.environ.get("IACLAW_SYSTEMD_DIR", "/etc/systemd/system"),
     }
 
 
@@ -260,13 +260,13 @@ def ctx():
 
 def unit_base(slug: str, name: str) -> str:
     """O nome-base (sem .timer/.service) de um cron self. ESTE prefixo e a fronteira:
-    nada fora de `dgclaw-<slug>-self-` e tocado por este programa."""
-    return f"dgclaw-{slug}-{SELF_INFIX}-{name}"
+    nada fora de `iaclaw-<slug>-self-` e tocado por este programa."""
+    return f"iaclaw-{slug}-{SELF_INFIX}-{name}"
 
 
 def is_self_unit(slug: str, unit: str) -> bool:
     """Guard-rail: a unit pertence ao bloco self da persona deste slug?"""
-    return unit.startswith(f"dgclaw-{slug}-{SELF_INFIX}-")
+    return unit.startswith(f"iaclaw-{slug}-{SELF_INFIX}-")
 
 
 def assert_in_block(slug: str, name: str):
@@ -464,7 +464,7 @@ def validate_poke(poke: str):
 
 def exec_line(c, poke: str) -> str:
     """A linha ExecStart de um cron self. NUNCA roda comando arbitrario: so chama o inject.py
-    do plugin com o texto-poke. O config.sh e sourciado pra exportar os DGCLAW_* que o
+    do plugin com o texto-poke. O config.sh e sourciado pra exportar os IACLAW_* que o
     inject.py le (slug, modo, etc).
 
     Passa --require-idle: a rotina agendada nao pode digitar por cima de um turno em voo. Nos
@@ -478,7 +478,7 @@ def exec_line(c, poke: str) -> str:
     # --envelope: cron self da persona tambem e poke, e nao a pessoa falando. Sem o carimbo,
     # o hook de fim de turno le a rotina como se fosse o cliente e cobra resposta pelo canal.
     # "auto" so embrulha se o agente tiver canal, entao e inofensivo em agente sem canal.
-    env_envelope = os.environ.get("DGCLAW_POKE_ENVELOPE", "auto")
+    env_envelope = os.environ.get("IACLAW_POKE_ENVELOPE", "auto")
     return (
         "/bin/bash -c " + shlex.quote(
             f"{src}exec python3 {shlex.quote(inject)} "
@@ -679,7 +679,7 @@ def cmd_list(c, a):
 def main():
     ap = argparse.ArgumentParser(
         description="Gerencia os crons (timers systemd) PROPRIOS da pessoa virtual — bloco delimitado, cap, backup, validacao.")
-    ap.add_argument("--config", help="caminho do config.sh do agente (carrega os DGCLAW_*)")
+    ap.add_argument("--config", help="caminho do config.sh do agente (carrega os IACLAW_*)")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     def add_common(p):

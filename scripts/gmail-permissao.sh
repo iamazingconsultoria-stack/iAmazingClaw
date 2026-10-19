@@ -20,29 +20,29 @@
 # So mexe nas regras listadas aqui. Qualquer outra regra e qualquer outra chave do
 # settings.json ficam como estao.
 #
-# Uso:  bash gmail-permissao.sh <.dgclaw/config.sh> {estado|leitura|envio}
-# Env:  DGCLAW_GMAIL_SEM_AVISO=1  nao avisa o dono ao liberar o envio (uso em teste)
+# Uso:  bash gmail-permissao.sh <.iaclaw/config.sh> {estado|leitura|envio}
+# Env:  IACLAW_GMAIL_SEM_AVISO=1  nao avisa o dono ao liberar o envio (uso em teste)
 
 set -uo pipefail
 
-USO="Uso: gmail-permissao.sh <.dgclaw/config.sh> {estado|leitura|envio}"
+USO="Uso: gmail-permissao.sh <.iaclaw/config.sh> {estado|leitura|envio}"
 CONFIG="${1:-}"
 ACAO="${2:-}"
 if [ -z "$CONFIG" ] || [ -z "$ACAO" ]; then echo "$USO" >&2; exit 2; fi
 case "$ACAO" in estado|leitura|envio) ;; *)
     echo "acao desconhecida: '$ACAO'. $USO" >&2; exit 2 ;;
 esac
-[ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG. Passe o caminho do .dgclaw/config.sh do agente." >&2; exit 1; }
+[ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG. Passe o caminho do .iaclaw/config.sh do agente." >&2; exit 1; }
 
 set +u
 # shellcheck disable=SC1090
 source "$CONFIG"
 set -u
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE (confira $CONFIG)}"
-WS="$DGCLAW_WORKSPACE"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE (confira $CONFIG)}"
+WS="$IACLAW_WORKSPACE"
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-SETTINGS="${DGCLAW_GMAIL_SETTINGS:-$WS/.claude/settings.local.json}"
-LOGDIR="$WS/.dgclaw/logs"
+SETTINGS="${IACLAW_GMAIL_SETTINGS:-$WS/.claude/settings.local.json}"
+LOGDIR="$WS/.iaclaw/logs"
 LOG="$LOGDIR/permissoes.log"
 
 [ "$ACAO" = "estado" ] || mkdir -p "$(dirname "$SETTINGS")" || {
@@ -164,8 +164,8 @@ echo "[$(date '+%F %T')] gmail: $ANTES -> $DEPOIS (pedido: $ACAO)" >> "$LOG" 2>/
 echo "$(frase "$DEPOIS")"
 
 if [ "$DEPOIS" = "envio" ]; then
-    if [ "${DGCLAW_GMAIL_SEM_AVISO:-}" = "1" ]; then
-        echo "(aviso ao dono pulado por DGCLAW_GMAIL_SEM_AVISO=1)"
+    if [ "${IACLAW_GMAIL_SEM_AVISO:-}" = "1" ]; then
+        echo "(aviso ao dono pulado por IACLAW_GMAIL_SEM_AVISO=1)"
     else
         MSG="Aviso de seguranca: o envio de e-mail pelo Gmail foi liberado para o agente agora ($AGORA). Se nao foi voce que pediu, diga ao agente 'bloqueia o envio de e-mail' ou rode gmail-permissao.sh leitura."
         if bash "$AQUI/notify-owner.sh" "$MSG" >/dev/null 2>&1; then

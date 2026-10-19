@@ -67,7 +67,7 @@ Por isso o servidor tem dois modos, decididos por ambiente:
 | --- | --- | --- |
 | servidor MCP | `scripts/dgchat-mcp/server.mjs` | as tools `reply` e `send_file`, só builtins do node |
 | bancada | `scripts/dgchat-mcp/test-server.mjs` | fala JSON-RPC no stdio do servidor de verdade |
-| fiação | `scripts/launch.sh` | escreve o `.dgclaw/dgchat.mcp.json` e passa `--mcp-config` |
+| fiação | `scripts/launch.sh` | escreve o `.iaclaw/dgchat.mcp.json` e passa `--mcp-config` |
 | a regra | `scripts/bootstrap-identity.sh` | a REGRA ZERO do DG Chat entra sempre; a do Telegram, só se plugado |
 | leitura | `scripts/_lib/thread_log.py` | já casava as duas tools por sufixo, não mudou |
 
@@ -79,8 +79,8 @@ Por isso o servidor tem dois modos, decididos por ambiente:
   `bypassPermissions`, senão o agente para em "aguardando permissão" a CADA resposta. O
   `launch.sh` do modo servidor sobe em bypass, então lá não morde; o modo local
   (`local/templates/settings.json.tmpl`) precisa da liberação escrita, e a tem.
-- **O painel e a cópia do plugin (`.dgclaw/plugin/`) têm que ser da mesma versão.** Um
+- **O painel e a cópia do plugin (`.iaclaw/plugin/`) têm que ser da mesma versão.** Um
   painel novo com um plugin velho não tem o `server.mjs`, e o agente volta a não ter como
   falar. O `install-panel-service.sh` avisa.
 - **O `chat` vem do envelope.** O painel monta `c_<slug>` por padrão
-  (`DGCLAW_CHAT_ID` sobrescreve). O agente nunca deve inventar esse valor.
+  (`IACLAW_CHAT_ID` sobrescreve). O agente nunca deve inventar esse valor.

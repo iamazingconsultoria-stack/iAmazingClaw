@@ -24,18 +24,18 @@
 //
 //   [Service]
 //   ExecStartPre=/usr/bin/node /caminho/do/painel/bin/cofre-materializar.js
-//   EnvironmentFile=/run/dgclaw/<slug>.env
-//   ExecStopPost=/bin/rm -f /run/dgclaw/<slug>.env
+//   EnvironmentFile=/run/iaclaw/<slug>.env
+//   ExecStopPost=/bin/rm -f /run/iaclaw/<slug>.env
 //
 // E o script precisa saber de qual agente ele está falando, igual ao painel:
 //
-//   Environment=DGCLAW_PANEL_CONFIG=/caminho/do/agente/.dgclaw/panel/config.json
+//   Environment=IACLAW_PANEL_CONFIG=/caminho/do/agente/.iaclaw/panel/config.json
 //
 // NO AGENTE DE PLUGIN, que sobe por `launch.sh` e lê `config.sh` em vez de
 // `EnvironmentFile=`, o `config.sh` ganha UMA linha, e nunca o valor de um
 // segredo:
 //
-//   set -a; . /run/dgclaw/<slug>.env; set +a
+//   set -a; . /run/iaclaw/<slug>.env; set +a
 //
 // A razão de o `config.sh` não receber o valor direto está no topo de
 // `lib/cofre.js`: ele é script de shell, e valor com `$(...)` dentro de script de

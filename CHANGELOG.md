@@ -13,8 +13,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   paralela do runner do próprio agente. Dá para ver o que cada uma faz, ler a conversa, aprovar ou negar
   pedidos de permissão (só com login; chave de API não decide), mandar recado, anexar arquivo, arquivar,
   apagar, retomar na mesma conversa ou numa conversa nova, renomear, dar estrela e fazer handoff. Os cards
-  que o agente abre com o `dgclaw-card` aparecem ali também, e tudo tem rota de API com chave. Sem
-  `DGCLAW_PANEL_SESSOES_URL` o painel usa o modo local; com ela, continua usando o DG Telegram.
+  que o agente abre com o `iaclaw-card` aparecem ali também, e tudo tem rota de API com chave. Sem
+  `IACLAW_PANEL_SESSOES_URL` o painel usa o modo local; com ela, continua usando o DG Telegram.
 - O limite de cards abertos ao mesmo tempo sobe de 3 para 8 nas instalações novas
   (`RUNNER_MAX_SESSOES_EXTRAS` na unidade do runner).
 
@@ -28,8 +28,8 @@ chat e agentes que rodam isolados em containers.
 - Primeiro acesso por link: o instalador não pede mais senha. No fim mostra o link do painel e um link
   de primeiro acesso, de uso único e válido por 30 minutos, onde a pessoa cadastra a senha no navegador
   e já entra no chat do Admin. A senha nunca aparece no terminal. `--senha-stdin` e a pergunta
-  interativa continuam funcionando, `sudo dgclaw primeiro-acesso` gera um link novo e
-  `sudo dgclaw senha` troca a senha.
+  interativa continuam funcionando, `sudo iaclaw primeiro-acesso` gera um link novo e
+  `sudo iaclaw senha` troca a senha.
 - Instalador `install.sh`, que mostra cada etapa em português, pode ser executado de novo sem
   estragar nada e tem o modo `--ensaio`, que lista o que faria sem mudar a máquina.
 - Endereço HTTPS automático pelo Caddy: o nome do servidor na Hostinger (`hstgr.cloud`) quando ele
@@ -39,7 +39,7 @@ chat e agentes que rodam isolados em containers.
 - Agentes de trabalho em containers com podman, cada um com a própria casa de arquivos, o próprio
   cofre e sem acesso aos vizinhos nem ao servidor. A imagem traz Claude Code, Codex, Node 22, Bun,
   ffmpeg e Python.
-- Comando `dgclaw` (`agente criar|listar|parar|iniciar|reiniciar|reparar|remover`, `imagem`,
+- Comando `iaclaw` (`agente criar|listar|parar|iniciar|reiniciar|reparar|remover`, `imagem`,
   `senha`, `status`). O `remover` move a casa do agente para uma pasta de aposentados, sem apagar.
 - IAClaw Web: painel com login, chat com os agentes e seletor de agentes.
 - Runner próprio, que mantém a sessão do agente viva, agora dentro deste repositório e com
@@ -69,7 +69,7 @@ chat e agentes que rodam isolados em containers.
 
 ## [0.2.1] - 2026-08-04
 
-Última versão do IAClaw como plugin do Claude Code, com o assistente `/dgclaw:setup`, em modo
+Última versão do IAClaw como plugin do Claude Code, com o assistente `/iaclaw:setup`, em modo
 local (no computador da pessoa) ou servidor (numa VPS Linux). A v1 substitui esse formato pelo
 instalador, e o plugin não faz parte desta publicação.
 

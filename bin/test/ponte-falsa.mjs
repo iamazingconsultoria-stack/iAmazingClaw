@@ -1,11 +1,11 @@
-// Ponte FALSA do WhatsApp, so para o teste do dgclaw-agente. Nao conecta em nada.
+// Ponte FALSA do WhatsApp, so para o teste do iaclaw-agente. Nao conecta em nada.
 //   --parear <digitos>: grava estado.json e o arquivo "codigo" (ABCD-1234) e fica viva uns segundos.
 //                       Com PONTE_FALSA_MODO=falha grava estado "erro" com motivo e sai com 1.
 //   --logout:           anota um marcador em $PONTE_FALSA_LOG.
 import fs from "node:fs";
 import path from "node:path";
 
-const pasta = path.join(process.env.HOME, ".dgclaw", "whatsapp");
+const pasta = path.join(process.env.HOME, ".iaclaw", "whatsapp");
 const estado = (o) => fs.writeFileSync(path.join(pasta, "estado.json"),
   JSON.stringify({ versao: 1, desde: new Date().toISOString(), numero_bot: null, motivo: null, ...o }) + "\n", { mode: 0o600 });
 

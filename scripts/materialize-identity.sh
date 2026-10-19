@@ -14,7 +14,7 @@
 #   CREATOR.md      quem e o dono e como e a relacao de trabalho
 # Com a flag --include-ops, anexa tambem o AGENTS.md (manual operacional do workspace).
 #
-# Extensoes instaladas em .dgclaw/ext/<nome>/ podem acrescentar as proprias secoes pelo
+# Extensoes instaladas em .iaclaw/ext/<nome>/ podem acrescentar as proprias secoes pelo
 # gancho hooks/identity.sh (e assim que o DG Alive encaixa o SOUL.md, sem que o nucleo
 # precise saber que existe alma).
 #
@@ -36,7 +36,7 @@ for a in "$@"; do
     esac
 done
 
-MARKER="<!-- GERADO PELO DG CLAW a partir de LAWS/PERSONALITY/IDENTITY/ETHICS/CREATOR. Nao edite a mao: edite os arquivos-fonte e rode /dgclaw:doctor. -->"
+MARKER="<!-- GERADO PELO DG CLAW a partir de LAWS/PERSONALITY/IDENTITY/ETHICS/CREATOR. Nao edite a mao: edite os arquivos-fonte e rode /iaclaw:doctor. -->"
 AGENT="$WS/AGENT.md"
 BAK="$WS/AGENT.md.bak"
 
@@ -58,12 +58,12 @@ append_section() {
 # AGENT.md. Extensao que falha nao impede a identidade de ser montada: o erro sai no stderr
 # dizendo qual extensao e o que aconteceu, e o AGENT.md e gerado sem aquela parte.
 append_extensions() {
-    local extdir="$WS/.dgclaw/ext" hook out ext
+    local extdir="$WS/.iaclaw/ext" hook out ext
     [ -d "$extdir" ] || return 0
     while IFS= read -r ext; do
         hook="$ext/hooks/identity.sh"
         [ -f "$hook" ] || continue
-        if out=$(DGCLAW_WORKSPACE="$WS" timeout 10 bash "$hook" 2>/dev/null); then
+        if out=$(IACLAW_WORKSPACE="$WS" timeout 10 bash "$hook" 2>/dev/null); then
             [ -n "$out" ] || continue
             printf '%s\n' "$out"
             echo; echo "---"; echo
@@ -76,7 +76,7 @@ append_extensions() {
 # 2. Monta o novo AGENT.md.
 # Ordem: LAWS (leis duras, acima de tudo) -> extensoes -> PERSONALITY -> IDENTITY -> ETHICS
 #        -> CREATOR -> [AGENTS.md se --include-ops].
-TMP=$(mktemp /tmp/dgclaw-agent-XXXXXX.md)
+TMP=$(mktemp /tmp/iaclaw-agent-XXXXXX.md)
 {
     echo "$MARKER"
     echo

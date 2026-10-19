@@ -14,7 +14,7 @@
 //                 casa do agente leria o CLAUDE.md DO AGENTE e viraria o agente, e os
 //                 hooks do IAClaw gravariam a conversa de socorro no fio do agente
 //                 (chat-tail.md). Neutro quer dizer isto.
-//   cwd = <ws>/.dgclaw/socorro/sala, e NÃO a casa do agente. O Claude grava o transcript
+//   cwd = <ws>/.iaclaw/socorro/sala, e NÃO a casa do agente. O Claude grava o transcript
 //                 da sessão numa pasta derivada do cwd, e na pasta do agente ele se
 //                 misturaria com os transcripts que o watchdog, o injetor e o contador de
 //                 custo leem. A casa do agente entra por `--add-dir` e pelo prompt.
@@ -30,7 +30,7 @@
 // panel/docs/SOCORRO.md, porque é o tipo de coisa que quem instala precisa saber.
 //
 // É EFÊMERA. A tela mostra só a sessão atual; "encerrar" esquece o id e a próxima
-// mensagem começa do zero. O que foi dito fica em <ws>/.dgclaw/socorro/<data>.jsonl só
+// mensagem começa do zero. O que foi dito fica em <ws>/.iaclaw/socorro/<data>.jsonl só
 // como histórico, para quem cuida do sistema conferir depois.
 //
 // DESLIGÁVEL: `"socorro": false` no config.json do painel.
@@ -46,7 +46,7 @@ const TETO_EVENTOS = 600;
 const TETO_TEXTO = 8000;
 
 function acharClaude(CONFIG) {
-  const candidatos = [CONFIG.claudeBin, process.env.DGCLAW_CLAUDE_BIN, process.env.CLAUDE_BIN].filter(Boolean);
+  const candidatos = [CONFIG.claudeBin, process.env.IACLAW_CLAUDE_BIN, process.env.CLAUDE_BIN].filter(Boolean);
   for (const d of String(process.env.PATH || '').split(path.delimiter)) if (d) candidatos.push(path.join(d, 'claude'));
   candidatos.push(path.join(os.homedir(), '.local', 'bin', 'claude'));
   for (const c of candidatos) {
@@ -77,7 +77,7 @@ function buildSocorro(CONFIG, serverDir) {
   const MODELO = CONFIG.socorroModelo || 'sonnet';
   const TIMEOUT_MS = (Number(CONFIG.socorroTimeoutMin) || 10) * 60 * 1000;
   const WS = CONFIG.agentDir;
-  const DIR = path.join(WS, '.dgclaw', 'socorro');
+  const DIR = path.join(WS, '.iaclaw', 'socorro');
   const SALA = path.join(DIR, 'sala');
   const { dir: LIB } = acharLibDir(serverDir);
   const PLUGIN = LIB ? path.resolve(LIB, '..', '..') : null;
@@ -129,9 +129,9 @@ function buildSocorro(CONFIG, serverDir) {
         + 'A seção 0.1 do manual traduz os comandos dele para cá; o que só se resolve no servidor, você explica ao dono '
         + 'e diz que quem cuida do servidor precisa agir.',
       'ONDE OLHAR, nesta ordem: a saúde do runner com `curl -s http://127.0.0.1:4300/api/saude` (dentro do container); '
-        + 'o diagnóstico do vigia em .dgclaw/logs/saude.json; '
-        + `o diagnóstico de agora com \`python3 ${lib}/saude_sessao.py --json\` (as variáveis DGCLAW_* já estão no ambiente); `
-        + 'a marca .dgclaw/modo-seguro.json, se existir; os registros .dgclaw/logs/runner.log, watchdog.log, reinicio.log, '
+        + 'o diagnóstico do vigia em .iaclaw/logs/saude.json; '
+        + `o diagnóstico de agora com \`python3 ${lib}/saude_sessao.py --json\` (as variáveis IACLAW_* já estão no ambiente); `
+        + 'a marca .iaclaw/modo-seguro.json, se existir; os registros .iaclaw/logs/runner.log, watchdog.log, reinicio.log, '
         + 'notify-owner.log e session-context.log.',
       'REGRAS, sem exceção:',
       '1. Por conta própria você só LÊ e diagnostica.',
@@ -144,7 +144,7 @@ function buildSocorro(CONFIG, serverDir) {
         + 'reiniciando: se a tela do agente tiver o botão "Entrar com a assinatura", é por ele que o dono refaz o login '
         + '(a tela mostra um link e um código); se não tiver, diga ao dono que quem cuida do sistema precisa refazer o login.',
       '4. Nunca leia nem mostre segredo: .env, credenciais, .credentials.json, config.sh, o cofre, tokens.',
-      '5. Não abra a pasta .dgclaw/quarentena e nunca reenvie o conteúdo dela ao agente: é o texto que fez ele travar.',
+      '5. Não abra a pasta .iaclaw/quarentena e nunca reenvie o conteúdo dela ao agente: é o texto que fez ele travar.',
       '6. Transcript (.jsonl) pode ter dezenas de MB: nunca leia inteiro, use tail, grep ou o saude_sessao.py.',
       '7. Fale português do Brasil simples, frases curtas, sem jargão. Termo técnico, quando inevitável, vem explicado.',
       'Feche cada resposta com: o que você acha que aconteceu, e qual o próximo passo que você sugere.',
@@ -156,16 +156,16 @@ function buildSocorro(CONFIG, serverDir) {
     const e = {};
     for (const k of ['PATH', 'HOME', 'USER', 'LOGNAME', 'SHELL', 'LANG', 'TZ', 'CLAUDE_CONFIG_DIR',
       'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy',
-      'DGCLAW_INJECT_MODE', 'DGCLAW_SERVICE', 'DGCLAW_CHAT_ID']) {
+      'IACLAW_INJECT_MODE', 'IACLAW_SERVICE', 'IACLAW_CHAT_ID']) {
       if (process.env[k]) e[k] = process.env[k];
     }
     e.LANG = e.LANG || 'C.UTF-8';
-    e.DGCLAW_WORKSPACE = WS;
-    e.DGCLAW_SLUG = CONFIG.agentSlug || 'agente';
-    if (CONFIG.bunkerCard || process.env.DGCLAW_BUNKER_CARD) e.DGCLAW_BUNKER_CARD = CONFIG.bunkerCard || process.env.DGCLAW_BUNKER_CARD;
-    if (CONFIG.bunkerUrl || process.env.DGCLAW_BUNKER_URL) e.DGCLAW_BUNKER_URL = CONFIG.bunkerUrl || process.env.DGCLAW_BUNKER_URL;
+    e.IACLAW_WORKSPACE = WS;
+    e.IACLAW_SLUG = CONFIG.agentSlug || 'agente';
+    if (CONFIG.bunkerCard || process.env.IACLAW_BUNKER_CARD) e.IACLAW_BUNKER_CARD = CONFIG.bunkerCard || process.env.IACLAW_BUNKER_CARD;
+    if (CONFIG.bunkerUrl || process.env.IACLAW_BUNKER_URL) e.IACLAW_BUNKER_URL = CONFIG.bunkerUrl || process.env.IACLAW_BUNKER_URL;
     if (caminhoDoToken(CONFIG)) e.RUNNER_TOKEN_FILE = caminhoDoToken(CONFIG);
-    if (CONFIG.cofreUnidade && !e.DGCLAW_SERVICE) e.DGCLAW_SERVICE = CONFIG.cofreUnidade;
+    if (CONFIG.cofreUnidade && !e.IACLAW_SERVICE) e.IACLAW_SERVICE = CONFIG.cofreUnidade;
     return e;
   }
 
@@ -225,7 +225,7 @@ function buildSocorro(CONFIG, serverDir) {
     }
     const bin = acharClaude(CONFIG);
     if (!bin) {
-      console.error('[socorro] nao achei o binario do claude (claudeBin no config.json, DGCLAW_CLAUDE_BIN, PATH, ~/.local/bin)');
+      console.error('[socorro] nao achei o binario do claude (claudeBin no config.json, IACLAW_CLAUDE_BIN, PATH, ~/.local/bin)');
       return { status: 503, corpo: { error: 'Esta máquina não tem o Claude instalado onde o painel procura, então o socorro não tem como responder.',
         howToFix: 'Quem cuida do sistema aponta "claudeBin" no config.json do painel para o caminho do claude.' } };
     }
@@ -234,7 +234,7 @@ function buildSocorro(CONFIG, serverDir) {
     } catch (e) {
       console.error(`[socorro] nao consegui criar a sala ${SALA}: ${e.message}`);
       return { status: 500, corpo: { error: 'Não consegui preparar a pasta do socorro.',
-        howToFix: 'Avise quem cuida do sistema: a pasta .dgclaw do agente não está gravável por este painel.' } };
+        howToFix: 'Avise quem cuida do sistema: a pasta .iaclaw do agente não está gravável por este painel.' } };
     }
 
     const args = ['-p', limpo, '--output-format', 'stream-json', '--verbose', '--model', MODELO,

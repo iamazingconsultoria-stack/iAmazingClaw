@@ -3,16 +3,16 @@
 
 NADA de nomes/paths de um agente especifico (white-label). A lista de
 componentes monitorados e DESCOBERTA dinamicamente de TRES
-fontes, todas derivadas do SLUG do agente (DGCLAW_SLUG):
+fontes, todas derivadas do SLUG do agente (IACLAW_SLUG):
 
-  1. powers.json          — catalogo de poderes (DGCLAW_WORKSPACE/.dgclaw/powers.json).
+  1. powers.json          — catalogo de poderes (IACLAW_WORKSPACE/.iaclaw/powers.json).
                             Cada poder com enabled=true vira um componente "poder". Seus
-                            cron_timers[] (nomes de unit dgclaw-<slug>-<x>) sao casados
+                            cron_timers[] (nomes de unit iaclaw-<slug>-<x>) sao casados
                             com os timers systemd descobertos na fonte 2.
-  2. timers dgclaw-<slug>-*  — os timers de vida + de poder instalados via systemd.
+  2. timers iaclaw-<slug>-*  — os timers de vida + de poder instalados via systemd.
                             Cada um vira um componente, com horarios expandidos do
                             OnCalendar / intervalo do OnUnitActiveSec.
-  3. dgclaw-<slug>.service     — o servico principal (a sessao --channels viva que serve
+  3. iaclaw-<slug>.service     — o servico principal (a sessao --channels viva que serve
                             o canal). Componente do tipo "servico" (checado por is-active).
 
 Criou um timer/poder -> aparece. Removeu -> some. Mudou horario -> muda aqui. ZERO
@@ -22,9 +22,9 @@ Saida (--json): lista de componentes esperados com horarios expandidos pra data 
 Quem calcula estado (verde/vermelho/apagada) e o pulso-status.py.
 
 Env:
-  DGCLAW_SLUG       (obrigatorio) — identifica as units dgclaw-<slug>-* e dgclaw-<slug>.
-  DGCLAW_WORKSPACE  (opcional)    — pra achar o powers.json.
-  DGCLAW_POWERS_FILE(opcional)    — override do path do powers.json.
+  IACLAW_SLUG       (obrigatorio) — identifica as units iaclaw-<slug>-* e iaclaw-<slug>.
+  IACLAW_WORKSPACE  (opcional)    — pra achar o powers.json.
+  IACLAW_POWERS_FILE(opcional)    — override do path do powers.json.
 """
 import json
 import os
@@ -35,18 +35,18 @@ import datetime
 
 
 def _slug() -> str:
-    s = os.environ.get("DGCLAW_SLUG", "").strip()
+    s = os.environ.get("IACLAW_SLUG", "").strip()
     if not s:
-        sys.stderr.write("pulso-discover: DGCLAW_SLUG nao setado\n")
+        sys.stderr.write("pulso-discover: IACLAW_SLUG nao setado\n")
     return s
 
 
 def _powers_file() -> str:
-    f = os.environ.get("DGCLAW_POWERS_FILE")
+    f = os.environ.get("IACLAW_POWERS_FILE")
     if f:
         return f
-    ws = os.environ.get("DGCLAW_WORKSPACE", os.getcwd())
-    return os.path.join(ws, ".dgclaw", "powers.json")
+    ws = os.environ.get("IACLAW_WORKSPACE", os.getcwd())
+    return os.path.join(ws, ".iaclaw", "powers.json")
 
 
 _SYSTEMCTL_WARNED = False
@@ -183,15 +183,15 @@ def parse_onactivesec(val):
     return n
 
 
-# ─── descoberta dos timers dgclaw-<slug>-* ─────────────────────────────────
+# ─── descoberta dos timers iaclaw-<slug>-* ─────────────────────────────────
 def discover_timers(slug, date):
-    """Le os .timer do systemd cujo nome bate dgclaw-<slug>-*. Pra cada um,
+    """Le os .timer do systemd cujo nome bate iaclaw-<slug>-*. Pra cada um,
     extrai OnCalendar/OnUnitActiveSec e a Description do .service par. Retorna
     lista de dicts de componente."""
     comps = []
     if not slug:
         return comps
-    pattern = f"dgclaw-{slug}-"
+    pattern = f"iaclaw-{slug}-"
     units = []
     out = _run(["systemctl", "list-unit-files", "--type=timer", "--all",
                 "--no-pager", "--plain", "--no-legend"])
@@ -237,7 +237,7 @@ def discover_timers(slug, date):
                 interval = parse_onactivesec(mm.group(1))
 
         # descricao humana do service par (sem dado pessoal — vem do template)
-        desc = _run(["systemctl", "show", f"dgclaw-{slug}-{name}.service",
+        desc = _run(["systemctl", "show", f"iaclaw-{slug}-{name}.service",
                      "--property=Description", "--no-pager"]).strip()
         desc = desc.split("=", 1)[1].strip() if "=" in desc else name
 
@@ -263,11 +263,11 @@ def discover_timers(slug, date):
     return comps
 
 
-# ─── descoberta do servico principal dgclaw-<slug>.service ────────────────────
+# ─── descoberta do servico principal iaclaw-<slug>.service ────────────────────
 def discover_main_service(slug):
     if not slug:
         return []
-    unit = f"dgclaw-{slug}.service"
+    unit = f"iaclaw-{slug}.service"
     out = _run(["systemctl", "list-unit-files", f"{unit}", "--no-pager",
                 "--plain", "--no-legend"])
     if not out.strip():

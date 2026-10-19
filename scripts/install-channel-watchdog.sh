@@ -1,11 +1,11 @@
 #!/bin/bash
 # install-channel-watchdog.sh — Instala o watchdog de runtime do canal Telegram.
 #
-# Cria um par systemd .service(oneshot)+.timer (dgclaw-<slug>-channel-watchdog) que roda
+# Cria um par systemd .service(oneshot)+.timer (iaclaw-<slug>-channel-watchdog) que roda
 # a cada 2 min e, se o canal caiu com o service ainda ativo, reinicia e avisa o dono.
 # Cobre o RUNTIME (o ExecStartPre/needs-auth so cobre o START).
 #
-# Copia channel-watchdog.sh + channel-health.sh pra <workspace>/.dgclaw/ (copia estavel,
+# Copia channel-watchdog.sh + channel-health.sh pra <workspace>/.iaclaw/ (copia estavel,
 # pra sobreviver a reinstalacao/limpeza do plugin) e aponta a unit pra la.
 #
 # Uso:  sudo bash install-channel-watchdog.sh <config.sh>
@@ -18,10 +18,10 @@ OFF=0; [ "${2:-}" = "--off" ] && OFF=1
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-SLUG="$DGCLAW_SLUG"; WS="$DGCLAW_WORKSPACE"
-UNIT="dgclaw-${SLUG}-channel-watchdog"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+SLUG="$IACLAW_SLUG"; WS="$IACLAW_WORKSPACE"
+UNIT="iaclaw-${SLUG}-channel-watchdog"
 
 # Sem Telegram nao ha poller para vigiar. Instalar mesmo assim faria o watchdog achar o
 # canal morto a cada 2 min e reiniciar o agente para sempre (Lara, 02/10/2026).
@@ -39,7 +39,7 @@ if [ "$OFF" = "1" ]; then
 fi
 
 # copia estavel dos scripts no workspace (sobrevive a reinstall do plugin)
-STABLE="$WS/.dgclaw"
+STABLE="$WS/.iaclaw"
 mkdir -p "$STABLE"
 cp "$SELF_DIR/channel-watchdog.sh" "$STABLE/channel-watchdog.sh"
 cp "$SELF_DIR/channel-health.sh"   "$STABLE/channel-health.sh"
@@ -49,7 +49,7 @@ WD="$STABLE/channel-watchdog.sh"
 cat > "/etc/systemd/system/${UNIT}.service" <<EOF
 [Unit]
 Description=IAClaw watchdog do canal Telegram: ${SLUG}
-After=dgclaw-${SLUG}.service
+After=iaclaw-${SLUG}.service
 
 [Service]
 Type=oneshot
@@ -77,5 +77,5 @@ EOF
 systemctl daemon-reload
 systemctl enable --now "${UNIT}.timer"
 echo "watchdog do canal instalado: ${UNIT}.timer (a cada 2 min)"
-echo "  checa o poller real (channel-health) e reinicia dgclaw-${SLUG} se cair + avisa o dono."
+echo "  checa o poller real (channel-health) e reinicia iaclaw-${SLUG} se cair + avisa o dono."
 echo "  logs: $STABLE/logs/channel-watchdog.log   |   desligar: install-channel-watchdog.sh \"$CONFIG\" --off"

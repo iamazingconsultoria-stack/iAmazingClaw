@@ -10,8 +10,8 @@
 //   1. Sem senha configurada (ou igual a "admin"), o painel antes caía em "admin"
 //      sem avisar. Agora sobe TRANCADO: a tela de login explica o que falta, a API
 //      responde 503 e o POST /login recusa. Default silencioso é o defeito.
-//   2. A senha pode vir como hash scrypt (DGCLAW_PANEL_PASSWORD_HASH, preferido) ou
-//      em texto (DGCLAW_PANEL_PASSWORD, só por compatibilidade com agente antigo).
+//   2. A senha pode vir como hash scrypt (IACLAW_PANEL_PASSWORD_HASH, preferido) ou
+//      em texto (IACLAW_PANEL_PASSWORD, só por compatibilidade com agente antigo).
 //   3. O token do cookie deixou de ser sha256(sal:senha), que nunca vencia. Agora é
 //      `v1.<expira-em-ms>.<hmac>`, assinado, com validade conferida no servidor.
 //      Trocar a senha troca a chave do HMAC e derruba todas as sessões.
@@ -21,7 +21,7 @@
 // O QUE NÃO ENTRA: X-Frame-Options e frame-ancestors. O painel é aberto dentro de
 // uma fachada (iframe), e esses cabeçalhos o deixariam em branco lá.
 //
-// `base` é o prefixo DGCLAW_PANEL_BASE do painel (ex.: "/agente/ana/painel"), ou
+// `base` é o prefixo IACLAW_PANEL_BASE do painel (ex.: "/agente/ana/painel"), ou
 // vazio quando o painel serve na raiz. O requireAuth roda MONTADO dentro do router
 // do server.js, então req.path já chega SEM o prefixo (o Express tira antes de
 // despachar). O redirect, porém, vai para o navegador, que fala com o domínio
@@ -105,13 +105,13 @@ function iguais(a, b) {
  *   { modo: 'trancado', motivo }    sem senha usável: nada entra
  */
 function lerSenhaConfigurada(env) {
-  const hash = String((env && env.DGCLAW_PANEL_PASSWORD_HASH) || '').trim();
-  const texto = String((env && env.DGCLAW_PANEL_PASSWORD) || '');
+  const hash = String((env && env.IACLAW_PANEL_PASSWORD_HASH) || '').trim();
+  const texto = String((env && env.IACLAW_PANEL_PASSWORD) || '');
   if (hash) {
     if (!lerHash(hash)) {
       return {
         modo: 'trancado',
-        motivo: 'DGCLAW_PANEL_PASSWORD_HASH está definida, mas não tem o formato scrypt$N$r$p$sal$hash.',
+        motivo: 'IACLAW_PANEL_PASSWORD_HASH está definida, mas não tem o formato scrypt$N$r$p$sal$hash.',
       };
     }
     return { modo: 'hash', hash };
@@ -127,26 +127,26 @@ function lerSenhaConfigurada(env) {
 
 const COMO_RESOLVER =
   'Rode "node panel/bin/senha-hash.js" (ele pede a senha sem mostrar na tela e imprime uma linha começando por scrypt$), ' +
-  'ponha essa linha em DGCLAW_PANEL_PASSWORD_HASH no ambiente da unidade do painel e reinicie o painel.';
+  'ponha essa linha em IACLAW_PANEL_PASSWORD_HASH no ambiente da unidade do painel e reinicie o painel.';
 
 // ─── O segredo do proxy ──────────────────────────────────────────────────────
 //
 // Quando o painel roda atrás de um proxy que já fez o login do dono (o "IAClaw
-// Web"), o proxy prova quem é mandando `X-DGClaw-Proxy: <segredo>`. O segredo vem de
+// Web"), o proxy prova quem é mandando `X-IAClaw-Proxy: <segredo>`. O segredo vem de
 // um ARQUIVO (preferido: variável de ambiente aparece em `systemctl show` e em
-// /proc/<pid>/environ) ou, na falta, de DGCLAW_PANEL_PROXY_SECRET.
+// /proc/<pid>/environ) ou, na falta, de IACLAW_PANEL_PROXY_SECRET.
 //
 // Segredo vazio NUNCA libera: sem ele configurado, o cabeçalho é ignorado, e um
 // cabeçalho vazio contra um segredo vazio não pode ser "igual".
 
 function lerSegredoDoProxy(env, log) {
-  const arquivo = String((env && env.DGCLAW_PANEL_PROXY_SECRET_FILE) || '').trim();
+  const arquivo = String((env && env.IACLAW_PANEL_PROXY_SECRET_FILE) || '').trim();
   if (arquivo) {
     let stat;
     try {
       stat = fs.statSync(arquivo);
     } catch (err) {
-      throw new Error(`DGCLAW_PANEL_PROXY_SECRET_FILE aponta para ${arquivo}, e eu não consegui abrir esse arquivo (${err.code || err.message}). ` +
+      throw new Error(`IACLAW_PANEL_PROXY_SECRET_FILE aponta para ${arquivo}, e eu não consegui abrir esse arquivo (${err.code || err.message}). ` +
         'Crie o arquivo com o segredo do proxy (modo 600) ou tire a variável do ambiente do painel.');
     }
     if (stat.mode & 0o077) {
@@ -160,7 +160,7 @@ function lerSegredoDoProxy(env, log) {
     }
     return segredo;
   }
-  const texto = String((env && env.DGCLAW_PANEL_PROXY_SECRET) || '').trim();
+  const texto = String((env && env.IACLAW_PANEL_PROXY_SECRET) || '').trim();
   return texto;
 }
 
@@ -183,20 +183,20 @@ function buildAuth(o) {
   const log = o.log || ((...a) => console.error(...a));
   const config = lerSenhaConfigurada(env);
   const trancado = config.modo === 'trancado';
-  const usuario = String(env.DGCLAW_PANEL_USER || '').trim();
+  const usuario = String(env.IACLAW_PANEL_USER || '').trim();
   const segredoProxy = lerSegredoDoProxy(env, log);
 
   if (trancado) {
     log(`[painel] TRANCADO: ${config.motivo} Ninguém entra até isso ser resolvido, e a API responde 503. ${COMO_RESOLVER}`);
   } else if (config.modo === 'texto' && config.curta) {
-    log(`[painel] AVISO: a senha em DGCLAW_PANEL_PASSWORD tem menos de ${MIN_SENHA} caracteres. O painel funciona, mas este login é a ` +
+    log(`[painel] AVISO: a senha em IACLAW_PANEL_PASSWORD tem menos de ${MIN_SENHA} caracteres. O painel funciona, mas este login é a ` +
       `porta de um agente que roda como administrador da máquina. ${COMO_RESOLVER}`);
   }
 
   // A chave do HMAC nasce do sal da instalação E do que está configurado como senha:
   // trocar a senha troca a chave e invalida todas as sessões que já existem.
   const material = config.modo === 'hash' ? config.hash : (config.modo === 'texto' ? config.texto : '');
-  const chaveSessao = crypto.createHmac('sha256', String(o.authSalt || 'dgclaw-dash'))
+  const chaveSessao = crypto.createHmac('sha256', String(o.authSalt || 'iaclaw-dash'))
     .update(`sessao:${material}`).digest();
 
   function assinar(expira) {
@@ -315,14 +315,14 @@ function buildAuth(o) {
     // que chega aqui pelo proxy. Sem nenhuma dessas três configurada, nada entra.
 
     // O Cloudflare Access já provou quem é: sinal explícito, e não um cookie falso.
-    if (req.dgclawAuth === 'cf-access') return next();
+    if (req.iaclawAuth === 'cf-access') return next();
 
     // O proxy do dono (ele fez o login) prova quem é com o segredo compartilhado.
     // Cabeçalho errado ou ausente cai no login normal, como se não existisse.
-    const doProxy = req.get('x-dgclaw-proxy');
+    const doProxy = req.get('x-iaclaw-proxy');
     if (segredoProxy && doProxy && iguais(doProxy, segredoProxy)) {
-      const nome = String(req.get('x-dgclaw-usuario') || '').replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 80);
-      req.dgclawAuth = { tipo: 'proxy', usuario: nome || 'Dono' };
+      const nome = String(req.get('x-iaclaw-usuario') || '').replace(/[\x00-\x1f\x7f]/g, '').trim().slice(0, 80);
+      req.iaclawAuth = { tipo: 'proxy', usuario: nome || 'Dono' };
       return next();
     }
 
@@ -344,12 +344,12 @@ function buildAuth(o) {
           howToFix: 'Confira se a chave é a deste agente (cada agente tem as suas). Se foi revogada, crie outra na aba Cofre.',
         });
       }
-      req.dgclawAuth = { tipo: 'chave-api', nome: achada.nome, id: achada.id };
+      req.iaclawAuth = { tipo: 'chave-api', nome: achada.nome, id: achada.id };
       return next();
     }
 
     if (conferirToken(req.cookies && req.cookies.dash_token)) {
-      req.dgclawAuth = 'cookie';
+      req.iaclawAuth = 'cookie';
       return next();
     }
 
@@ -367,9 +367,9 @@ function buildAuth(o) {
   // ─── CSRF por Origin ───────────────────────────────────────────────────────
   // Só vale para quem entrou por cookie ou Access, que são credenciais que o
   // navegador manda sozinho. Bearer não é mandado sozinho por navegador nenhum.
-  // DGCLAW_PANEL_ORIGINS é a válvula para o proxy que reescreve o Host: sem ela,
+  // IACLAW_PANEL_ORIGINS é a válvula para o proxy que reescreve o Host: sem ela,
   // esse painel ficaria impossível de usar e a única saída seria desligar a checagem.
-  const extras = String(env.DGCLAW_PANEL_ORIGINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const extras = String(env.IACLAW_PANEL_ORIGINS || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
 
   function deLoopback(req) {
     const a = String((req.socket && req.socket.remoteAddress) || '');
@@ -379,7 +379,7 @@ function buildAuth(o) {
   function csrf(req, res, next) {
     if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) return next();
     // Bearer não é mandado sozinho pelo navegador; o proxy já conferiu a Origin do dono.
-    if (req.dgclawAuth && (req.dgclawAuth.tipo === 'chave-api' || req.dgclawAuth.tipo === 'proxy')) return next();
+    if (req.iaclawAuth && (req.iaclawAuth.tipo === 'chave-api' || req.iaclawAuth.tipo === 'proxy')) return next();
     // Navegador atual diz de onde veio o pedido mesmo quando omite a Origin.
     if (String(req.get('sec-fetch-site') || '').toLowerCase() === 'cross-site') {
       log(`[painel] CSRF: ${req.method} ${req.originalUrl} recusado, o navegador disse que veio de outro site (Sec-Fetch-Site).`);
@@ -400,7 +400,7 @@ function buildAuth(o) {
     return res.status(403).json({
       error: 'Este pedido veio de outro site, e não da tela do painel. Recusei por segurança.',
       howToFix: 'Abra o painel pelo endereço dele e refaça a ação por lá. Se o endereço mudou por causa de um proxy, ' +
-        'quem administra a máquina informa o endereço em DGCLAW_PANEL_ORIGINS.',
+        'quem administra a máquina informa o endereço em IACLAW_PANEL_ORIGINS.',
     });
   }
 

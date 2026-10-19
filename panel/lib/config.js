@@ -1,7 +1,7 @@
 // config.js — Carrega a configuração do painel IAClaw.
 //
 // Precedência:
-//   1. process.env.DGCLAW_PANEL_CONFIG  (path absoluto pro config.json)
+//   1. process.env.IACLAW_PANEL_CONFIG  (path absoluto pro config.json)
 //   2. ./config.json                       (ao lado do server.js)
 //   3. defaults seguros (genéricos, sem dados de nenhuma persona)
 //
@@ -22,11 +22,11 @@ function defaults() {
     creatorName: 'Dono',
     creatorKey: 'agent_owner',
     meetingsDir: null,         // se null/ausente → poder meetings sem dados
-    logDir: null,              // default = <agentDir>/.dgclaw/logs
+    logDir: null,              // default = <agentDir>/.iaclaw/logs
     logPrefix: null,           // default = agentSlug
-    pulsoDir: null,            // default = <agentDir>/.dgclaw/logs/pulso
+    pulsoDir: null,            // default = <agentDir>/.iaclaw/logs/pulso
     pulsoStatusScript: null,   // override do path do pulso-status.py; null = auto-resolve
-    authSalt: 'dgclaw-dash',
+    authSalt: 'iaclaw-dash',
     budgetUsd: null,           // null = sem teto de gastos (a tela não mostra teto nem porcentagem)
     avatar: '/assets/sprites/avatar.jpg',
     level: null,               // opcional, mostrado no card de status
@@ -67,7 +67,7 @@ function loadConfig(serverDir) {
   let loaded = null;
   let source = 'defaults';
 
-  const envPath = process.env.DGCLAW_PANEL_CONFIG;
+  const envPath = process.env.IACLAW_PANEL_CONFIG;
   if (envPath) {
     loaded = readJsonSafe(envPath);
     if (loaded) source = envPath;
@@ -82,9 +82,9 @@ function loadConfig(serverDir) {
 
   // Normaliza derivados
   if (!cfg.agentDir) cfg.agentDir = process.cwd();
-  if (!cfg.logDir) cfg.logDir = path.join(cfg.agentDir, '.dgclaw', 'logs');
+  if (!cfg.logDir) cfg.logDir = path.join(cfg.agentDir, '.iaclaw', 'logs');
   if (!cfg.logPrefix) cfg.logPrefix = cfg.agentSlug || 'agente';
-  if (!cfg.pulsoDir) cfg.pulsoDir = path.join(cfg.agentDir, '.dgclaw', 'logs', 'pulso');
+  if (!cfg.pulsoDir) cfg.pulsoDir = path.join(cfg.agentDir, '.iaclaw', 'logs', 'pulso');
   if (typeof cfg.timezoneOffsetHours !== 'number') cfg.timezoneOffsetHours = -3;
   if (typeof cfg.budgetUsd !== 'number' || !(cfg.budgetUsd > 0)) cfg.budgetUsd = null;
   if (!cfg.creatorKey) cfg.creatorKey = 'agent_owner';

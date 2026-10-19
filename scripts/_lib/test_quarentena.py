@@ -55,7 +55,7 @@ def reply(texto, ts):
 
 def montar(base, com_quarentena=True):
     ws, sess = base / "ws", base / "sessoes"
-    (ws / ".dgclaw" / "logs").mkdir(parents=True)
+    (ws / ".iaclaw" / "logs").mkdir(parents=True)
     (ws / "memory").mkdir()
     sess.mkdir()
     linhas = [
@@ -68,16 +68,16 @@ def montar(base, com_quarentena=True):
         for o in linhas:
             f.write(json.dumps(o, ensure_ascii=False) + "\n")
     if com_quarentena:
-        q = ws / ".dgclaw" / "quarentena"
+        q = ws / ".iaclaw" / "quarentena"
         q.mkdir()
         (q / "20260928-162100.json").write_text(json.dumps({
             "sessaoAnterior": "sess-velha", "cortarDepoisDe": "2026-09-28T12:00:20.000Z",
             "mensagens": [{"em": "2026-09-28T16:20:00Z", "texto": dg(VENENO, "2")}],
         }), encoding="utf-8")
-    env = {**os.environ, "DGCLAW_WORKSPACE": str(ws), "DGCLAW_SESSION_DIR": str(sess),
-           "DGCLAW_OWNER": "Paulo", "DGCLAW_NAME": "Bento", "DGCLAW_TZ": "America/Sao_Paulo",
-           "DGCLAW_WM_AGORA": "2026-09-29T10:00:00-03:00"}
-    env.pop("DGCLAW_CONVERSAS_DB", None)
+    env = {**os.environ, "IACLAW_WORKSPACE": str(ws), "IACLAW_SESSION_DIR": str(sess),
+           "IACLAW_OWNER": "Paulo", "IACLAW_NAME": "Bento", "IACLAW_TZ": "America/Sao_Paulo",
+           "IACLAW_WM_AGORA": "2026-09-29T10:00:00-03:00"}
+    env.pop("IACLAW_CONVERSAS_DB", None)
     return ws, sess, env
 
 
@@ -87,7 +87,7 @@ def rodar(args, env, entrada=None):
     return r.returncode, r.stdout, r.stderr
 
 
-base = Path(tempfile.mkdtemp(prefix="dgclaw-quarentena-"))
+base = Path(tempfile.mkdtemp(prefix="iaclaw-quarentena-"))
 try:
     print("\n1. a regra")
     r = quarentena.Regras()
@@ -119,17 +119,17 @@ try:
     regras = quarentena.carregar(ws)
     confere("a quarentena gravada vira regra de sessao e de texto",
             ("sess-velha" in regras.cortes, bool(regras.janelas)), (True, True))
-    (ws / ".dgclaw" / "quarentena" / "quebrado.json").write_text("{nao e json", encoding="utf-8")
+    (ws / ".iaclaw" / "quarentena" / "quebrado.json").write_text("{nao e json", encoding="utf-8")
     confere("arquivo ilegivel e ignorado, o resto continua valendo", bool(quarentena.carregar(ws).janelas))
-    (ws / ".dgclaw" / "quarentena" / "antigo.json").write_text(json.dumps(
+    (ws / ".iaclaw" / "quarentena" / "antigo.json").write_text(json.dumps(
         {"sessaoAnterior": "sess-x", "mensagens": []}), encoding="utf-8")
     confere("quarentena sem o corte gravado nao vira regra de sessao",
             "sess-x" in quarentena.carregar(ws).cortes, False)
-    (ws / ".dgclaw" / "modo-seguro.json").write_text(json.dumps(
+    (ws / ".iaclaw" / "modo-seguro.json").write_text(json.dumps(
         {"ativo": True, "sessaoAnterior": "sess-marca", "cortarDepoisDe": None}), encoding="utf-8")
     confere("a marca ativa tambem conta (sessao inteira)",
             quarentena.carregar(ws).evento_bloqueado("sess-marca", "2026-01-01T00:00:00", "x"))
-    (ws / ".dgclaw" / "modo-seguro.json").write_text(json.dumps(
+    (ws / ".iaclaw" / "modo-seguro.json").write_text(json.dumps(
         {"ativo": False, "sessaoAnterior": "sess-marca"}), encoding="utf-8")
     confere("marca encerrada nao conta",
             quarentena.carregar(ws).evento_bloqueado("sess-marca", "2026-01-01T00:00:00", "x"), False)
@@ -182,7 +182,7 @@ try:
     for seguro in (True, False):
         ws4, _s, env4 = montar(base / f"poke-{seguro}")
         if seguro:
-            (ws4 / ".dgclaw" / "modo-seguro.json").write_text(json.dumps(
+            (ws4 / ".iaclaw" / "modo-seguro.json").write_text(json.dumps(
                 {"ativo": True, "ativadoEm": "2026-09-28T16:21:00Z", "sessaoAnterior": "sess-velha",
                  "cortarDepoisDe": "2026-09-28T12:00:20.000Z"}), encoding="utf-8")
         velho = dict(os.environ)

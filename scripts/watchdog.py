@@ -2,8 +2,8 @@
 """watchdog.py (IAClaw) — Vigia da SESSAO VIVA do agente (a sessao --channels que serve
 o bot Telegram e onde os crons de vida injetam seus pokes).
 
-A sessao alvo e a do IAClaw: o processo `claude --channels --name dgclaw-<slug>` (User=root),
-subido pelo servico `dgclaw-<slug>.service` e reiniciavel por `systemctl restart dgclaw-<slug>.service`.
+A sessao alvo e a do IAClaw: o processo `claude --channels --name iaclaw-<slug>` (User=root),
+subido pelo servico `iaclaw-<slug>.service` e reiniciavel por `systemctl restart iaclaw-<slug>.service`.
 
 Duas coberturas, ambas com o MESMO cap anti-storm:
 
@@ -14,8 +14,8 @@ Duas coberturas, ambas com o MESMO cap anti-storm:
 
   2) TURNO TRAVADO — aqui NAO existe `tmux capture-pane` (a sessao roda sob `script -qfec`, nao
      tmux), entao a heuristica e por mtime/ultima atividade do transcript .jsonl em
-     DGCLAW_SESSION_DIR. Se a sessao esta VIVA mas o transcript nao recebe atividade ha mais de
-     DGCLAW_STUCK_MIN (default 25) min E houve um POKE recente (a sessao deveria estar
+     IACLAW_SESSION_DIR. Se a sessao esta VIVA mas o transcript nao recebe atividade ha mais de
+     IACLAW_STUCK_MIN (default 25) min E houve um POKE recente (a sessao deveria estar
      processando algo) -> consideramos o turno travado/deadlock -> restart (mesmo cap) + notifica.
      Sem o gate de "poke recente", uma sessao legitimamente ociosa (ninguem falou com ela ha
      horas) seria reiniciada a toa — por isso so reiniciamos travamento quando havia trabalho
@@ -28,14 +28,14 @@ Duas coberturas, ambas com o MESMO cap anti-storm:
      TURNO e age conforme o tipo:
        recusa / contexto -> MODO DE SEGURANCA automatico (_lib/reinicio.py): sessao nova sem
                             a conversa que travou. Uma vez por incidente, cooldown proprio de
-                            DGCLAW_WATCHDOG_SEGURO_COOLDOWN_MIN (60), e dentro do mesmo cap
+                            IACLAW_WATCHDOG_SEGURO_COOLDOWN_MIN (60), e dentro do mesmo cap
                             anti-storm dos restarts. NUNCA restart de systemd aqui: no runner
                             ele sobe `claude --resume` e o veneno volta junto.
        login             -> so avisa o dono, 1 vez por incidente. Reiniciar nao resolve.
        limite/sobrecarga/erro_api -> nao reinicia (reiniciar zera o cache e piora); avisa 1
                             vez se passar de 30 min.
        sem_resposta      -> restart normal (o de sempre, com o mesmo cap).
-     O diagnostico vai para <ws>/.dgclaw/logs/saude.json (o painel e o doctor leem) e para o
+     O diagnostico vai para <ws>/.iaclaw/logs/saude.json (o painel e o doctor leem) e para o
      ledger do Pulso com id `saude`.
 
   ONDE O RESTART ACONTECE: no mundo bunker (card do Bunker ou runner proprio, que e o caso
@@ -45,7 +45,7 @@ Duas coberturas, ambas com o MESMO cap anti-storm:
   `sudo -n` quando nao e root. Restart que falha agora sai com rc 1 e grava `erro` no Pulso.
 
 SEGURANCA ANTI-STORM (inegociavel): NUNCA um loop de restart. Backoff + cap de N restarts por
-janela deslizante (default 3 / 60 min), persistido em <ws>/.dgclaw/logs/.watchdog-state.json
+janela deslizante (default 3 / 60 min), persistido em <ws>/.iaclaw/logs/.watchdog-state.json
 (mesmo nome que o doctor.sh checa).
 Estourou o cap -> NAO reinicia: notifica o dono 1x (dedup) pedindo olho manual e sai 0.
 
@@ -53,22 +53,22 @@ Tudo parametrizado por env do contrato IAClaw. ZERO hardcode de persona/paths/da
 Notificacao SEMPRE via scripts/notify-owner.sh (bot do dono, sem markdown).
 
 Env:
-  DGCLAW_WORKSPACE      (obrigatorio na pratica) raiz do workspace da persona.
-  DGCLAW_SLUG           (opcional)  slug da persona. Default: basename(workspace) ou "agente".
-                            Compoe o service alvo: dgclaw-<slug>.service.
-  DGCLAW_CHANNEL_NAME   (opcional)  override do --name alvo (default: dgclaw-<slug>).
-  DGCLAW_SERVICE        (opcional)  override do nome do service (default: dgclaw-<slug>.service).
-  DGCLAW_SESSION_DIR    (opcional)  dir dos transcripts .jsonl (heuristica de travamento).
+  IACLAW_WORKSPACE      (obrigatorio na pratica) raiz do workspace da persona.
+  IACLAW_SLUG           (opcional)  slug da persona. Default: basename(workspace) ou "agente".
+                            Compoe o service alvo: iaclaw-<slug>.service.
+  IACLAW_CHANNEL_NAME   (opcional)  override do --name alvo (default: iaclaw-<slug>).
+  IACLAW_SERVICE        (opcional)  override do nome do service (default: iaclaw-<slug>.service).
+  IACLAW_SESSION_DIR    (opcional)  dir dos transcripts .jsonl (heuristica de travamento).
                             Default: ~/.claude/projects/<workspace com '/' -> '-'>.
-  DGCLAW_LOGS_DIR       (opcional)  dir de logs/state. Default: <ws>/.dgclaw/logs.
-  DGCLAW_STUCK_MIN      (opcional)  min sem atividade no transcript p/ considerar travado. Default 25.
-  DGCLAW_AUTO_RECOVERY  (opcional)  on|off — opt-in do auto-recovery (default on). Com off,
+  IACLAW_LOGS_DIR       (opcional)  dir de logs/state. Default: <ws>/.iaclaw/logs.
+  IACLAW_STUCK_MIN      (opcional)  min sem atividade no transcript p/ considerar travado. Default 25.
+  IACLAW_AUTO_RECOVERY  (opcional)  on|off — opt-in do auto-recovery (default on). Com off,
                             o watchdog vira NO-OP de acao: so observa/loga e NUNCA reinicia o
                             servico sozinho (o dono desligou a auto-recuperacao de proposito).
-  DGCLAW_WATCHDOG_MAX_RESTARTS (opcional) cap de restarts na janela. Default 3.
-  DGCLAW_WATCHDOG_WINDOW_MIN   (opcional) janela do cap, em min. Default 60.
-  DGCLAW_WATCHDOG_POKE_GRACE_MIN (opcional) "poke recente" = poke ha <= isso min. Default 30.
-  DGCLAW_OWNER_TELEGRAM_ID / TELEGRAM_STATE_DIR  consumidos por notify-owner.sh.
+  IACLAW_WATCHDOG_MAX_RESTARTS (opcional) cap de restarts na janela. Default 3.
+  IACLAW_WATCHDOG_WINDOW_MIN   (opcional) janela do cap, em min. Default 60.
+  IACLAW_WATCHDOG_POKE_GRACE_MIN (opcional) "poke recente" = poke ha <= isso min. Default 30.
+  IACLAW_OWNER_TELEGRAM_ID / TELEGRAM_STATE_DIR  consumidos por notify-owner.sh.
 
 Cron sugerido: */5 * * * *  (timer systemd a cada ~5min).
 """
@@ -99,19 +99,19 @@ def env(name, default=""):
 
 
 def resolve_workspace() -> Path:
-    return Path(env("DGCLAW_WORKSPACE") or os.getcwd()).resolve()
+    return Path(env("IACLAW_WORKSPACE") or os.getcwd()).resolve()
 
 
 def resolve_slug(workspace: Path) -> str:
-    return env("DGCLAW_SLUG") or workspace.name or "agente"
+    return env("IACLAW_SLUG") or workspace.name or "agente"
 
 
 def resolve_service(slug: str) -> str:
-    return env("DGCLAW_SERVICE") or f"dgclaw-{slug}.service"
+    return env("IACLAW_SERVICE") or f"iaclaw-{slug}.service"
 
 
 def resolve_session_dir(workspace: Path) -> Path:
-    override = env("DGCLAW_SESSION_DIR")
+    override = env("IACLAW_SESSION_DIR")
     if override:
         return Path(override).resolve()
     encoded = str(workspace).replace("/", "-")
@@ -119,10 +119,10 @@ def resolve_session_dir(workspace: Path) -> Path:
 
 
 def resolve_logs_dir(workspace: Path) -> Path:
-    override = env("DGCLAW_LOGS_DIR") or env("DGCLAW_LOG_DIR")
+    override = env("IACLAW_LOGS_DIR") or env("IACLAW_LOG_DIR")
     if override:
         return Path(override).resolve()
-    return workspace / ".dgclaw" / "logs"
+    return workspace / ".iaclaw" / "logs"
 
 
 def env_int(name, default: int) -> int:
@@ -238,18 +238,18 @@ def latest_transcript_mtime(session_dir: Path):
 
 
 def latest_poke_mtime(slug: str) -> float | None:
-    """mtime do poke file mais recente DESTE agente em /tmp (dgclaw-poke-<slug>-*). Os crons
+    """mtime do poke file mais recente DESTE agente em /tmp (iaclaw-poke-<slug>-*). Os crons
     (heartbeat/reflection/auditoria) escrevem esses arquivos antes de injetar. Um poke recente =
     havia trabalho em voo, entao silencio prolongado do transcript = turno travado (e nao
     ociosidade legitima). Usamos mtime do arquivo, nao o conteudo (zero dado pessoal lido).
 
     ESCOPADO POR SLUG: num host multi-agente, o poke de OUTRO agente nao pode contar como
     "trabalho em voo" deste — senao o watchdog de A enxerga o poke de B e reinicia A por engano.
-    O contrato de nome dos pokes (inject.sh) e dgclaw-poke-<slug>-<tag>-<stamp>.txt."""
+    O contrato de nome dos pokes (inject.sh) e iaclaw-poke-<slug>-<tag>-<stamp>.txt."""
     if not slug:
         return None
     try:
-        pokes = list(Path("/tmp").glob(f"dgclaw-poke-{slug}-*"))
+        pokes = list(Path("/tmp").glob(f"iaclaw-poke-{slug}-*"))
     except Exception:
         return None
     if not pokes:
@@ -263,14 +263,14 @@ def latest_poke_mtime(slug: str) -> float | None:
 # ─── auto-recovery OFF: so observa, nunca reinicia (dedup por episodio) ────────
 
 def observe_only(service, reason, state, state_path) -> str:
-    """DGCLAW_AUTO_RECOVERY=off: o dono desligou a auto-recuperacao de proposito. NAO
+    """IACLAW_AUTO_RECOVERY=off: o dono desligou a auto-recuperacao de proposito. NAO
     reiniciamos — so logamos e avisamos o dono UMA vez por episodio (dedup via flag
     'warned_off'), igual ao watchdog.sh aposentado. A flag e rearmada quando a sessao volta."""
     if not state.get("warned_off"):
         notify_owner(
             f"⚠️ Watchdog IAClaw: a sessao viva {reason}, mas o auto-recovery esta DESLIGADO "
-            f"(DGCLAW_AUTO_RECOVERY=off), entao NAO vou reiniciar sozinho. Reinicie pelo botao "
-            f"Reiniciar do painel (ou rode /dgclaw:doctor --fix)."
+            f"(IACLAW_AUTO_RECOVERY=off), entao NAO vou reiniciar sozinho. Reinicie pelo botao "
+            f"Reiniciar do painel (ou rode /iaclaw:doctor --fix)."
         )
         state["warned_off"] = True
         save_state(state_path, state)
@@ -342,7 +342,7 @@ def ultimo_turno_epoch(slug: str):
 
 
 def gravar_saude(logs_dir: Path, diag: dict, acao: str, now) -> None:
-    """<ws>/.dgclaw/logs/saude.json: o ultimo diagnostico, com o que o watchdog fez.
+    """<ws>/.iaclaw/logs/saude.json: o ultimo diagnostico, com o que o watchdog fez.
     O painel e o doctor leem daqui tambem. Escrita atomica (tmp + replace)."""
     try:
         logs_dir.mkdir(parents=True, exist_ok=True)
@@ -374,7 +374,7 @@ def cuidar_da_saude(diag, ctx):
     sobrecarga, reiniciar e o ERRADO, e as heuristicas antigas reiniciariam."""
     state, state_path, now = ctx["state"], ctx["state_path"], ctx["now"]
     tipo, estado = diag.get("tipo"), diag.get("estado")
-    nome = env("DGCLAW_NAME") or ctx["slug"]
+    nome = env("IACLAW_NAME") or ctx["slug"]
     incidente = f"{tipo}:{diag.get('sessionId')}:{diag.get('desde')}"
     trecho = (diag.get("trecho") or "")[:160]
 
@@ -392,7 +392,7 @@ def cuidar_da_saude(diag, ctx):
                             f"seguranca ({diag.get('frase')}). Nao vou tentar de novo sozinho: "
                             f"precisa de olho humano. Trecho: {trecho}")
             return True, f"{tipo}: modo de seguranca ja rodou neste incidente, nao repito"
-        cooldown = env_int("DGCLAW_WATCHDOG_SEGURO_COOLDOWN_MIN", 60)
+        cooldown = env_int("IACLAW_WATCHDOG_SEGURO_COOLDOWN_MIN", 60)
         ultimo = state.get("seguro_em")
         if ultimo:
             try:
@@ -429,7 +429,7 @@ def cuidar_da_saude(diag, ctx):
         return True, f"login: {aviso} (1 aviso por incidente), sem reiniciar"
 
     if tipo in ("limite", "sobrecarga", "erro_api") and estado in ("atencao", "inativo"):
-        persiste = env_int("DGCLAW_SAUDE_PERSISTE_MIN", 30)
+        persiste = env_int("IACLAW_SAUDE_PERSISTE_MIN", 30)
         desde = saude_sessao._ts({"timestamp": diag.get("desde")}) if diag.get("desde") else None
         dur = (now - desde).total_seconds() / 60 if desde else 0
         if dur > persiste:
@@ -443,7 +443,7 @@ def cuidar_da_saude(diag, ctx):
         if ctx["auto_recovery"] == "off":
             return True, observe_only(ctx["service"], "deixou mensagem do dono sem resposta", state, state_path)
         return True, attempt_restart(ctx["service"], "deixou mensagem do dono sem resposta ha mais de "
-                                     f"{env_int('DGCLAW_SAUDE_SEM_RESPOSTA_MIN', 10)} min",
+                                     f"{env_int('IACLAW_SAUDE_SEM_RESPOSTA_MIN', 10)} min",
                                      state, state_path, now, ctx["max_restarts"], ctx["window_min"])
     return False, ""
 
@@ -481,11 +481,11 @@ def rodada() -> str:
     log_path = logs_dir / "watchdog.log"
 
     # OPT-IN do auto-recovery (mesmo flag do .sh aposentado): off = so observa, nunca reinicia.
-    auto_recovery = (env("DGCLAW_AUTO_RECOVERY", "on") or "on").lower()
-    stuck_min = env_int("DGCLAW_STUCK_MIN", 25)
-    max_restarts = env_int("DGCLAW_WATCHDOG_MAX_RESTARTS", 3)
-    window_min = env_int("DGCLAW_WATCHDOG_WINDOW_MIN", 60)
-    poke_grace_min = env_int("DGCLAW_WATCHDOG_POKE_GRACE_MIN", 30)
+    auto_recovery = (env("IACLAW_AUTO_RECOVERY", "on") or "on").lower()
+    stuck_min = env_int("IACLAW_STUCK_MIN", 25)
+    max_restarts = env_int("IACLAW_WATCHDOG_MAX_RESTARTS", 3)
+    window_min = env_int("IACLAW_WATCHDOG_WINDOW_MIN", 60)
+    poke_grace_min = env_int("IACLAW_WATCHDOG_POKE_GRACE_MIN", 30)
 
     now = datetime.now(timezone.utc)
     state = load_state(state_path)
@@ -519,7 +519,7 @@ def rodada() -> str:
     if marca and marca.get("ativo") and diag.get("estado") == "ativo":
         try:
             ativado = datetime.fromisoformat(str(marca.get("ativadoEm")).replace("Z", "+00:00"))
-            if (now - ativado).total_seconds() > env_int("DGCLAW_MODO_SEGURO_EXPIRA_H", 24) * 3600:
+            if (now - ativado).total_seconds() > env_int("IACLAW_MODO_SEGURO_EXPIRA_H", 24) * 3600:
                 reinicio.encerrar_modo_seguro("24 h respondendo normalmente depois do modo de seguranca")
                 log("modo de seguranca encerrado: 24 h com ele respondendo normalmente")
         except ValueError as e:
@@ -587,7 +587,7 @@ def rodada() -> str:
     # Sinal de travamento correto = transcript MUDO DESDE o poke, apos uma carencia de
     # processamento. (Antes: `idle > stuck_min` com o idle vindo de HORAS de ociosidade
     # legitima pre-poke declarava TRAVADA 2min depois do poke, sem dar tempo do turno rodar.)
-    poke_min_age_min = env_int("DGCLAW_WATCHDOG_POKE_MIN_AGE_MIN", 10)
+    poke_min_age_min = env_int("IACLAW_WATCHDOG_POKE_MIN_AGE_MIN", 10)
     poke_recent = poke_valido and poke_age_min <= poke_grace_min
     poke_maduro = poke_recent and poke_age_min >= poke_min_age_min
     transcript_mudo_desde_poke = poke_valido and t_mtime < p_mtime

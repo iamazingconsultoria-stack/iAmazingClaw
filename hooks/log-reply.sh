@@ -5,8 +5,8 @@
 # Casa com a tool de reply do plugin telegram. Falha silenciosa.
 
 set +e
-WORKSPACE="${DGCLAW_WORKSPACE:-$PWD}"
-TAIL="$WORKSPACE/.dgclaw/chat-tail.md"
+WORKSPACE="${IACLAW_WORKSPACE:-$PWD}"
+TAIL="$WORKSPACE/.iaclaw/chat-tail.md"
 mkdir -p "$(dirname "$TAIL")" 2>/dev/null
 
 HOOK_INPUT=$(cat)

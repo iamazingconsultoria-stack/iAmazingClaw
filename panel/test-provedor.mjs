@@ -8,8 +8,8 @@
 //
 // AS CHAVES DE TESTE VÊM DO AMBIENTE (o guardião de segredos do ambiente de trabalho
 // recusa chave escrita no código, mesmo falsa). Inventar um valor com o formato certo:
-//   DGCLAW_TESTE_CHAVE_ANTHROPIC=<prefixo da Anthropic>SEGREDO-DE-TESTE-1234567890abcdef
-//   DGCLAW_TESTE_CHAVE_OPENAI=<prefixo da OpenAI>SEGREDO-DE-TESTE-9876543210
+//   IACLAW_TESTE_CHAVE_ANTHROPIC=<prefixo da Anthropic>SEGREDO-DE-TESTE-1234567890abcdef
+//   IACLAW_TESTE_CHAVE_OPENAI=<prefixo da OpenAI>SEGREDO-DE-TESTE-9876543210
 // Sem elas, os blocos que precisam de chave são PULADOS, o teste avisa em voz alta e
 // termina com código 3 (nunca com 0): pulado não é verde.
 //
@@ -32,12 +32,12 @@ const ok = (cond, oQue) => {
   console.log(`  ${cond ? 'ok  ' : 'FALHOU'}  ${oQue}`);
   if (!cond) falhas++;
 };
-const CHAVE = process.env.DGCLAW_TESTE_CHAVE_ANTHROPIC || '';
-const CHAVE_OPENAI = process.env.DGCLAW_TESTE_CHAVE_OPENAI || '';
+const CHAVE = process.env.IACLAW_TESTE_CHAVE_ANTHROPIC || '';
+const CHAVE_OPENAI = process.env.IACLAW_TESTE_CHAVE_OPENAI || '';
 const COM_CHAVES = !!(CHAVE && CHAVE_OPENAI && CHAVE.includes('SEGREDO-DE-TESTE') && CHAVE_OPENAI.includes('SEGREDO-DE-TESTE'));
 function pular(oQue) {
   pulados++;
-  console.log(`  PULADO  ${oQue} (faltam DGCLAW_TESTE_CHAVE_ANTHROPIC e DGCLAW_TESTE_CHAVE_OPENAI, ambas com SEGREDO-DE-TESTE no valor)`);
+  console.log(`  PULADO  ${oQue} (faltam IACLAW_TESTE_CHAVE_ANTHROPIC e IACLAW_TESTE_CHAVE_OPENAI, ambas com SEGREDO-DE-TESTE no valor)`);
 }
 
 // ── tudo o que sai em console.error é guardado para a conferência final ──────
@@ -226,6 +226,6 @@ console.log('\nNenhuma chave vazou');
 
 srv.close();
 fs.rmSync(RAIZ, { recursive: true, force: true });
-const resumo = falhas ? `${falhas} FALHA(S)` : pulados ? `SEM FALHAS, mas ${pulados} BLOCO(S) PULADO(S): defina as duas variáveis DGCLAW_TESTE_CHAVE_*` : 'TUDO CERTO';
+const resumo = falhas ? `${falhas} FALHA(S)` : pulados ? `SEM FALHAS, mas ${pulados} BLOCO(S) PULADO(S): defina as duas variáveis IACLAW_TESTE_CHAVE_*` : 'TUDO CERTO';
 console.log(`\n${resumo}\n`);
 process.exit(falhas ? 1 : pulados ? 3 : 0);

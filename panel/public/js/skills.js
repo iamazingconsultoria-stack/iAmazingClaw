@@ -5,7 +5,7 @@
 // precisa chegar na pessoa. Cartão fechado mostra ~2 linhas; tocar abre a descrição inteira e a
 // pasta onde a skill fica salva (a resposta de "onde fica salvo isso?").
 (function () {
-  const BASE = window.DGCLAW_BASE || '';
+  const BASE = window.IACLAW_BASE || '';
   const esc = (s) => String(s == null ? '' : s)
     .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 

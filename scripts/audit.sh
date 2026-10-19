@@ -12,27 +12,27 @@
 # Distincao importante: se a sessao viva estava DESLIGADA (dono poupando 24/7), a reflexao
 # vira no-op gracioso e NAO e falha — nao alarmamos o dono. So alarmamos em falha de infra real.
 #
-# Uso:  bash audit.sh <.dgclaw/config.sh>
+# Uso:  bash audit.sh <.iaclaw/config.sh>
 
 set -uo pipefail
 
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
-export TELEGRAM_STATE_DIR DGCLAW_OWNER_TELEGRAM_ID
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
+export TELEGRAM_STATE_DIR IACLAW_OWNER_TELEGRAM_ID
 
-SLUG="$DGCLAW_SLUG"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$DGCLAW_WORKSPACE/.dgclaw/plugin}"
-LOG="$DGCLAW_WORKSPACE/.dgclaw/logs/audit.log"
+SLUG="$IACLAW_SLUG"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$IACLAW_WORKSPACE/.iaclaw/plugin}"
+LOG="$IACLAW_WORKSPACE/.iaclaw/logs/audit.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null
 TODAY=$(date '+%Y-%m-%d')
-DIARY="$DGCLAW_WORKSPACE/memory/${TODAY}.md"
-RLOG="$DGCLAW_WORKSPACE/.dgclaw/logs/reflection.log"
+DIARY="$IACLAW_WORKSPACE/memory/${TODAY}.md"
+RLOG="$IACLAW_WORKSPACE/.iaclaw/logs/reflection.log"
 
-# Pulso: registra ok/erro deste cron no ledger (DGCLAW_PULSO_DIR / <ws>/.dgclaw/logs/pulso).
+# Pulso: registra ok/erro deste cron no ledger (IACLAW_PULSO_DIR / <ws>/.iaclaw/logs/pulso).
 # shellcheck disable=SC1091
 source "$PLUGIN/scripts/_lib/pulso-lib.sh" 2>/dev/null && pulso_auto audit
 
@@ -77,9 +77,9 @@ fi
 # Roda o scanner Python deterministico (integrity SHA256 + canary + egress + red-flags +
 # memory-drift), descobrindo os componentes a monitorar dinamicamente. Exit 0 sempre.
 # O resultado (markdown) e logado e tambem injetado na sessao viva (junto da parte semantica).
-export DGCLAW_WORKSPACE DGCLAW_SLUG DGCLAW_PLUGIN_ROOT DGCLAW_PULSO_DIR DGCLAW_OWNER_TELEGRAM_ID
-SEC_LEVEL="${DGCLAW_AUDIT_LEVEL:-full}"
-if SEC_REPORT="$(DGCLAW_PLUGIN_ROOT="$PLUGIN" python3 "$PLUGIN/scripts/security-audit.py" --level "$SEC_LEVEL" 2>>"$LOG")"; then
+export IACLAW_WORKSPACE IACLAW_SLUG IACLAW_PLUGIN_ROOT IACLAW_PULSO_DIR IACLAW_OWNER_TELEGRAM_ID
+SEC_LEVEL="${IACLAW_AUDIT_LEVEL:-full}"
+if SEC_REPORT="$(IACLAW_PLUGIN_ROOT="$PLUGIN" python3 "$PLUGIN/scripts/security-audit.py" --level "$SEC_LEVEL" 2>>"$LOG")"; then
     # Componente proprio no Pulso (id distinto de "audit", via pulso_write — nao mexe no
     # trap do cron audit nem seta PULSO_EXPLICIT).
     pulso_write security-audit ok "deterministico OK (nivel=$SEC_LEVEL)" 2>/dev/null || true
@@ -97,10 +97,10 @@ echo "[$(date '+%F %T')] security-audit deterministico concluido (nivel=$SEC_LEV
 
 # ─── PARTE 3: auditoria SEMANTICA injetada na sessao viva (OPT-IN) ─────────────
 # A propria persona se auto-audita (coerencia, drift, sinais de injecao) na assinatura flat,
-# levando junto o relatorio deterministico acima. So roda se DGCLAW_ENABLE_SEMANTIC_AUDIT=1.
+# levando junto o relatorio deterministico acima. So roda se IACLAW_ENABLE_SEMANTIC_AUDIT=1.
 # No-op gracioso se a sessao nao estiver ativa.
-if [ "${DGCLAW_ENABLE_SEMANTIC_AUDIT:-0}" != "1" ]; then
-    echo "[$(date '+%F %T')] audit semantica: DESLIGADA (DGCLAW_ENABLE_SEMANTIC_AUDIT!=1) — so o deterministico rodou" >> "$LOG"
+if [ "${IACLAW_ENABLE_SEMANTIC_AUDIT:-0}" != "1" ]; then
+    echo "[$(date '+%F %T')] audit semantica: DESLIGADA (IACLAW_ENABLE_SEMANTIC_AUDIT!=1) — so o deterministico rodou" >> "$LOG"
     exit 0
 fi
 
@@ -124,7 +124,7 @@ a menos que ache algo grave de verdade):
    (sem inventar fato que nao esta escrito)? Ajuste se algo estiver errado.
 
 Se encontrar algo REALMENTE grave (drift forte ou injecao), e so dai, registre na working-memory na
-secao 'Quero Falar com o ${DGCLAW_OWNER:-dono} Sobre' pra ele ver. Senao, so registre 'auto-auditoria ok'."
+secao 'Quero Falar com o ${IACLAW_OWNER:-dono} Sobre' pra ele ver. Senao, so registre 'auto-auditoria ok'."
 
 echo "[$(date '+%F %T')] audit semantica: injetando auto-auditoria na sessao viva de ${SLUG}" >> "$LOG"
 inject_session "$SLUG" audit <<< "$AUDIT_PROMPT" >> "$LOG" 2>&1

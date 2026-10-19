@@ -52,14 +52,14 @@ def dg(texto):
 
 TG = '<channel source="plugin:telegram:telegram" user="Paulo">'
 
-base = Path(tempfile.mkdtemp(prefix="dgclaw-fts-teste-"))
+base = Path(tempfile.mkdtemp(prefix="iaclaw-fts-teste-"))
 ws = base / "ws"
 sess = base / "sessoes"
 (ws / "memory" / "clientes").mkdir(parents=True)
 sess.mkdir()
-ENV = {**os.environ, "DGCLAW_WORKSPACE": str(ws), "DGCLAW_SESSION_DIR": str(sess),
-       "DGCLAW_OWNER": "Paulo", "DGCLAW_NAME": "Bento", "DGCLAW_TZ": "America/Sao_Paulo"}
-ENV.pop("DGCLAW_CONVERSAS_DB", None)
+ENV = {**os.environ, "IACLAW_WORKSPACE": str(ws), "IACLAW_SESSION_DIR": str(sess),
+       "IACLAW_OWNER": "Paulo", "IACLAW_NAME": "Bento", "IACLAW_TZ": "America/Sao_Paulo"}
+ENV.pop("IACLAW_CONVERSAS_DB", None)
 
 
 def roda(*args, entrada=None):
@@ -78,7 +78,7 @@ try:
     print("\n1. antes do primeiro reindex a busca diz que nao ha indice (e nao cria nada)")
     rc, out, err = roda("buscar", "qualquer")
     confere("buscar sem indice sai com codigo 2", rc, 2)
-    confere("e nao cria o banco", (ws / ".dgclaw" / "memory_index" / "conversas.db").exists(), False)
+    confere("e nao cria o banco", (ws / ".iaclaw" / "memory_index" / "conversas.db").exists(), False)
     rc, out, _ = roda("status")
     confere("status diz desligada", out.strip().startswith("busca em conversas: desligada"), True)
 
@@ -86,7 +86,7 @@ try:
     grava("s1.jsonl", [
         user(dg("quero falar da reuniao com o Bradesco sobre o patrocinio"), "2026-09-02T20:40:00Z"),
         tool("mcp__dgchat__reply", {"chat": "c1", "text": "Fechado, anotei a reuniao do patrocinio."}, "2026-09-02T20:40:05Z"),
-        user("leia /tmp/dgclaw-poke-bento-heartbeat-20260902-210000.txt e execute", "2026-09-02T21:00:00Z"),
+        user("leia /tmp/iaclaw-poke-bento-heartbeat-20260902-210000.txt e execute", "2026-09-02T21:00:00Z"),
         resultado_ferramenta("PATROCINIO " * 5000, "2026-09-02T21:00:02Z"),
         tool("mcp__dgchat__reply", {"chat": "c1", "text": "Bom dia! Lembrete do roteiro da cena 13."}, "2026-09-03T10:00:00Z"),
         user(TG + "e o Zarvanito, conseguiu falar com ele?</channel>", "2026-09-04T12:00:00Z"),
@@ -98,7 +98,7 @@ try:
     rc, out, err = roda("reindex")
     confere("reindex sai 0", rc, 0)
     confere("conta 5 falas e 3 trechos de memoria (titulo nao e trecho)", "+5 fala(s) de conversa, +3 trecho(s) de memoria" in out, True)
-    db = ws / ".dgclaw" / "memory_index" / "conversas.db"
+    db = ws / ".iaclaw" / "memory_index" / "conversas.db"
     confere("o banco nasce fechado (600)", oct(db.stat().st_mode & 0o777), "0o600")
 
     print("\n3. a busca acha, cita e destaca")
@@ -170,7 +170,7 @@ try:
     confere("palavra rara sozinha ja dispara", r["fired"], True)
     confere("e traz o trecho certo", "Zarvanito" in (r["recall"] or ""), True)
     confere("no maximo 3 trechos", (r["recall"] or "").count("\n- [") <= 3, True)
-    r = recall("leia /tmp/dgclaw-poke-bento-reflection-20260905-233000.txt e execute Zarvanito")
+    r = recall("leia /tmp/iaclaw-poke-bento-reflection-20260905-233000.txt e execute Zarvanito")
     confere("poke de rotina nunca dispara (mesmo citando a palavra)", r["fired"], False)
     r = recall("Zarvanito digitado direto no terminal, sem canal")
     confere("texto sem envelope de canal nao dispara", r["fired"], False)

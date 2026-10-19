@@ -66,7 +66,7 @@ export function shaDaChave(chave: string): string {
 
 /**
  * Registra a chave de API no `auth.json` do CODEX_HOME da sessão, SÓ quando falta ou
- * mudou (compara o sha256 com o de `.dgclaw-chave.sha256`). A chave entra pelo stdin: nunca
+ * mudou (compara o sha256 com o de `.iaclaw-chave.sha256`). A chave entra pelo stdin: nunca
  * pelo argv, que qualquer um na máquina lê, e nunca por shell. A saída do `codex login` pode
  * trazer um pedaço da chave, então ela é descartada sem ser lida nem guardada.
  */
@@ -78,7 +78,7 @@ export async function registrarChaveNoCodex(opts: {
 }): Promise<void> {
   const { chave, home } = opts;
   const authJson = path.join(home, "auth.json");
-  const marca = path.join(home, ".dgclaw-chave.sha256");
+  const marca = path.join(home, ".iaclaw-chave.sha256");
   const sha = shaDaChave(chave);
   let gravado = "";
   try {

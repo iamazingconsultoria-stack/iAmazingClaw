@@ -1,4 +1,4 @@
-// Runner falso para o teste do dgclaw-card. Grava cada requisicao em $LOG (uma linha JSON com
+// Runner falso para o teste do iaclaw-card. Grava cada requisicao em $LOG (uma linha JSON com
 // metodo, url, corpo e o cabecalho Authorization) e simula o ciclo de um card:
 // criado dormindo -> /input -> working -> idle com resposta do assistente.
 // Chaves de ambiente: RUNNER_BEARER (token esperado), MODO (normal|limite|sem-login|input-falha|nunca-termina).

@@ -6,10 +6,10 @@
 // de uma chave nunca chega aqui. A chave que a pessoa digita na janela sai direto no POST
 // e é apagada do campo logo em seguida.
 //
-// Não depende de nenhum outro script do painel além de window.DGCLAW_BASE.
+// Não depende de nenhum outro script do painel além de window.IACLAW_BASE.
 
 (function () {
-  const BASE = window.DGCLAW_BASE || '';
+  const BASE = window.IACLAW_BASE || '';
   const RISCO_DOC = 'docs/RISCO-DE-BLOQUEIO-DE-CONTA.md';
 
   function esc(s) {
@@ -167,7 +167,7 @@
 
   // Estado anterior: true = precisava entrar, false = já estava logado, null = ainda não sei.
   let estavaPendente = null;
-  const CHAVE_LOGIN = 'dgclaw-login-iniciado';
+  const CHAVE_LOGIN = 'iaclaw-login-iniciado';
 
   function avisarSucesso(d, precisaEntrar) {
     const logado = d.auth === 'assinatura' && d.conferido && d.conferido.ok === true;

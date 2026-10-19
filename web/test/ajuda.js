@@ -8,7 +8,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { criarServidor } = require('../server');
 
-function pastaTemp(prefixo) { return fs.mkdtempSync(path.join(os.tmpdir(), `dgclaw-web-${prefixo || 't'}-`)); }
+function pastaTemp(prefixo) { return fs.mkdtempSync(path.join(os.tmpdir(), `iaclaw-web-${prefixo || 't'}-`)); }
 
 /** Gera um hash no formato scrypt$N$r$p$sal$hash (N pequeno para o teste ser rápido). */
 function gerarHash(senha, N) {
@@ -77,8 +77,8 @@ async function subirWeb(opcoes) {
   fs.writeFileSync(agentesPath, JSON.stringify({ versao: 1, agentes: o.agentes || [] }));
   const senha = o.senha || 'senha-certa-123';
   const env = Object.assign({
-    DGCLAW_PANEL_USER: 'dono',
-    DGCLAW_PANEL_PASSWORD_HASH: o.semHash ? '' : gerarHash(senha),
+    IACLAW_PANEL_USER: 'dono',
+    IACLAW_PANEL_PASSWORD_HASH: o.semHash ? '' : gerarHash(senha),
   }, o.env || {});
   const cap = capturaLog();
   const web = criarServidor(Object.assign({ env, agentesPath, dataDir: dados, publicDir: publico, log: cap.log, tz: 'America/Sao_Paulo', tickSseMs: 80, reiniciarCofre: o.reiniciarCofre }, o.opcoesServidor));

@@ -23,7 +23,7 @@
 // antes, e diz quem tem que fazer.
 //
 // NADA DE SEGREDO ATRAVESSA. Só entram arquivos de dentro da pasta do projeto, e
-// só os tipos que a tela sabe mostrar. O `.dgclaw/`, o `config.sh` e qualquer
+// só os tipos que a tela sabe mostrar. O `.iaclaw/`, o `config.sh` e qualquer
 // coisa fora de `arquivos/projetos/<slug>/` são inalcançáveis daqui, porque este
 // módulo nunca monta caminho a partir de texto que veio de fora: ele lista a
 // pasta e usa o que achou.
@@ -60,7 +60,7 @@ function buildCompartilhar(CONFIG) {
    */
   function comandoDePublicar() {
     // Sem padrão (S19): um padrão aqui seria o comando de uma máquina específica.
-    const cmd = (CONFIG.publicarCmd || process.env.DGCLAW_PUBLICAR_CMD || '').trim();
+    const cmd = (CONFIG.publicarCmd || process.env.IACLAW_PUBLICAR_CMD || '').trim();
     if (!cmd) return null;
     const partes = cmd.split(/\s+/);
     return { bin: partes[0], args: partes.slice(1) };
@@ -315,7 +315,7 @@ function buildCompartilhar(CONFIG) {
     if (!comando) {
       return Promise.resolve({
         erro: 'Este painel não tem um comando de publicar configurado, então a página foi montada mas não foi para lugar nenhum.',
-        howToFix: 'Configure `publicarCmd` no config.json do painel, ou DGCLAW_PUBLICAR_CMD no serviço, '
+        howToFix: 'Configure `publicarCmd` no config.json do painel, ou IACLAW_PUBLICAR_CMD no serviço, '
           + 'apontando para um comando que receba o caminho de um arquivo e imprima a URL pública dele.',
         status: 503,
       });
@@ -324,7 +324,7 @@ function buildCompartilhar(CONFIG) {
     if (!fs.existsSync(bin)) {
       return Promise.resolve({
         erro: `O comando que publica ("${bin}") não existe nesta máquina, então a página foi montada mas não foi para lugar nenhum.`,
-        howToFix: 'Configure `publicarCmd` no config.json do painel, ou DGCLAW_PUBLICAR_CMD no serviço, '
+        howToFix: 'Configure `publicarCmd` no config.json do painel, ou IACLAW_PUBLICAR_CMD no serviço, '
           + 'apontando para um comando que receba o caminho de um arquivo e imprima a URL pública dele.',
         status: 503,
       });

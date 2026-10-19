@@ -38,7 +38,7 @@ async function executar(acao, id, op = {}) {
         let codigo;
         try {
           codigo = await new Promise((resolve, reject) => {
-            const proc = (op.spawn || spawn)(op.cli || '/usr/local/bin/dgclaw', ['agente', 'criar', p.slug, '--nome', p.nome, '--provedor', p.provedor, '--auth', 'assinatura', '--papel', p.papel, '--jeito', p.jeito, '--dono', p.dono, '--canal', 'chat'], { stdio: ['ignore', logFd, logFd], shell: false });
+            const proc = (op.spawn || spawn)(op.cli || '/usr/local/bin/iaclaw', ['agente', 'criar', p.slug, '--nome', p.nome, '--provedor', p.provedor, '--auth', 'assinatura', '--papel', p.papel, '--jeito', p.jeito, '--dono', p.dono, '--canal', 'chat'], { stdio: ['ignore', logFd, logFd], shell: false });
             proc.once('error', reject);
             proc.once('exit', (code) => resolve(code));
           });
@@ -72,7 +72,7 @@ async function executar(acao, id, op = {}) {
       // O container pode ter subido antes do login terminar: reinicia uma vez e tenta de novo.
       mudar('testando', 'Seu agente ligou antes do login terminar. Estou reiniciando ele para pegar a sua conta.');
       const codigo = await new Promise((resolve, reject) => {
-        const proc = (op.spawn || spawn)(op.cli || '/usr/local/bin/dgclaw', ['agente', 'reiniciar', p.slug], { stdio: 'ignore', shell: false });
+        const proc = (op.spawn || spawn)(op.cli || '/usr/local/bin/iaclaw', ['agente', 'reiniciar', p.slug], { stdio: 'ignore', shell: false });
         proc.once('error', reject);
         proc.once('exit', (code) => resolve(code));
       });

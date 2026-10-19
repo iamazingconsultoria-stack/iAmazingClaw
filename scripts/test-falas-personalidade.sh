@@ -23,9 +23,9 @@ FALHAS=0
 ok()     { echo "✅ $1"; }
 falhou() { echo "❌ $1" >&2; FALHAS=$((FALHAS + 1)); }
 
-WS="$(mktemp -d /tmp/dgclaw-falas-XXXXXX)"
+WS="$(mktemp -d /tmp/iaclaw-falas-XXXXXX)"
 trap 'rm -rf "$WS"' EXIT
-mkdir -p "$WS/.dgclaw" "$WS/memory" "$WS/planning"
+mkdir -p "$WS/.iaclaw" "$WS/memory" "$WS/planning"
 
 # O seed de verdade, do jeito que o wizard chama no Passo 7.
 bash "$PLUGIN/scripts/install-core.sh" seed-persona \
@@ -120,10 +120,10 @@ fi
 # tem o wizard reescrevendo o bloco; um agente nascido pela plataforma (entrega.ts
 # / provision.ts chamam o seed direto) ficaria com as falas de fabrica pra sempre.
 # E um gestor nao fala como um assistente pessoal.
-WS2="$(mktemp -d /tmp/dgclaw-falas-perfil-XXXXXX)"
-mkdir -p "$WS2/.dgclaw/plugin/templates/archetypes/exemplo" "$WS2/memory" "$WS2/planning"
-cp -r "$PLUGIN/templates" "$WS2/.dgclaw/plugin/"
-ADIR="$WS2/.dgclaw/plugin/templates/archetypes/exemplo"
+WS2="$(mktemp -d /tmp/iaclaw-falas-perfil-XXXXXX)"
+mkdir -p "$WS2/.iaclaw/plugin/templates/archetypes/exemplo" "$WS2/memory" "$WS2/planning"
+cp -r "$PLUGIN/templates" "$WS2/.iaclaw/plugin/"
+ADIR="$WS2/.iaclaw/plugin/templates/archetypes/exemplo"
 printf '{"label":"Exemplo","suggestedBigFive":{"humor":3}}\n' > "$ADIR/manifest.json"
 cat > "$ADIR/FALAS.md.tmpl" <<'FIM'
 - **Quando entrego:**

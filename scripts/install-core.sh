@@ -1,15 +1,15 @@
 #!/bin/bash
 # install-core.sh — Mecanica da instalacao do IAClaw servidor (a parte nao-conversacional).
 #
-# O wizard /dgclaw:setup conduz a entrevista com o dono e escreve o conteudo rico
+# O wizard /iaclaw:setup conduz a entrevista com o dono e escreve o conteudo rico
 # (IDENTITY.md, PERSONALITY.md, MEMORY.md). Este script faz o trabalho mecanico em volta:
-#   bootstrap        cria .dgclaw/, copia o plugin (copia estavel), gera config.sh e agent.json
+#   bootstrap        cria .iaclaw/, copia o plugin (copia estavel), gera config.sh e agent.json
 #   seed-persona     instancia os templates de estado/memoria (powers.json, working-memory, JSONs)
 #   list-archetypes  lista os perfis prontos disponiveis (templates/archetypes/*/manifest.json)
 #   status           imprime o estado da instalacao (pra idempotencia/doctor)
 #
 # Uso:
-#   bash install-core.sh bootstrap --dgclaw-config <path> --name <Nome> --owner <Dono> --owner-id <tg_id>
+#   bash install-core.sh bootstrap --iaclaw-config <path> --name <Nome> --owner <Dono> --owner-id <tg_id>
 #   bash install-core.sh list-archetypes
 #   bash install-core.sh seed-persona --workspace <ws> [--archetype <nome>] \
 #                  [--owner Dono] [--owner-id id] [--name Nome] [--future "..."] [--longterm "..."]
@@ -45,14 +45,14 @@ date_now() { date '+%Y-%m-%d'; }
 # estavel, os do plugin, e o diretorio archetypes/ de cada extensao instalada.
 archetype_dirs() {
     local ws="${1:-}" d
-    for d in "$ws/.dgclaw/plugin/templates/archetypes" "$PLUGIN_SRC/templates/archetypes"; do
+    for d in "$ws/.iaclaw/plugin/templates/archetypes" "$PLUGIN_SRC/templates/archetypes"; do
         [ -n "$ws" ] || [ "$d" = "$PLUGIN_SRC/templates/archetypes" ] || continue
         [ -d "$d" ] && echo "$d"
     done
-    if [ -n "$ws" ] && [ -d "$ws/.dgclaw/ext" ]; then
+    if [ -n "$ws" ] && [ -d "$ws/.iaclaw/ext" ]; then
         while IFS= read -r e; do
             [ -d "$e/archetypes" ] && echo "$e/archetypes"
-        done < <(find "$ws/.dgclaw/ext" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+        done < <(find "$ws/.iaclaw/ext" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
     fi
 }
 
@@ -89,12 +89,12 @@ PY
 ws_chown() { # alinha ownership se o workspace e de usuario dedicado
     local ws="$1"; local owner
     owner=$(stat -c '%U' "$ws" 2>/dev/null || echo root)
-    [ "$owner" != "root" ] && chown -R "$owner":"$(stat -c '%G' "$ws")" "$ws/.dgclaw" 2>/dev/null || true
+    [ "$owner" != "root" ] && chown -R "$owner":"$(stat -c '%G' "$ws")" "$ws/.iaclaw" 2>/dev/null || true
 }
 
 cmd_bootstrap() {
     local dgcfg name owner ownerid tz
-    dgcfg=$(arg --dgclaw-config "")
+    dgcfg=$(arg --iaclaw-config "")
     name=$(arg --name "")
     owner=$(arg --owner "Dono")
     ownerid=$(arg --owner-id "")
@@ -103,19 +103,19 @@ cmd_bootstrap() {
     # assistente que nao sabe o fuso do dono marca compromisso na hora errada.
     tz=$(arg --tz "")
     [ -n "$tz" ] || tz=$(timedatectl show -p Timezone --value 2>/dev/null || cat /etc/timezone 2>/dev/null || echo "UTC")
-    [ -f "$dgcfg" ] || { echo "bootstrap: --dgclaw-config invalido: $dgcfg" >&2; exit 1; }
+    [ -f "$dgcfg" ] || { echo "bootstrap: --iaclaw-config invalido: $dgcfg" >&2; exit 1; }
 
     # Le slug/workspace CARREGANDO o config num subshell, em vez de garimpar com grep.
     # Garimpar quebrava na segunda instalacao: no config completo o workspace vem escrito
-    # como ${DGCLAW_WORKSPACE:-/caminho}, e o grep trazia o texto cru em vez do caminho.
+    # como ${IACLAW_WORKSPACE:-/caminho}, e o grep trazia o texto cru em vez do caminho.
     local slug ws pair
-    pair=$( set +u; source "$dgcfg" >/dev/null 2>&1; printf '%s\n%s\n' "${DGCLAW_SLUG:-}" "${DGCLAW_WORKSPACE:-}" )
+    pair=$( set +u; source "$dgcfg" >/dev/null 2>&1; printf '%s\n%s\n' "${IACLAW_SLUG:-}" "${IACLAW_WORKSPACE:-}" )
     slug=$(printf '%s' "$pair" | sed -n '1p')
     ws=$(printf '%s' "$pair" | sed -n '2p')
     if [ -z "$slug" ] || [ ! -d "$ws" ]; then
         echo "bootstrap: nao consegui ler o slug e o workspace de $dgcfg." >&2
         echo "  li slug='$slug' e workspace='$ws'. Esse arquivo e mesmo a config do agente?" >&2
-        echo "  ela precisa exportar DGCLAW_SLUG e DGCLAW_WORKSPACE, e o workspace tem que existir." >&2
+        echo "  ela precisa exportar IACLAW_SLUG e IACLAW_WORKSPACE, e o workspace tem que existir." >&2
         exit 1
     fi
     [ -n "$name" ] || name="$slug"
@@ -125,7 +125,7 @@ cmd_bootstrap() {
     plugin_ver=$(grep '"version"' "$PLUGIN_SRC/.claude-plugin/plugin.json" 2>/dev/null | head -1 | sed -E 's/.*"version"[: ]+"([^"]+)".*/\1/')
     [ -n "$plugin_ver" ] || plugin_ver="0.3.0"
 
-    local AL="$ws/.dgclaw"
+    local AL="$ws/.iaclaw"
     mkdir -p "$AL/logs" "$AL/creds" "$ws/persona" "$ws/memory" "$ws/planning" "$ws/data" "$ws/assets/reference"
     chmod 700 "$AL/creds"
 
@@ -165,7 +165,7 @@ cmd_bootstrap() {
     if [ "$(readlink -f "$dgcfg")" = "$(readlink -f "$AL/config.sh")" ]; then
         # Reinstalando por cima: o config de base ja foi separado numa instalacao anterior,
         # entao reaproveitamos. Copiar de novo aninharia o config completo dentro do base.
-        if [ -f "$base" ] && grep -q '^export DGCLAW_WORKSPACE=' "$base"; then
+        if [ -f "$base" ] && grep -q '^export IACLAW_WORKSPACE=' "$base"; then
             echo "  config de base ja existia em $base, reaproveitando"
         else
             cp "$dgcfg" "$base"
@@ -181,43 +181,43 @@ cmd_bootstrap() {
     # desligaria a mesa em silencio. A chave nunca aparece na tela: vai direto de um arquivo pro outro.
     local mesa_keep=""
     if [ -f "$AL/config.sh" ]; then
-        mesa_keep=$(grep -E '^export DGCLAW_MESA_(URL|KEY)=' "$AL/config.sh" 2>/dev/null || true)
+        mesa_keep=$(grep -E '^export IACLAW_MESA_(URL|KEY)=' "$AL/config.sh" 2>/dev/null || true)
     fi
 
     # config.sh do agente: tudo que os crons e o painel precisam saber.
     cat > "$AL/config.sh" <<EOF
-# Config da camada IAClaw de ${name} (${slug}). Gerado por /dgclaw:setup.
-# Herda tudo do config de base (DGCLAW_*, TELEGRAM_STATE_DIR, BUN_BIN_DIR, IS_SANDBOX).
+# Config da camada IAClaw de ${name} (${slug}). Gerado por /iaclaw:setup.
+# Herda tudo do config de base (IACLAW_*, TELEGRAM_STATE_DIR, BUN_BIN_DIR, IS_SANDBOX).
 source "${base}"
 
-export DGCLAW_SLUG="${slug}"
-export DGCLAW_NAME="${name}"
-export DGCLAW_OWNER="${owner}"
-export DGCLAW_OWNER_TELEGRAM_ID="${ownerid}"
-export DGCLAW_WORKSPACE="\${DGCLAW_WORKSPACE:-${ws}}"
-export DGCLAW_PLUGIN_ROOT="\${DGCLAW_WORKSPACE}/.dgclaw/plugin"
-export DGCLAW_PERSONA_DIR="\${DGCLAW_WORKSPACE}/persona"
+export IACLAW_SLUG="${slug}"
+export IACLAW_NAME="${name}"
+export IACLAW_OWNER="${owner}"
+export IACLAW_OWNER_TELEGRAM_ID="${ownerid}"
+export IACLAW_WORKSPACE="\${IACLAW_WORKSPACE:-${ws}}"
+export IACLAW_PLUGIN_ROOT="\${IACLAW_WORKSPACE}/.iaclaw/plugin"
+export IACLAW_PERSONA_DIR="\${IACLAW_WORKSPACE}/persona"
 # Auto-recovery (Modulo 4): watchdog (ressuscita a sessao viva) + auto-compact (compacta o
 # contexto da sessao viva). Default ON pra assinatura flat 24/7. O wizard pergunta na instalacao
 # e troca pra "off" aqui se o dono recusar. off = os crons viram no-op puro (so observam/logam).
-export DGCLAW_AUTO_RECOVERY="\${DGCLAW_AUTO_RECOVERY:-on}"
+export IACLAW_AUTO_RECOVERY="\${IACLAW_AUTO_RECOVERY:-on}"
 # Modelo do agente. Ele nasce no Opus, o mais inteligente, porque quem conversa com o dono e
 # decide as coisas e ele. O gasto fica sob controle pela regra de orquestrador que esta no
 # AGENT.md: trabalho pesado (codigo, texto longo, varredura de arquivos) vai pra subagente
 # Sonnet, e o Opus so le, decide e responde.
 # Pra trocar: mude aqui e reinicie o servico. Vazio ("") = usa o modelo padrao da conta.
-export DGCLAW_MODEL="\${DGCLAW_MODEL:-opus}"
+export IACLAW_MODEL="\${IACLAW_MODEL:-opus}"
 # Fuso do dono. Toda hora que ele disser ("as 17h") e nesta referencia, e e ela que vai
 # carimbada em cada rotina que o assistente marcar. Se o dono mudar de pais, mude aqui.
-export DGCLAW_TZ="\${DGCLAW_TZ:-${tz}}"
+export IACLAW_TZ="\${IACLAW_TZ:-${tz}}"
 # Mesa de tarefas do DG Telegram (OPCIONAL, so pra quem tem o app DG Telegram). Com as duas
 # linhas abaixo, o agente cria e atualiza as proprias tarefas na mesa (regra no CLAUDE.md) e o
 # doctor confere se ela responde. Sem elas, a regra fica desligada e nada muda.
-# DGCLAW_MESA_KEY e a chave do agente no DG Telegram, criada com "Agente dono" = este agente;
+# IACLAW_MESA_KEY e a chave do agente no DG Telegram, criada com "Agente dono" = este agente;
 # o quadro de avisos da equipe vai usar a mesma chave. Detalhes: docs/MESA-DE-TAREFAS.md.
 # Reinstalar o plugin preserva estas duas linhas.
-#   export DGCLAW_MESA_URL="http://127.0.0.1:4045/api/v1/tarefas"
-#   export DGCLAW_MESA_KEY="<chave do agente>"
+#   export IACLAW_MESA_URL="http://127.0.0.1:4045/api/v1/tarefas"
+#   export IACLAW_MESA_KEY="<chave do agente>"
 ${mesa_keep}
 EOF
     chmod 600 "$AL/config.sh"
@@ -225,7 +225,7 @@ EOF
     # agent.json (controle de versao/idempotencia)
     cat > "$AL/agent.json" <<EOF
 {
-  "dgclaw_version": "${plugin_ver}",
+  "iaclaw_version": "${plugin_ver}",
   "instalado_em": "$(iso_now)",
   "slug": "${slug}",
   "name": "${name}",
@@ -238,10 +238,10 @@ EOF
 EOF
     ws_chown "$ws"
     echo "bootstrap ok: agente criado em $AL (slug=$slug, name=$name, ws=$ws)"
-    echo "  copia dos scripts: $newdir (o atalho .dgclaw/plugin aponta pra ela)"
+    echo "  copia dos scripts: $newdir (o atalho .iaclaw/plugin aponta pra ela)"
     echo "  versoes antigas ficam guardadas em $AL/plugin-*; apague as que nao quiser."
     echo "WORKSPACE=$ws"
-    echo "DGCLAW_CONFIG=$AL/config.sh"
+    echo "IACLAW_CONFIG=$AL/config.sh"
 }
 
 cmd_seed_persona() {
@@ -258,7 +258,7 @@ cmd_seed_persona() {
     slug=$(basename "$ws")
     [ -n "$name" ] || name="$slug"
 
-    local T="$ws/.dgclaw/plugin/templates"
+    local T="$ws/.iaclaw/plugin/templates"
     [ -d "$T" ] || T="$PLUGIN_SRC/templates"
     local DATA DISO; DATA=$(date_now); DISO=$(iso_now)
 
@@ -326,8 +326,8 @@ cmd_seed_persona() {
         echo "  criado: $dst"
     }
 
-    subst "$T/proactivity.json.tmpl"    "$ws/.dgclaw/proactivity.json"
-    subst "$T/powers.json.tmpl"         "$ws/.dgclaw/powers.json"
+    subst "$T/proactivity.json.tmpl"    "$ws/.iaclaw/proactivity.json"
+    subst "$T/powers.json.tmpl"         "$ws/.iaclaw/powers.json"
     subst "$T/relationships.json.tmpl"  "$ws/memory/relationships.json"
     subst "$T/goals.json.tmpl"          "$ws/planning/goals.json"
     subst "$T/working-memory.md.tmpl"   "$ws/working-memory.md"
@@ -345,14 +345,14 @@ cmd_seed_persona() {
     # pela PLATAFORMA (entrega.ts / provision.ts chamam este seed sem entrevista
     # nenhuma) ficaria com as falas de fabrica pra sempre.
     if [ "$personality_existia" = "0" ] && [ -n "$archetype" ] && [ -f "$ADIR/FALAS.md.tmpl" ]; then
-        DGCLAW_FALAS_SRC="$ADIR/FALAS.md.tmpl" DGCLAW_FALAS_DST="$ws/PERSONALITY.md" \
-        DGCLAW_FALAS_NOME="$name" DGCLAW_FALAS_DONO="$owner" python3 - <<'PY'
+        IACLAW_FALAS_SRC="$ADIR/FALAS.md.tmpl" IACLAW_FALAS_DST="$ws/PERSONALITY.md" \
+        IACLAW_FALAS_NOME="$name" IACLAW_FALAS_DONO="$owner" python3 - <<'PY'
 import os, re, sys
 
-src, dst = os.environ["DGCLAW_FALAS_SRC"], os.environ["DGCLAW_FALAS_DST"]
+src, dst = os.environ["IACLAW_FALAS_SRC"], os.environ["IACLAW_FALAS_DST"]
 falas = open(src, encoding="utf-8").read()
-falas = falas.replace("{{NOME}}", os.environ["DGCLAW_FALAS_NOME"])
-falas = falas.replace("{{DONO}}", os.environ["DGCLAW_FALAS_DONO"])
+falas = falas.replace("{{NOME}}", os.environ["IACLAW_FALAS_NOME"])
+falas = falas.replace("{{DONO}}", os.environ["IACLAW_FALAS_DONO"])
 texto = open(dst, encoding="utf-8").read()
 
 # Os marcadores sao o contrato. Sem eles nao ha onde encaixar, e trocar o arquivo
@@ -383,13 +383,13 @@ PY
     # Extensoes instaladas semeiam os proprios arquivos (o DG Alive semeia o estado emocional,
     # os gatilhos, as opinioes e o SOUL.md). Sem extensao, nada disso existe e o agente roda
     # igual. O perfil escolhido vai junto, pra extensao aplicar a parte dela do perfil.
-    local extdir="$ws/.dgclaw/ext" e seed
+    local extdir="$ws/.iaclaw/ext" e seed
     if [ -d "$extdir" ]; then
         while IFS= read -r e; do
             seed="$e/hooks/seed.sh"
             [ -f "$seed" ] || continue
-            if ! DGCLAW_WORKSPACE="$ws" DGCLAW_ARCHETYPE="$archetype" DGCLAW_ARCHETYPE_DIR="${ADIR:-}" \
-                 DGCLAW_NAME="$name" DGCLAW_OWNER="$owner" bash "$seed"; then
+            if ! IACLAW_WORKSPACE="$ws" IACLAW_ARCHETYPE="$archetype" IACLAW_ARCHETYPE_DIR="${ADIR:-}" \
+                 IACLAW_NAME="$name" IACLAW_OWNER="$owner" bash "$seed"; then
                 echo "  aviso: a extensao '$(basename "$e")' falhou ao semear os arquivos dela. O agente foi criado sem essa parte; rode 'bash $seed' pra ver o erro." >&2
             fi
         done < <(find "$extdir" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
@@ -438,7 +438,7 @@ cmd_list_archetypes() {
 cmd_status() {
     local ws; ws=$(arg --workspace "")
     [ -d "$ws" ] || { echo "status: --workspace invalido" >&2; exit 1; }
-    local AL="$ws/.dgclaw"
+    local AL="$ws/.iaclaw"
     echo "agent.json:  $([ -f "$AL/agent.json" ] && echo presente || echo AUSENTE)"
     echo "config.sh:   $([ -f "$AL/config.sh" ] && echo presente || echo AUSENTE)"
     echo "powers.json: $([ -f "$AL/powers.json" ] && echo presente || echo AUSENTE)"

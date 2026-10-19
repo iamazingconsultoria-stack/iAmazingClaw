@@ -24,7 +24,7 @@ const { loadConfig } = require('./lib/config');
 const CONFIG = loadConfig(__dirname);
 
 const { buildPaths } = require('./lib/paths');
-// Extensoes instaladas (.dgclaw/ext/): decidem o que ACENDE no painel. Ver lib/extensions.js.
+// Extensoes instaladas (.iaclaw/ext/): decidem o que ACENDE no painel. Ver lib/extensions.js.
 const { listExtensions, resolveStateFile } = require('./lib/extensions');
 const P = buildPaths(CONFIG);
 
@@ -53,7 +53,7 @@ const skillsLib = require('./lib/skills');
 // A conversa do dono com o agente. Fonte unica = o transcript da sessao viva.
 const { buildConversa } = require('./lib/conversa');
 const conversa = buildConversa(CONFIG, __dirname);
-// Os aplicativos que o agente opera. A lista mora no agente (.dgclaw/apps.json),
+// Os aplicativos que o agente opera. A lista mora no agente (.iaclaw/apps.json),
 // nao aqui: ver o cabecalho de lib/apps.js.
 const { buildApps } = require('./lib/apps');
 const apps = buildApps(CONFIG);
@@ -73,7 +73,7 @@ const { disposicao } = require('./lib/mime');
 const { buildCompartilhar } = require('./lib/compartilhar');
 const compartilhar = buildCompartilhar(CONFIG);
 
-const PORT = parseInt(process.env.DGCLAW_PANEL_PORT || '8300');
+const PORT = parseInt(process.env.IACLAW_PANEL_PORT || '8300');
 const AUTH_SALT = CONFIG.authSalt;
 const TZ = CONFIG.timezoneOffsetHours;
 
@@ -81,12 +81,12 @@ const TZ = CONFIG.timezoneOffsetHours;
 // Vazio = comportamento de hoje, byte a byte: o painel serve em "/". Preenchido (ex.:
 // "/agente/ana/painel"), ele passa a viver sob um prefixo porque a plataforma o serve
 // atrás de uma fachada autenticada, num caminho que não é a raiz do domínio.
-let BASE = (process.env.DGCLAW_PANEL_BASE || '').replace(/\/+$/, '');
+let BASE = (process.env.IACLAW_PANEL_BASE || '').replace(/\/+$/, '');
 if (BASE && !BASE.startsWith('/')) BASE = '/' + BASE;
 // 0.0.0.0 = comportamento de hoje (acessível pelo IP da VPS). O modo --loopback do
 // instalador grava 127.0.0.1 aqui: o painel só responde na própria máquina, atrás da
 // fachada, e some do IP público (que é o ponto do modo).
-const HOST = process.env.DGCLAW_PANEL_HOST || '0.0.0.0';
+const HOST = process.env.IACLAW_PANEL_HOST || '0.0.0.0';
 
 // ─── Login e sessão ───────────────────────────────────────────
 // Sem senha usável o painel sobe TRANCADO (nunca com uma senha padrão): o porquê e o
@@ -110,16 +110,16 @@ try {
 
 // Quem fez o pedido, em palavras, para o registro do cofre e das chaves de API.
 function quemFez(req) {
-  const a = req.dgclawAuth;
+  const a = req.iaclawAuth;
   if (a && a.tipo === 'proxy') return a.usuario;
   return CONFIG.creatorName || 'Dono';
 }
 
 // ─── Powers (poderes travados) ────────────────────────────────
-// DGCLAW_PANEL_POWERS aponta outro arquivo de poderes. Serve para o painel que
+// IACLAW_PANEL_POWERS aponta outro arquivo de poderes. Serve para o painel que
 // mostra um agente que não nasceu do plugin (o painel da Isa, por exemplo), que
-// guarda o powers.json fora de <agente>/.dgclaw/.
-const POWERS_FILE = process.env.DGCLAW_PANEL_POWERS || path.join(CONFIG.agentDir, '.dgclaw', 'powers.json');
+// guarda o powers.json fora de <agente>/.iaclaw/.
+const POWERS_FILE = process.env.IACLAW_PANEL_POWERS || path.join(CONFIG.agentDir, '.iaclaw', 'powers.json');
 const DEFAULT_POWERS = {
   schema: 1,
   powers: [
@@ -201,34 +201,34 @@ router.use('/api/', rateLimit({ windowMs: 60000, max: 120 }));
 // mandou um JWT do Access válido, para o app certo e para um e-mail da lista, a
 // requisição segue como se tivesse o cookie dash_token.
 //
-// DESLIGADO POR PADRÃO. Sem DGCLAW_PANEL_CF_ACCESS_AUD nada aqui roda e o painel se
+// DESLIGADO POR PADRÃO. Sem IACLAW_PANEL_CF_ACCESS_AUD nada aqui roda e o painel se
 // comporta exatamente como antes. Qualquer coisa errada (JWT ausente, inválido,
 // vencido, e-mail fora da lista, JWKS fora do ar) cai no fluxo antigo: pede a senha.
 //
 // Envs:
-//   DGCLAW_PANEL_CF_ACCESS_AUD  aud do app do Access (Zero Trust > Access > app > Overview)
-//   DGCLAW_PANEL_CF_TEAM        domínio do time, ex.: meutime.cloudflareaccess.com
-//   DGCLAW_PANEL_CF_EMAILS      e-mails aceitos, separados por vírgula
-//   DGCLAW_PANEL_CF_CERTS_URL   SÓ PARA TESTE: troca a URL do JWKS por um servidor local.
+//   IACLAW_PANEL_CF_ACCESS_AUD  aud do app do Access (Zero Trust > Access > app > Overview)
+//   IACLAW_PANEL_CF_TEAM        domínio do time, ex.: meutime.cloudflareaccess.com
+//   IACLAW_PANEL_CF_EMAILS      e-mails aceitos, separados por vírgula
+//   IACLAW_PANEL_CF_CERTS_URL   SÓ PARA TESTE: troca a URL do JWKS por um servidor local.
 //                               Em produção fica vazia (usa https://<team>/cdn-cgi/access/certs).
 //
 // O JWT vem no header Cf-Access-Jwt-Assertion (ou, na falta, no cookie
 // CF_Authorization). Conferimos: RS256, assinatura contra as chaves públicas do time,
 // iss, aud, exp (60s de tolerância) e e-mail. Nunca logamos o JWT.
 const nodeCrypto = require('crypto');
-const CF_AUD = (process.env.DGCLAW_PANEL_CF_ACCESS_AUD || '').trim();
-const CF_TEAM = (process.env.DGCLAW_PANEL_CF_TEAM || '').trim()
+const CF_AUD = (process.env.IACLAW_PANEL_CF_ACCESS_AUD || '').trim();
+const CF_TEAM = (process.env.IACLAW_PANEL_CF_TEAM || '').trim()
   .replace(/^https?:\/\//, '').replace(/\/+$/, '');
-const CF_EMAILS = (process.env.DGCLAW_PANEL_CF_EMAILS || '')
+const CF_EMAILS = (process.env.IACLAW_PANEL_CF_EMAILS || '')
   .split(',').map((e) => e.trim().toLowerCase()).filter(Boolean);
-const CF_CERTS_URL = (process.env.DGCLAW_PANEL_CF_CERTS_URL || '').trim() ||
+const CF_CERTS_URL = (process.env.IACLAW_PANEL_CF_CERTS_URL || '').trim() ||
   (CF_TEAM ? `https://${CF_TEAM}/cdn-cgi/access/certs` : '');
 const CF_ISS = CF_TEAM ? `https://${CF_TEAM}` : '';
 let CF_ENABLED = false;
 if (CF_AUD) {
   if (!CF_TEAM || CF_EMAILS.length === 0) {
-    console.error('[painel] Cloudflare Access DESLIGADO: DGCLAW_PANEL_CF_ACCESS_AUD está definida, ' +
-      `mas falta ${!CF_TEAM ? 'DGCLAW_PANEL_CF_TEAM' : 'DGCLAW_PANEL_CF_EMAILS'}. ` +
+    console.error('[painel] Cloudflare Access DESLIGADO: IACLAW_PANEL_CF_ACCESS_AUD está definida, ' +
+      `mas falta ${!CF_TEAM ? 'IACLAW_PANEL_CF_TEAM' : 'IACLAW_PANEL_CF_EMAILS'}. ` +
       'O painel segue pedindo a senha. Para ligar, defina as três envs no drop-in do serviço.');
   } else {
     CF_ENABLED = true;
@@ -279,7 +279,7 @@ async function cfFetchKeys() {
     } catch (err) {
       cfLogOnce('jwks', `[painel] Cloudflare Access: não consegui baixar as chaves públicas de ${CF_CERTS_URL} ` +
         `(${err && err.message ? err.message : err}). Enquanto isso o painel pede a senha. ` +
-        'O que fazer: conferir se a VPS alcança esse endereço (curl na URL) e se DGCLAW_PANEL_CF_TEAM está certo.');
+        'O que fazer: conferir se a VPS alcança esse endereço (curl na URL) e se IACLAW_PANEL_CF_TEAM está certo.');
       return _cfKeys; // chave velha ainda serve se já tínhamos alguma
     } finally {
       _cfKeysFetching = null;
@@ -339,11 +339,11 @@ function cfAccessAuth(req, res, next) {
       // Sinal explícito para o requireAuth logo abaixo, só nesta requisição. Antes isto
       // fabricava um cookie, o que obrigava o token de sessão a ser um valor fixo e
       // conhecido. Não gravamos cookie no navegador: a confiança fica presa ao Access.
-      req.dgclawAuth = 'cf-access';
+      req.iaclawAuth = 'cf-access';
     } else {
       cfLogOnce(`deny:${r.reason}`, `[painel] Cloudflare Access: JWT recusado em ${req.method} ${req.originalUrl} ` +
         `(${r.reason}). Caiu na senha do painel. Se era para entrar direto, conferir ` +
-        'DGCLAW_PANEL_CF_ACCESS_AUD, DGCLAW_PANEL_CF_TEAM e DGCLAW_PANEL_CF_EMAILS no drop-in do serviço.');
+        'IACLAW_PANEL_CF_ACCESS_AUD, IACLAW_PANEL_CF_TEAM e IACLAW_PANEL_CF_EMAILS no drop-in do serviço.');
     }
     next();
   }).catch((err) => {
@@ -991,7 +991,7 @@ router.get('/api/rotinas', async (req, res) => {
 // As skills do agente: pastas <dir>/<nome>/SKILL.md lidas do disco. Ver lib/skills.js.
 router.get('/api/skills', (req, res) => {
   try {
-    res.json(skillsLib.listar(CONFIG.agentDir, process.env.DGCLAW_PANEL_SKILLS_DIR));
+    res.json(skillsLib.listar(CONFIG.agentDir, process.env.IACLAW_PANEL_SKILLS_DIR));
   } catch (e) {
     res.status(500).json({ error: `Não consegui listar as skills: ${e.message}`, howToFix: 'Confira se a pasta do agente existe e se o painel pode lê-la.', skills: [], pastas: [] });
   }
@@ -1145,7 +1145,7 @@ router.get('/api/pulso', async (req, res) => {
 require('./lib/rotas-painel').registrar(router, { CONFIG, pulso, serverDir: __dirname, diagnostico: () => rotasSaude.saude.diagnostico() });
 // A saúde da memória de trabalho, para o cartão da aba Status (05/10/2026).
 require('./lib/wm-status').registrar(router, { CONFIG });
-// A aba Sessões (12/10/2026). Duas fontes para a mesma tela: com DGCLAW_PANEL_SESSOES_URL (ou
+// A aba Sessões (12/10/2026). Duas fontes para a mesma tela: com IACLAW_PANEL_SESSOES_URL (ou
 // sessoes.url no config.json) é o proxy fino para os cards do Bunker via DG Telegram; sem ela é o
 // modo local, onde cada card é uma sessão paralela do runner deste agente. Ver docs/SESSOES.md.
 const sessoesProxy = require('./lib/sessoes-proxy');
@@ -1154,7 +1154,7 @@ else require('./lib/sessoes-local').registrar(router, { CONFIG });
 
 // ─── API: Apps (os aplicativos que o agente opera) ────────────
 // Endpoint do nucleo, sem poder: quem decide se ha app e o proprio agente, pelo
-// .dgclaw/apps.json dele. Todo erro daqui desce com MOTIVO em portugues, porque a
+// .iaclaw/apps.json dele. Todo erro daqui desce com MOTIVO em portugues, porque a
 // aba Apps nunca pode virar tela em branco.
 
 function responderApps(res, r) {
@@ -1398,12 +1398,12 @@ router.post('/api/cofre', (req, res) => {
     const b = req.body || {};
     // Quem cadastrou fica registrado COM A ORIGEM: o dono precisa distinguir a chave
     // que ele mesmo colou na tela da que outro assistente colocou por API.
-    const porApi = !!(req.dgclawAuth && req.dgclawAuth.tipo === 'chave-api');
+    const porApi = !!(req.iaclawAuth && req.iaclawAuth.tipo === 'chave-api');
     const guardado = cofre.guardar({
       envName: b.envName,
       valor: b.valor,
       provedor: b.provedor,
-      quem: porApi ? `${req.dgclawAuth.nome} (por API)` : quemFez(req),
+      quem: porApi ? `${req.iaclawAuth.nome} (por API)` : quemFez(req),
       origem: porApi ? 'api' : 'tela',
     });
     if (guardado.erro || b.aplicar !== true) return responderCofre(res, guardado);
@@ -1462,7 +1462,7 @@ router.post('/api/cofre/aplicar', (req, res) => {
 // alguém mexer lá e esquecer desta regra. O token só aparece na resposta do POST.
 
 function soHumano(req, res, next) {
-  if (req.dgclawAuth && req.dgclawAuth.tipo === 'chave-api') {
+  if (req.iaclawAuth && req.iaclawAuth.tipo === 'chave-api') {
     return res.status(403).json({
       error: 'Uma chave de API não pode criar, listar nem revogar chaves de API.',
       howToFix: 'Faça isto pela aba Cofre do painel (entrando com a senha).',

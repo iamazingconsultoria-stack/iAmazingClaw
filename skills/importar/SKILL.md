@@ -1,12 +1,12 @@
 ---
 name: importar
-description: Recebe na VPS a MUDANCA de um agente que rodava no computador da pessoa (IAClaw Lite), pescando o arquivo cifrado pelo proprio bot de Telegram dela, mostrando o que veio e so entao escrevendo. Ative quando a pessoa colar uma linha comecando com MUDANCA, disser "trouxe meu agente do meu computador", "importar meu agente", "recebi o arquivo da mudanca", "meu agente estava no PC e quero por aqui", ou rodar /dgclaw:importar. Trabalha junto com a skill de setup: sem agente instalado ainda, ela guarda a mudanca e manda instalar primeiro.
+description: Recebe na VPS a MUDANCA de um agente que rodava no computador da pessoa (IAClaw Lite), pescando o arquivo cifrado pelo proprio bot de Telegram dela, mostrando o que veio e so entao escrevendo. Ative quando a pessoa colar uma linha comecando com MUDANCA, disser "trouxe meu agente do meu computador", "importar meu agente", "recebi o arquivo da mudanca", "meu agente estava no PC e quero por aqui", ou rodar /iaclaw:importar. Trabalha junto com a skill de setup: sem agente instalado ainda, ela guarda a mudanca e manda instalar primeiro.
 user-invocable: true
 ---
 
-# /dgclaw:importar, receber o agente que veio do computador
+# /iaclaw:importar, receber o agente que veio do computador
 
-Do outro lado desta mudança, no computador da pessoa, a skill `/dgclaw-lite:mudar-pra-vps`
+Do outro lado desta mudança, no computador da pessoa, a skill `/iaclaw-lite:mudar-pra-vps`
 empacotou o agente inteiro (a pasta mais a memória nativa que fica fora dela) num arquivo cifrado e
 mandou pelo bot de Telegram dela. Aqui você recebe.
 
@@ -101,7 +101,7 @@ existir, `memoria-nativa/`.
 ## Passo 5, cada coisa no seu lugar
 
 **Ainda não existe agente nesta VPS?** Então pare aqui e diga: primeiro a instalação, depois a
-mudança. Rode `/dgclaw:setup` no modo servidor **avisando que existe uma mudança esperando em
+mudança. Rode `/iaclaw:setup` no modo servidor **avisando que existe uma mudança esperando em
 `$ENTRADA/aberto`**. Na entrevista de identidade, em vez de inventar, leia o `CLAUDE.md` que veio de
 lá: nome, jeito de falar e valores já estão escritos, e a pessoa só confirma. Volte para cá depois
 que o agente estiver de pé.
@@ -125,8 +125,8 @@ Regras ao fundir:
 - Faça uma cópia de segurança do arquivo antes de mexer (`cp arquivo arquivo.antes-da-mudanca`).
 - Depois de mexer em identidade, materialize de novo e reinicie:
   ```
-  bash "<ws>/.dgclaw/plugin/scripts/materialize-identity.sh" "<ws>"
-  systemctl restart "dgclaw-<slug>.service"
+  bash "<ws>/.iaclaw/plugin/scripts/materialize-identity.sh" "<ws>"
+  systemctl restart "iaclaw-<slug>.service"
   ```
 
 ## Passo 6, conferir e fechar

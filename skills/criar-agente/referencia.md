@@ -2,7 +2,7 @@
 
 Complemento da skill `criar-agente`. O que está aqui o Admin consulta quando precisa.
 
-## Parâmetros de `dgclaw agente criar`
+## Parâmetros de `iaclaw agente criar`
 
 | Parâmetro | Valores | De onde vem |
 |---|---|---|
@@ -17,7 +17,7 @@ Complemento da skill `criar-agente`. O que está aqui o Admin consulta quando pr
 
 ## Onde ficam as coisas
 
-O registro dos agentes é `/etc/dgclaw/agentes.json`. Ele lista, para cada agente, o endereço local
+O registro dos agentes é `/etc/iaclaw/agentes.json`. Ele lista, para cada agente, o endereço local
 do runner, o arquivo do token e a pasta da casa. O registro não guarda nenhum segredo, só os caminhos.
 O token de cada agente fica em arquivo próprio com permissão restrita.
 
@@ -31,4 +31,4 @@ O token de cada agente fica em arquivo próprio com permissão restrita.
 ## Quando a imagem demora
 
 A primeira construção da imagem leva alguns minutos e acontece em segundo plano. O Admin confere com
-`dgclaw imagem status`. Enquanto não termina, nenhum agente novo pode ser criado.
+`iaclaw imagem status`. Enquanto não termina, nenhum agente novo pode ser criado.

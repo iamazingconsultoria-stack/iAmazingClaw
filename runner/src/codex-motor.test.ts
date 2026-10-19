@@ -227,7 +227,7 @@ test("API: a chave entra no Codex SÓ pelo stdin, uma vez por chave, e a saída 
   assert.equal(chamadas[0].env.includes("OPENAI_API_KEY"), false, "o filho do login não precisa da chave no ambiente");
   assert.equal(chamadas[0].valores.CODEX_HOME, home);
   assert.ok(fs.existsSync(path.join(home, "auth.json")));
-  assert.equal(fs.readFileSync(path.join(home, ".dgclaw-chave.sha256"), "utf8").trim(), shaDaChave(chave));
+  assert.equal(fs.readFileSync(path.join(home, ".iaclaw-chave.sha256"), "utf8").trim(), shaDaChave(chave));
 
   await registrarChaveNoCodex(opcoes);
   assert.equal(lerLinhasJson(amb.logDosClis).length - antes, 1, "mesma chave e auth.json presente: não repete o login");

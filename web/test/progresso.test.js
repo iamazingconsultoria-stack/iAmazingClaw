@@ -63,14 +63,14 @@ test('falha da CLI vira erro com motivo e o que fazer, sem segredo, até 300 car
   fs.writeFileSync(logCli(), passoLog(1, 'Reservando a faixa de uid') + passoLog(2, 'Montando a casa do agente'));
   const antes = (await ver()).pct;
   const segredo = 'sk-' + 'teste1234567890abcdef';
-  fs.appendFileSync(logCli(), `\n${ANSI}Nao deu certo:${FIM} falhou com token=abc123 e ${segredo} em /etc/dgclaw/segredos/x.env ${'x'.repeat(400)}\nO que fazer: rode dgclaw doctor. Authorization: Bearer ZZZtop\n`);
+  fs.appendFileSync(logCli(), `\n${ANSI}Nao deu certo:${FIM} falhou com token=abc123 e ${segredo} em /etc/iaclaw/segredos/x.env ${'x'.repeat(400)}\nO que fazer: rode iaclaw doctor. Authorization: Bearer ZZZtop\n`);
   db.gravar({ ...base, fase: 'erro', ultimaFase: 'criando', mensagem: 'genérica' });
   const pr = await ver();
   assert.equal(pr.pct, antes); assert.equal(pr.etapa, 'Preparando a casa do agente');
   assert.match(pr.erro.motivo, /^falhou com/); assert.ok(pr.erro.motivo.length <= 300);
-  assert.match(pr.erro.oQueFazer, /dgclaw doctor/);
+  assert.match(pr.erro.oQueFazer, /iaclaw doctor/);
   const json = JSON.stringify(pr);
-  for (const proibido of [segredo, 'abc123', '/etc/dgclaw', 'ZZZtop', '\x1b']) assert.ok(!json.includes(proibido), proibido);
+  for (const proibido of [segredo, 'abc123', '/etc/iaclaw', 'ZZZtop', '\x1b']) assert.ok(!json.includes(proibido), proibido);
 });
 
 test('uma nova tentativa vale só a execução mais recente do log', async t => {
@@ -102,7 +102,7 @@ test('imagem: build ativo com STEP 4/10 ocupa a faixa de 5 a 30; failed vira err
   // a criação começa com a imagem ainda ativa e sem etapas: a barra continua na imagem
   db.gravar({ ...base, fase: 'criando', mensagem: '' });
   assert.match((await ver()).etapa, /imagem/);
-  // com etapa do dgclaw no log a criação assume a faixa de 30 a 80
+  // com etapa do iaclaw no log a criação assume a faixa de 30 a 80
   fs.writeFileSync(logCli(), passoLog(1, 'Reservando a faixa de uid'));
   pr = await ver(); assert.equal(pr.pct, 30); assert.equal(pr.passo, 1);
 
@@ -111,7 +111,7 @@ test('imagem: build ativo com STEP 4/10 ocupa a faixa de 5 a 30; failed vira err
   fs.writeFileSync(logImagem, 'STEP 5/10: RUN npm ci\nError: build falhou\n');
   const falha = await ver();
   assert.match(falha.erro.motivo, /imagem dos agentes falhou/); assert.match(falha.erro.motivo, /build falhou/);
-  assert.match(falha.erro.oQueFazer, /dgclaw imagem construir/);
+  assert.match(falha.erro.oQueFazer, /iaclaw imagem construir/);
 
   estado = 'inactive';
   const normal = await ver();

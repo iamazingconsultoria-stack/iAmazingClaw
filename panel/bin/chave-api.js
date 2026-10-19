@@ -11,7 +11,7 @@
 //   node panel/bin/chave-api.js listar          código, nome, estado (sem hash, sem token)
 //   node panel/bin/chave-api.js revogar <id>
 //
-// O agente é o do config do painel (DGCLAW_PANEL_CONFIG ou panel/config.json), igual
+// O agente é o do config do painel (IACLAW_PANEL_CONFIG ou panel/config.json), igual
 // ao cofre-materializar.js. O token aparece UMA vez: o painel guarda só o hash.
 
 const path = require('path');

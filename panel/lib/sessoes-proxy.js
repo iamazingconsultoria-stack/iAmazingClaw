@@ -22,10 +22,10 @@
  * O corpo vai em STREAM nos dois sentidos (anexo é multipart de até 100 MB). Por isso o
  * server.js tira /api/sessoes dos parsers de corpo globais.
  *
- * Modo só leitura (DGCLAW_PANEL_SESSOES_SO_LEITURA=1 ou sessoes.soLeitura no config.json): toda
+ * Modo só leitura (IACLAW_PANEL_SESSOES_SO_LEITURA=1 ou sessoes.soLeitura no config.json): toda
  * escrita dá 403 aqui, sem chegar à origem.
  *
- * Configuração: DGCLAW_PANEL_SESSOES_URL, _KEY (ou _KEY_FILE), _AGENTE e _APP_URL, com
+ * Configuração: IACLAW_PANEL_SESSOES_URL, _KEY (ou _KEY_FILE), _AGENTE e _APP_URL, com
  * `sessoes: {url, keyFile, agente, appUrl}` no config.json como alternativa. A CHAVE só
  * vem de env ou de arquivo: o config.json é lido por muita coisa e não é lugar de segredo.
  */
@@ -91,9 +91,9 @@ function registrar(router, { CONFIG }) {
   let cacheChave = null; // { em, valor, erro }
 
   function lerChave() {
-    const direta = (process.env.DGCLAW_PANEL_SESSOES_KEY || '').trim();
+    const direta = (process.env.IACLAW_PANEL_SESSOES_KEY || '').trim();
     if (direta) return { valor: direta };
-    const arquivo = (process.env.DGCLAW_PANEL_SESSOES_KEY_FILE || cfgArquivo.keyFile || '').trim();
+    const arquivo = (process.env.IACLAW_PANEL_SESSOES_KEY_FILE || cfgArquivo.keyFile || '').trim();
     if (!arquivo) return { valor: '' };
     const agora = Date.now();
     if (cacheChave && agora - cacheChave.em < CACHE_CHAVE_MS && cacheChave.arquivo === arquivo) return cacheChave.res;
@@ -102,7 +102,7 @@ function registrar(router, { CONFIG }) {
       res = { valor: fs.readFileSync(arquivo, 'utf-8').trim() };
     } catch (e) {
       res = { valor: '', erro: `não consegui ler o arquivo da chave (${e.code || e.message})` };
-      console.error(`sessoes: não consegui ler o arquivo da chave configurado em DGCLAW_PANEL_SESSOES_KEY_FILE: ${e.code || e.message}`);
+      console.error(`sessoes: não consegui ler o arquivo da chave configurado em IACLAW_PANEL_SESSOES_KEY_FILE: ${e.code || e.message}`);
     }
     cacheChave = { em: agora, arquivo, res };
     return res;
@@ -110,31 +110,31 @@ function registrar(router, { CONFIG }) {
 
   // Env ganha do config.json. Painel sem Cloudflare Access na frente (o da Isa) fica só leitura.
   function ehSoLeitura() {
-    const env = (process.env.DGCLAW_PANEL_SESSOES_SO_LEITURA || '').trim().toLowerCase();
+    const env = (process.env.IACLAW_PANEL_SESSOES_SO_LEITURA || '').trim().toLowerCase();
     if (env) return ['1', 'true', 'sim', 'yes'].includes(env);
     return cfgArquivo.soLeitura === true;
   }
 
   // Lido a cada pedido: trocar a env ou o arquivo da chave não exige reiniciar o painel.
   function configuracao() {
-    const urlTexto = (process.env.DGCLAW_PANEL_SESSOES_URL || cfgArquivo.url || '').trim();
-    const agente = (process.env.DGCLAW_PANEL_SESSOES_AGENTE || cfgArquivo.agente || CONFIG.agentSlug || '').trim();
-    const appUrl = ((process.env.DGCLAW_PANEL_SESSOES_APP_URL || cfgArquivo.appUrl || APP_URL_PADRAO).trim()).replace(/\/+$/, '');
+    const urlTexto = (process.env.IACLAW_PANEL_SESSOES_URL || cfgArquivo.url || '').trim();
+    const agente = (process.env.IACLAW_PANEL_SESSOES_AGENTE || cfgArquivo.agente || CONFIG.agentSlug || '').trim();
+    const appUrl = ((process.env.IACLAW_PANEL_SESSOES_APP_URL || cfgArquivo.appUrl || APP_URL_PADRAO).trim()).replace(/\/+$/, '');
     const falta = [];
     let url = null;
     if (!urlTexto) {
-      falta.push('DGCLAW_PANEL_SESSOES_URL');
+      falta.push('IACLAW_PANEL_SESSOES_URL');
     } else {
       try {
         const u = new URL(urlTexto);
         if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('protocolo');
         url = u;
       } catch {
-        return { ligado: false, agente, appUrl, motivo: 'O endereço configurado em DGCLAW_PANEL_SESSOES_URL não é um endereço http ou https válido.' };
+        return { ligado: false, agente, appUrl, motivo: 'O endereço configurado em IACLAW_PANEL_SESSOES_URL não é um endereço http ou https válido.' };
       }
     }
     const chave = lerChave();
-    if (!chave.valor) falta.push(chave.erro ? `a chave (${chave.erro})` : 'a chave (DGCLAW_PANEL_SESSOES_KEY ou DGCLAW_PANEL_SESSOES_KEY_FILE)');
+    if (!chave.valor) falta.push(chave.erro ? `a chave (${chave.erro})` : 'a chave (IACLAW_PANEL_SESSOES_KEY ou IACLAW_PANEL_SESSOES_KEY_FILE)');
     if (falta.length) {
       return {
         ligado: false, agente, appUrl,
@@ -257,13 +257,13 @@ function registrar(router, { CONFIG }) {
 
     const ehAnexo = partes[1] === 'anexo';
     const padraoMs = ehAnexo ? TIMEOUT_ANEXO_MS : (metodo === 'GET' || metodo === 'HEAD' ? TIMEOUT_GET_MS : TIMEOUT_ESCRITA_MS);
-    const forcado = parseInt(process.env.DGCLAW_PANEL_SESSOES_TIMEOUT_MS || '', 10);
+    const forcado = parseInt(process.env.IACLAW_PANEL_SESSOES_TIMEOUT_MS || '', 10);
     const timeoutMs = forcado > 0 ? forcado : padraoMs;
 
     const cabecalhos = {
       Authorization: `Bearer ${c.chave}`,
       Accept: req.headers.accept || 'application/json',
-      'User-Agent': 'dgclaw-painel',
+      'User-Agent': 'iaclaw-painel',
     };
     if (req.headers['content-type']) cabecalhos['Content-Type'] = req.headers['content-type'];
     if (req.headers['content-length'] !== undefined) cabecalhos['Content-Length'] = req.headers['content-length'];
@@ -354,7 +354,7 @@ function registrar(router, { CONFIG }) {
 /** O endereço do DG Telegram configurado (env ou config.json), ou '' quando não há: é o que escolhe a fonte da aba. */
 function urlConfigurada(CONFIG) {
   const cfg = (CONFIG && CONFIG.sessoes) || {};
-  return (process.env.DGCLAW_PANEL_SESSOES_URL || cfg.url || '').trim();
+  return (process.env.IACLAW_PANEL_SESSOES_URL || cfg.url || '').trim();
 }
 
 module.exports = { registrar, urlConfigurada, veioDaTela, partesDoCaminho };

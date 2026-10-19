@@ -1,6 +1,6 @@
 'use strict';
 // Mídia: registro de id -> caminho e entrega com suporte a Range.
-// Só sai arquivo que esteja DENTRO do home_host do agente dono (ou de DGCLAW_WEB_DATA),
+// Só sai arquivo que esteja DENTRO do home_host do agente dono (ou de IACLAW_WEB_DATA),
 // conferido com realpath a cada pedido (link simbólico para fora é recusado).
 
 const crypto = require('node:crypto');

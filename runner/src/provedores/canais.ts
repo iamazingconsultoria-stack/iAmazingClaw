@@ -1,6 +1,6 @@
 // Os canais ligados na sessão principal (hoje só o Telegram oficial do Claude).
 //
-// Fonte única: `<casa>/.dgclaw/canais.json`, gravado pelo comando `dgclaw-agente
+// Fonte única: `<casa>/.iaclaw/canais.json`, gravado pelo comando `iaclaw-agente
 // canal telegram ligar|desligar`. O runner.json continua SÓ LEITURA e não tem campo
 // de canal. O arquivo é relido a cada spawn, então ligar ou desligar o canal vale
 // no próximo `POST /api/agents/<id>/reiniciar`, sem mexer no descritor.
@@ -8,7 +8,7 @@
 // O arquivo vem de uma pasta que o agente (um LLM com ferramentas) consegue
 // escrever, então é tratado como entrada hostil: lista fechada de campos, nada de
 // comando, executável, porta ou variável de ambiente vindo dele, e o
-// `estado_dir` tem que ficar dentro de `<casa>/.dgclaw/` depois de resolver
+// `estado_dir` tem que ficar dentro de `<casa>/.iaclaw/` depois de resolver
 // symlinks.
 import fs from "node:fs";
 import path from "node:path";
@@ -30,7 +30,7 @@ export const CANAL_TELEGRAM = "plugin:telegram@claude-plugins-official";
 export const CHAVE_TELEGRAM_NO_CACHE = "plugin:telegram:telegram";
 
 export function arquivoDeCanais(casa: string): string {
-  return path.join(casa, ".dgclaw", "canais.json");
+  return path.join(casa, ".iaclaw", "canais.json");
 }
 
 /** realpath de um caminho que pode ainda não existir: resolve o ancestral que existe e
@@ -74,7 +74,7 @@ export function lerCanais(casa: string, registrar = true): Canais {
     reg.erro(
       "canais",
       `${arquivo} não é um JSON válido: ${err instanceof Error ? err.message : err}`,
-      "religar o canal com 'dgclaw-agente canal telegram ligar' (ele regrava o arquivo); enquanto isso o Telegram fica DESLIGADO",
+      "religar o canal com 'iaclaw-agente canal telegram ligar' (ele regrava o arquivo); enquanto isso o Telegram fica DESLIGADO",
     );
     return { telegram: { ...DESLIGADO.telegram } };
   }
@@ -90,7 +90,7 @@ export function lerCanais(casa: string, registrar = true): Canais {
     reg.erro(
       "canais",
       `'telegram' em ${arquivo} não é um objeto (veio ${JSON.stringify(tg)})`,
-      "religar o canal com 'dgclaw-agente canal telegram ligar'; enquanto isso o Telegram fica DESLIGADO",
+      "religar o canal com 'iaclaw-agente canal telegram ligar'; enquanto isso o Telegram fica DESLIGADO",
     );
     return { telegram: { ...DESLIGADO.telegram } };
   }
@@ -105,7 +105,7 @@ export function lerCanais(casa: string, registrar = true): Canais {
       "canais",
       `${arquivo} tem tipo errado: telegram.ligado precisa ser true/false (veio ${JSON.stringify(t.ligado)}) e ` +
         `telegram.estado_dir precisa ser texto (veio ${JSON.stringify(t.estado_dir)})`,
-      "religar o canal com 'dgclaw-agente canal telegram ligar'; enquanto isso o Telegram fica DESLIGADO",
+      "religar o canal com 'iaclaw-agente canal telegram ligar'; enquanto isso o Telegram fica DESLIGADO",
     );
     return { telegram: { ...DESLIGADO.telegram } };
   }
@@ -116,20 +116,20 @@ export function lerCanais(casa: string, registrar = true): Canais {
     reg.erro(
       "canais",
       `telegram.ligado é true em ${arquivo}, mas falta telegram.estado_dir`,
-      "religar o canal com 'dgclaw-agente canal telegram ligar'; enquanto isso o Telegram fica DESLIGADO",
+      "religar o canal com 'iaclaw-agente canal telegram ligar'; enquanto isso o Telegram fica DESLIGADO",
     );
     return { telegram: { ...DESLIGADO.telegram } };
   }
   try {
-    const raiz = fs.realpathSync(path.join(casa, ".dgclaw"));
+    const raiz = fs.realpathSync(path.join(casa, ".iaclaw"));
     const resolvido = realpathParcial(estado);
     const rel = path.relative(raiz, resolvido);
     if (!rel || rel.startsWith("..") || path.isAbsolute(rel)) {
       reg.erro(
         "canais",
         `telegram.estado_dir '${estado}' (resolvido: ${resolvido}) fica FORA de ${raiz}`,
-        "o estado do Telegram tem que ficar dentro de <casa>/.dgclaw/ (symlink para fora também é recusado); " +
-          "religar o canal com 'dgclaw-agente canal telegram ligar'. Enquanto isso o Telegram fica DESLIGADO",
+        "o estado do Telegram tem que ficar dentro de <casa>/.iaclaw/ (symlink para fora também é recusado); " +
+          "religar o canal com 'iaclaw-agente canal telegram ligar'. Enquanto isso o Telegram fica DESLIGADO",
       );
       return { telegram: { ...DESLIGADO.telegram } };
     }
@@ -138,7 +138,7 @@ export function lerCanais(casa: string, registrar = true): Canais {
     reg.erro(
       "canais",
       `não consegui resolver telegram.estado_dir '${estado}': ${err instanceof Error ? err.message : err}`,
-      "conferir se <casa>/.dgclaw existe; enquanto isso o Telegram fica DESLIGADO",
+      "conferir se <casa>/.iaclaw existe; enquanto isso o Telegram fica DESLIGADO",
     );
     return { telegram: { ...DESLIGADO.telegram } };
   }
@@ -148,14 +148,14 @@ export function lerCanais(casa: string, registrar = true): Canais {
  *  o plugin faz polling mesmo sem `--channels`, e sem isto uma sessão paralela
  *  consumiria as mensagens do bot e as jogaria fora (mesma regra do launch.sh). */
 export function pastaTelegramDesligado(casa: string): string {
-  const pasta = path.join(casa, ".dgclaw", "telegram-desligado");
+  const pasta = path.join(casa, ".iaclaw", "telegram-desligado");
   try {
     fs.mkdirSync(pasta, { recursive: true });
   } catch (err) {
     log.erro(
       "canais",
       `não consegui criar ${pasta}: ${err instanceof Error ? err.message : err}`,
-      "conferir a permissão de escrita em <casa>/.dgclaw; sem a pasta o plugin do Telegram pode tentar usar o estado do canal verdadeiro",
+      "conferir a permissão de escrita em <casa>/.iaclaw; sem a pasta o plugin do Telegram pode tentar usar o estado do canal verdadeiro",
     );
   }
   return pasta;

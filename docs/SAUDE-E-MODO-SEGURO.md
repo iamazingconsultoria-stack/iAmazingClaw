@@ -78,8 +78,8 @@ arquivo inteiro; um transcript longo passa de 50 MB) e acha o último turno do a
 Quem administra roda o diagnóstico direto no transcript do agente, a partir do servidor:
 
 ```bash
-F=$(ls -t /var/lib/dgclaw/agentes/<slug>/home/.claude/projects/-home-agente/*.jsonl | head -1)
-python3 /opt/dgclaw/app/scripts/_lib/saude_sessao.py --json --jsonl "$F" --sem-checar-vida
+F=$(ls -t /var/lib/iaclaw/agentes/<slug>/home/.claude/projects/-home-agente/*.jsonl | head -1)
+python3 /opt/iaclaw/app/scripts/_lib/saude_sessao.py --json --jsonl "$F" --sem-checar-vida
 ```
 
 ## O que o dono faz
@@ -99,11 +99,11 @@ anterior. O código é um só (`scripts/_lib/reinicio.py`, ação `seguro`) e se
 painel e ao `scripts/modo-seguro.sh`. Passo a passo:
 
 1. **Quarentena.** A mensagem do dono que abriu o turno que travou vai para
-   `.dgclaw/quarentena/<data>.json`. Ela fica guardada, nunca é reenviada ao agente, e o painel
+   `.iaclaw/quarentena/<data>.json`. Ela fica guardada, nunca é reenviada ao agente, e o painel
    mostra ao dono qual foi (para ele reescrever, se ainda quiser).
-2. **O fio.** O `chat-tail.md` antigo é movido para `.dgclaw/modo-seguro/<data>/` e um novo é
+2. **O fio.** O `chat-tail.md` antigo é movido para `.iaclaw/modo-seguro/<data>/` e um novo é
    escrito só com a conversa até o último turno bom (`cortarDepoisDe`). Nada é apagado.
-3. **A marca.** `.dgclaw/modo-seguro.json` registra motivo, tipo, sessão anterior e o ponto de
+3. **A marca.** `.iaclaw/modo-seguro.json` registra motivo, tipo, sessão anterior e o ponto de
    corte. Quem lê a marca: `hooks/session-context.sh` (que, com a marca, só reinjeta o fio
    refeito e avisa o agente que ele está em modo de segurança) e `scripts/auto-compact.py`
    (que descarta qualquer recado de retomada nascido antes da marca).
@@ -134,7 +134,7 @@ disco e entregam o que acharam ao agente. Todas consultam a mesma regra,
 A regra tem dois critérios. **Sessão e horário:** o que a sessão anterior gravou depois do ponto
 de corte (corte vazio é a sessão inteira). **Texto:** qualquer trecho que repita 6 palavras
 seguidas da mensagem em quarentena (ou a mensagem inteira, se ela for curta), para as fontes que
-só guardam o texto. Ela vem de todo `.dgclaw/quarentena/*.json`, **para sempre**, e da marca
+só guardam o texto. Ela vem de todo `.iaclaw/quarentena/*.json`, **para sempre**, e da marca
 enquanto ela existir. Se o dono mandar o mesmo pedido de novo numa conversa nova, a escolha é
 dele: a regra só barra o que veio da conversa antiga.
 
@@ -145,19 +145,19 @@ vez, o próximo passo é a aba Socorro, ou quem cuida do servidor olhar a workin
 ## Para quem administra
 
 Os comandos rodam dentro do container do agente, como o usuário `agente`. O `modo-seguro.sh`
-lê do `config.sh` do agente o endereço do runner (gravado pelo `dgclaw agente criar`):
+lê do `config.sh` do agente o endereço do runner (gravado pelo `iaclaw agente criar`):
 
 ```bash
 SLUG=meuagente
-podman exec --user agente dgclaw-$SLUG bash /opt/dgclaw/app/scripts/modo-seguro.sh /home/agente/.dgclaw/config.sh --motivo "texto" --dry-run
+podman exec --user agente iaclaw-$SLUG bash /opt/iaclaw/app/scripts/modo-seguro.sh /home/agente/.iaclaw/config.sh --motivo "texto" --dry-run
 ```
 
 Tire o `--dry-run` para executar (com ele, o script mostra o plano sem mudar nada). Também aceita `--json`.
 Os outros dois comandos precisam do mesmo ambiente, então carregam o `config.sh` antes:
 
 ```bash
-podman exec --user agente dgclaw-$SLUG bash -c '. /home/agente/.dgclaw/config.sh; python3 /opt/dgclaw/app/scripts/_lib/reinicio.py encerrar-modo-seguro'   # encerra a marca à mão
-podman exec --user agente dgclaw-$SLUG bash -c '. /home/agente/.dgclaw/config.sh; python3 /opt/dgclaw/app/scripts/_lib/quarentena.py status'              # o que está em quarentena
+podman exec --user agente iaclaw-$SLUG bash -c '. /home/agente/.iaclaw/config.sh; python3 /opt/iaclaw/app/scripts/_lib/reinicio.py encerrar-modo-seguro'   # encerra a marca à mão
+podman exec --user agente iaclaw-$SLUG bash -c '. /home/agente/.iaclaw/config.sh; python3 /opt/iaclaw/app/scripts/_lib/quarentena.py status'              # o que está em quarentena
 ```
 
 Testes: `python3 scripts/_lib/test_saude_sessao.py`, `python3 scripts/_lib/test_reinicio.py` e

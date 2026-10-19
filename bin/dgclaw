@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# dgclaw: a linha de comando do IAClaw v1.
+# iaclaw: a linha de comando do IAClaw v1.
 #
 # Quem usa: o Admin (o agente de sistema), o IAClaw Web e a pessoa no terminal.
 # Cria e cuida dos agentes (cada um numa maquina propria, um container), a imagem
 # deles, a senha do painel e o "esta tudo de pe?". Por que bash: ver bin/README.md.
 #
-# Raiz falsa (testes): DGCLAW_RAIZ=<pasta> faz todo caminho de sistema morar dentro
+# Raiz falsa (testes): IACLAW_RAIZ=<pasta> faz todo caminho de sistema morar dentro
 # dela (lib/comum.sh). Nunca rode `agente criar` de verdade sem saber que a maquina
 # e a certa: ele cria container, rede e regra de firewall.
 
 # shellcheck source-path=SCRIPTDIR/..
 set -euo pipefail
 
-# A CLI e chamada por um symlink (/usr/local/bin/dgclaw); a raiz do app e a pasta
+# A CLI e chamada por um symlink (/usr/local/bin/iaclaw); a raiz do app e a pasta
 # acima de bin/ do arquivo REAL, venha a chamada de onde vier.
-DGCLAW_BIN_REAL="$(readlink -f "${BASH_SOURCE[0]}")"
-APP_DIR="$(cd "$(dirname "$DGCLAW_BIN_REAL")/.." && pwd)"
+IACLAW_BIN_REAL="$(readlink -f "${BASH_SOURCE[0]}")"
+APP_DIR="$(cd "$(dirname "$IACLAW_BIN_REAL")/.." && pwd)"
 
 # shellcheck source=lib/comum.sh
 . "$APP_DIR/lib/comum.sh"
@@ -24,7 +24,7 @@ APP_DIR="$(cd "$(dirname "$DGCLAW_BIN_REAL")/.." && pwd)"
 
 # Tempo maximo de espera (segundos) do systemd e do /api/saude de dentro do agente.
 # Variavel so para os testes nao esperarem um minuto de verdade.
-TEMPO_ESPERA="${DGCLAW_TEMPO_ESPERA:-60}"
+TEMPO_ESPERA="${IACLAW_TEMPO_ESPERA:-60}"
 
 UID_DENTRO=1001      # uid do usuario `agente` dentro do container
 FAIXA_UID=65536
@@ -38,15 +38,15 @@ DG_CASAS="$DG_LIB/agentes"
 # --- ajuda ---------------------------------------------------------------------
 ajuda() {
     cat <<'FIM'
-dgclaw: cria e cuida dos agentes do IAClaw.
+iaclaw: cria e cuida dos agentes do IAClaw.
 
-Uso:  dgclaw [--ensaio] <comando> [opcoes]
+Uso:  iaclaw [--ensaio] <comando> [opcoes]
 
   --ensaio    mostra o que faria, passo a passo, sem mudar nada (vale em qualquer comando)
   --ajuda     mostra este texto
 
 Agentes
-  dgclaw agente criar <slug> --nome "<Nome>" [opcoes]
+  iaclaw agente criar <slug> --nome "<Nome>" [opcoes]
       Cria um agente novo: uma maquina propria, com painel e conversa. Opcoes:
         --provedor claude|codex          (padrao: claude)
         --auth assinatura|api            (padrao: assinatura)
@@ -54,49 +54,49 @@ Agentes
         --papel "<o que ele faz>"        --jeito "<como ele fala>"
         --dono "<como ele chama voce>"   --canal chat|telegram|whatsapp (padrao: chat)
         --avatar <emoji ou letra>        --cor "#3b82f6"
-      Exemplo:  dgclaw agente criar ana --nome "Ana" --papel "organiza a minha agenda" --dono "Marta"
+      Exemplo:  iaclaw agente criar ana --nome "Ana" --papel "organiza a minha agenda" --dono "Marta"
       Rodar de novo o mesmo comando continua de onde parou, sem duplicar nada.
 
-  dgclaw agente listar [--json]          lista os agentes e se estao de pe
-      Exemplo:  dgclaw agente listar
+  iaclaw agente listar [--json]          lista os agentes e se estao de pe
+      Exemplo:  iaclaw agente listar
 
-  dgclaw agente parar|iniciar|reiniciar <slug>
-      Exemplo:  dgclaw agente reiniciar ana
+  iaclaw agente parar|iniciar|reiniciar <slug>
+      Exemplo:  iaclaw agente reiniciar ana
 
-  dgclaw agente reparar <slug>           regrava o config.sh e refaz a parte de dentro (runner, painel e rotinas)
-      Exemplo:  dgclaw agente reparar ana
+  iaclaw agente reparar <slug>           regrava o config.sh e refaz a parte de dentro (runner, painel e rotinas)
+      Exemplo:  iaclaw agente reparar ana
 
-  dgclaw agente cofre <slug> guardar|revogar|listar|aplicar [NOME] [opcoes]
+  iaclaw agente cofre <slug> guardar|revogar|listar|aplicar [NOME] [opcoes]
       Guarda, revoga ou lista as chaves de API do agente (o valor vem SEMPRE pelo STDIN, nunca na linha).
       aplicar reinicia o agente para ele passar a usar o cofre. Opcoes: --provedor <id> --aplicar --quem "<texto>" --json
       Saida: 0 deu certo, 1 recusa (o motivo vem escrito), 2 uso errado.
-      Exemplo:  printf %s "$CHAVE" | dgclaw agente cofre ana guardar OPENAI_API_KEY --aplicar
+      Exemplo:  printf %s "$CHAVE" | iaclaw agente cofre ana guardar OPENAI_API_KEY --aplicar
 
-  dgclaw agente remover <slug> [--sim]   tira o agente do ar. Nao apaga: a casa dele vai
-      para /var/lib/dgclaw/aposentados/. Pede confirmacao quando ha terminal.
-      Exemplo:  dgclaw agente remover ana --sim
+  iaclaw agente remover <slug> [--sim]   tira o agente do ar. Nao apaga: a casa dele vai
+      para /var/lib/iaclaw/aposentados/. Pede confirmacao quando ha terminal.
+      Exemplo:  iaclaw agente remover ana --sim
 
 Dominio do painel
-  dgclaw dominio [mostrar]               mostra o dominio atual do painel e o IP publico da VPS
-  dgclaw dominio trocar <nome> [--sem-conferir-dns]
+  iaclaw dominio [mostrar]               mostra o dominio atual do painel e o IP publico da VPS
+  iaclaw dominio trocar <nome> [--sem-conferir-dns]
       Passa o painel para um dominio proprio. Antes, o DNS do nome precisa apontar para o IP da VPS
       (registro tipo A); o comando confere e, se nao apontar, explica o que falta e nao muda nada.
       Depois reescreve o Caddy, recarrega, grava o dominio e espera o HTTPS (o certificado sai sozinho).
-      Exemplo:  dgclaw dominio trocar painel.minhaempresa.com.br
+      Exemplo:  iaclaw dominio trocar painel.minhaempresa.com.br
 
 Imagem dos agentes
-  dgclaw imagem status [--exigir-pronta] diz se a imagem esta pronta, construindo ou falhou
-  dgclaw imagem construir [--agora]      constroi a imagem (em segundo plano, ou aqui com --agora)
+  iaclaw imagem status [--exigir-pronta] diz se a imagem esta pronta, construindo ou falhou
+  iaclaw imagem construir [--agora]      constroi a imagem (em segundo plano, ou aqui com --agora)
 
 Painel
-  dgclaw primeiro-acesso                 gera um link novo de primeiro acesso (uso unico, vale 30 min)
+  iaclaw primeiro-acesso                 gera um link novo de primeiro acesso (uso unico, vale 30 min)
       O link antigo deixa de valer. Abra, cadastre a senha no navegador e voce ja entra no painel.
-      Exemplo:  sudo dgclaw primeiro-acesso
-  dgclaw senha [trocar]                  troca a senha do painel (a nova senha vem pelo STDIN)
-      Exemplo:  printf '%s\n' "minha senha nova" | dgclaw senha trocar
+      Exemplo:  sudo iaclaw primeiro-acesso
+  iaclaw senha [trocar]                  troca a senha do painel (a nova senha vem pelo STDIN)
+      Exemplo:  printf '%s\n' "minha senha nova" | iaclaw senha trocar
 
 Geral
-  dgclaw status                          confere se tudo esta de pe (sai com erro se algo essencial caiu)
+  iaclaw status                          confere se tudo esta de pe (sai com erro se algo essencial caiu)
 FIM
 }
 
@@ -119,10 +119,10 @@ exigir_ferramentas() {
 # Na primeira criacao nada disso existe e a checagem passa sem custo.
 exigir_casa_sem_link() {
     local casa="$1" h="$2" slug="$3" refazer="$4" p real
-    for p in "$casa" "$h" "$h/.dgclaw" "$h/.dgclaw/panel" "$h/.dgclaw/logs" "$h/.plataforma" \
+    for p in "$casa" "$h" "$h/.iaclaw" "$h/.iaclaw/panel" "$h/.iaclaw/logs" "$h/.plataforma" \
              "$h/.plataforma/dgchat" "$h/.claude" "$h/.codex" "$h/memory" \
-             "$h/.dgclaw/config.sh" "$h/.dgclaw/panel/config.json" "$h/.dgclaw/logs/permissoes.log" \
-             "$h/.dgclaw/canal-desejado" "$h/.plataforma/dgchat.mcp.json" "$h/.plataforma/identidade.md" \
+             "$h/.iaclaw/config.sh" "$h/.iaclaw/panel/config.json" "$h/.iaclaw/logs/permissoes.log" \
+             "$h/.iaclaw/canal-desejado" "$h/.plataforma/dgchat.mcp.json" "$h/.plataforma/identidade.md" \
              "$h/.claude/settings.json" "$h/.claude/settings.local.json" \
              "$h/AGENT.md" "$h/CLAUDE.md" "$h/AGENTS.md" "$h/MEMORY.md"; do
         if [ -L "$p" ]; then
@@ -155,7 +155,7 @@ copiar_segredo() {
         printf '   [ensaio] copiaria o segredo %s para %s (modo %s)\n' "$(basename "$origem")" "$destino" "$modo"
         return 0
     fi
-    [ -s "$origem" ] || falha "o segredo $origem nao existe ou esta vazio." "rode de novo: dgclaw agente criar $C_SLUG"
+    [ -s "$origem" ] || falha "o segredo $origem nao existe ou esta vazio." "rode de novo: iaclaw agente criar $C_SLUG"
     escrever_arquivo "$destino" "$modo" "$quem" <"$origem"
 }
 
@@ -296,7 +296,7 @@ renderizar_template() {
     sed \
         -e 's|^Voce conversa pelo Telegram e vive 24/7 numa VPS\.$|Voce conversa com {{DONO}} pelo painel (aba Conversa) e vive 24/7 num servidor.\n\n## Seu papel\n\n{{PAPEL}}|' \
         -e 's|^- So o {{DONO}} fala com voce (a lista de permissao do Telegram garante isso)\.|- So o {{DONO}} fala com voce, pelo painel.|' \
-        -e 's|systemctl restart dgclaw-{{SLUG}}\.service|systemctl restart dgclaw-runner.service|' \
+        -e 's|systemctl restart iaclaw-{{SLUG}}\.service|systemctl restart iaclaw-runner.service|' \
         -e "s|{{NOME}}|$nome|g" \
         -e "s|{{SLUG}}|$slug|g" \
         -e "s|{{DONO}}|$dono|g" \
@@ -304,7 +304,7 @@ renderizar_template() {
         -e "s|{{PAPEL}}|$papel|g" \
         -e "s|{{PERSONALIDADE}}|$jeito|g" \
         -e "s|{{WORKSPACE}}|/home/agente|g" \
-        -e "s|{{SCRIPTS_DIR}}|/opt/dgclaw/app/scripts|g" \
+        -e "s|{{SCRIPTS_DIR}}|/opt/iaclaw/app/scripts|g" \
         -e "s|{{TIMEZONE}}|America/Sao_Paulo|g" \
         -e "s|{{CANAL_OFICIAL}}|o painel (aba Conversa)|g" \
         -e 's|{{[A-Za-z_]*}}||g' \
@@ -394,24 +394,24 @@ gerar_runner_json() {
                              DGCHAT_OUTBOUND: "/home/agente/.plataforma/dgchat/outbound.jsonl",
                              DGCHAT_ENTREGA: "disco",
                              CODEX_HOME: "/home/agente/.codex",
-                             DGCLAW_WORKSPACE: "/home/agente",
-                             DGCLAW_CONFIG: "/home/agente/.dgclaw/config.sh",
-                             DGCLAW_AGENTE_ID: $slug,
-                             DGCLAW_RUNNER_URL: "http://127.0.0.1:4300",
-                             RUNNER_TOKEN_FILE: "/run/dgclaw/segredos/runner.token"},
-                  tags: ["dgclaw", $slug], cofre: []}}'
+                             IACLAW_WORKSPACE: "/home/agente",
+                             IACLAW_CONFIG: "/home/agente/.iaclaw/config.sh",
+                             IACLAW_AGENTE_ID: $slug,
+                             IACLAW_RUNNER_URL: "http://127.0.0.1:4300",
+                             RUNNER_TOKEN_FILE: "/run/iaclaw/segredos/runner.token"},
+                  tags: ["iaclaw", $slug], cofre: []}}'
 }
 
 gerar_mcp_json() {
     # shellcheck disable=SC2016 # o $slug e variavel do jq
     jq -n --arg slug "$C_SLUG" '
         {mcpServers: {dgchat: {command: "node",
-            args: ["/opt/dgclaw/app/scripts/dgchat-mcp/server.mjs"],
+            args: ["/opt/iaclaw/app/scripts/dgchat-mcp/server.mjs"],
             env: {DGCHAT_AGENT: $slug,
                   DGCHAT_OUTBOUND: "/home/agente/.plataforma/dgchat/outbound.jsonl"}}}}'
 }
 
-# Escolhido o minimo que os scripts do plugin exigem (DGCLAW_SLUG, WORKSPACE, NAME) mais
+# Escolhido o minimo que os scripts do plugin exigem (IACLAW_SLUG, WORKSPACE, NAME) mais
 # o que eles leem para falar com o dono e achar o servico. Sem Telegram: o canal do
 # agente e o painel. Aspas simples nos valores: nome e dono vem da pessoa e podem
 # ter `$` ou crase.
@@ -419,27 +419,27 @@ gerar_config_sh() {
     local nome dono
     nome="${C_NOME//\'/\'\\\'\'}"; dono="${C_DONO_TEXTO//\'/\'\\\'\'}"
     cat <<EOF
-# Config da camada IAClaw do agente ${C_SLUG}. Gerado por: dgclaw agente criar.
-export DGCLAW_NAME='${nome}'
-export DGCLAW_SLUG='${C_SLUG}'
-export DGCLAW_WORKSPACE='/home/agente'
-export DGCLAW_PLUGIN_ROOT='/opt/dgclaw/app'
-export DGCLAW_OWNER='${dono}'
-export DGCLAW_CHAT_ID='c_${C_SLUG}'
-export DGCLAW_SERVICE='dgclaw-runner.service'
+# Config da camada IAClaw do agente ${C_SLUG}. Gerado por: iaclaw agente criar.
+export IACLAW_NAME='${nome}'
+export IACLAW_SLUG='${C_SLUG}'
+export IACLAW_WORKSPACE='/home/agente'
+export IACLAW_PLUGIN_ROOT='/opt/iaclaw/app'
+export IACLAW_OWNER='${dono}'
+export IACLAW_CHAT_ID='c_${C_SLUG}'
+export IACLAW_SERVICE='iaclaw-runner.service'
 # A sessao viva e o runner deste container. Sem estas tres, o inject.py e o reinicio.py
 # caem no modo tiocsti: o batimento e a reflexao nao digitam em lugar nenhum e o modo de
 # seguranca vira um systemctl restart que traz a conversa envenenada de volta.
-export DGCLAW_INJECT_MODE='bunker'
-export DGCLAW_BUNKER_URL='http://127.0.0.1:4300'
-export DGCLAW_BUNKER_CARD='${C_SLUG}'
+export IACLAW_INJECT_MODE='bunker'
+export IACLAW_BUNKER_URL='http://127.0.0.1:4300'
+export IACLAW_BUNKER_CARD='${C_SLUG}'
 # O runner cobra Bearer em toda rota; rotinas e scripts do plugin leem o token deste arquivo.
-export RUNNER_TOKEN_FILE='/run/dgclaw/segredos/runner.token'
-export DGCLAW_PROVEDOR='${C_PROVEDOR}'
-export DGCLAW_AUTH='${C_AUTH}'
-export DGCLAW_MODEL='${C_MODELO}'
-export DGCLAW_TZ='America/Sao_Paulo'
-export DGCLAW_AUTO_RECOVERY='on'
+export RUNNER_TOKEN_FILE='/run/iaclaw/segredos/runner.token'
+export IACLAW_PROVEDOR='${C_PROVEDOR}'
+export IACLAW_AUTH='${C_AUTH}'
+export IACLAW_MODEL='${C_MODELO}'
+export IACLAW_TZ='America/Sao_Paulo'
+export IACLAW_AUTO_RECOVERY='on'
 EOF
 }
 
@@ -452,24 +452,24 @@ gerar_painel_config() {
     # shellcheck disable=SC2016 # os $ sao variaveis do jq
     jq -n --arg nome "$C_NOME" --arg slug "$C_SLUG" --arg dono "$C_DONO_TEXTO" --arg sal "$sal" '
         {agentName: $nome, agentSlug: $slug, agentDir: "/home/agente", creatorName: $dono,
-         authSalt: $sal, chat: ("c_" + $slug), cofreUnidade: "dgclaw-runner.service",
+         authSalt: $sal, chat: ("c_" + $slug), cofreUnidade: "iaclaw-runner.service",
          bunkerCard: $slug, bunkerUrl: "http://127.0.0.1:4300",
-         runnerTokenFile: "/run/dgclaw/segredos/runner.token",
+         runnerTokenFile: "/run/iaclaw/segredos/runner.token",
          timezoneOffsetHours: -3, schedule: []}'
 }
 
 gerar_painel_env() {
     cat <<EOF
-DGCLAW_PANEL_PORT=8300
-DGCLAW_PANEL_HOST=0.0.0.0
-DGCLAW_PANEL_BASE=/p/${C_SLUG}
-DGCLAW_PANEL_PROXY_SECRET_FILE=/run/dgclaw/segredos/proxy.segredo
-DGCLAW_PANEL_CONFIG=/home/agente/.dgclaw/panel/config.json
-DGCLAW_BUNKER_URL=http://127.0.0.1:4300
-DGCLAW_BUNKER_CARD=${C_SLUG}
-RUNNER_TOKEN_FILE=/run/dgclaw/segredos/runner.token
+IACLAW_PANEL_PORT=8300
+IACLAW_PANEL_HOST=0.0.0.0
+IACLAW_PANEL_BASE=/p/${C_SLUG}
+IACLAW_PANEL_PROXY_SECRET_FILE=/run/iaclaw/segredos/proxy.segredo
+IACLAW_PANEL_CONFIG=/home/agente/.iaclaw/panel/config.json
+IACLAW_BUNKER_URL=http://127.0.0.1:4300
+IACLAW_BUNKER_CARD=${C_SLUG}
+RUNNER_TOKEN_FILE=/run/iaclaw/segredos/runner.token
 # Liga o cofre em "modo host": o painel so le os nomes que o IAClaw Web escreve e recusa guardar valor.
-DGCLAW_COFRE_NOMES=/run/dgclaw/config/cofre-nomes
+IACLAW_COFRE_NOMES=/run/iaclaw/config/cofre-nomes
 HOME=/home/agente
 TZ=America/Sao_Paulo
 EOF
@@ -487,10 +487,10 @@ montar_casa() {
     # reescrito por ele. O estado do runner vai para home/.plataforma/runner-state.json.
     criar_pasta 755 0:0 "$casa/runner"
     criar_pasta 700 "$ug" "$h" "$casa/segredos" "$h/.claude" "$h/.codex"
-    criar_pasta 755 "$ug" "$h/.plataforma" "$h/.plataforma/dgchat" "$h/.dgclaw/logs" \
-        "$h/.dgclaw/panel" "$h/memory"
-    # .dgclaw e do agente e so dele (700): o dgclaw-agente grava canais.json ali dentro.
-    criar_pasta 700 "$ug" "$h/.dgclaw"
+    criar_pasta 755 "$ug" "$h/.plataforma" "$h/.plataforma/dgchat" "$h/.iaclaw/logs" \
+        "$h/.iaclaw/panel" "$h/memory"
+    # .iaclaw e do agente e so dele (700): o iaclaw-agente grava canais.json ali dentro.
+    criar_pasta 700 "$ug" "$h/.iaclaw"
     ok "casa do agente em $casa (dono: uid $C_UID_HOST, visto de fora)"
 
     # settings.json nasce pronto e de dono root DO HOST (la dentro aparece como
@@ -529,13 +529,13 @@ montar_identidade() {
     gerar_identidade
     gerar_runner_json | escrever_arquivo "$C_CASA/runner/runner.json" 444 0:0
     gerar_mcp_json | escrever_arquivo "$h/.plataforma/dgchat.mcp.json" 644 "$ug"
-    gerar_config_sh | escrever_arquivo "$h/.dgclaw/config.sh" 644 "$ug"
-    if [ "$ENSAIO" = 1 ] || [ ! -e "$h/.dgclaw/panel/config.json" ]; then
-        gerar_painel_config | escrever_arquivo "$h/.dgclaw/panel/config.json" 644 "$ug"
+    gerar_config_sh | escrever_arquivo "$h/.iaclaw/config.sh" 644 "$ug"
+    if [ "$ENSAIO" = 1 ] || [ ! -e "$h/.iaclaw/panel/config.json" ]; then
+        gerar_painel_config | escrever_arquivo "$h/.iaclaw/panel/config.json" 644 "$ug"
     fi
     # Canais externos (Telegram, WhatsApp) quem liga e a skill de canais; aqui so fica anotado.
     if [ "$C_CANAL" != chat ]; then
-        printf '%s\n' "$C_CANAL" | escrever_arquivo "$h/.dgclaw/canal-desejado" 644 "$ug"
+        printf '%s\n' "$C_CANAL" | escrever_arquivo "$h/.iaclaw/canal-desejado" 644 "$ug"
     fi
     ok "identidade, configuracao do runner e do painel escritas"
     gmail_so_leitura
@@ -554,7 +554,7 @@ gmail_so_leitura() {
         return 0
     fi
     if [ -e "$alvo" ]; then
-        info "Gmail: $alvo ja existe, regras mantidas (para ver: podman exec -u agente dgclaw-$C_SLUG bash /opt/dgclaw/app/scripts/gmail-permissao.sh /home/agente/.dgclaw/config.sh estado)"
+        info "Gmail: $alvo ja existe, regras mantidas (para ver: podman exec -u agente iaclaw-$C_SLUG bash /opt/iaclaw/app/scripts/gmail-permissao.sh /home/agente/.iaclaw/config.sh estado)"
         return 0
     fi
     [ -f "$script" ] || falha "nao achei $script, que deixa o Gmail do agente so leitura." \
@@ -563,15 +563,15 @@ gmail_so_leitura() {
     # O config.sh da casa fala em /home/agente (caminho de dentro). Aqui fora o script
     # precisa da casa vista do host, senao o registro iria parar num /home/agente do host.
     cfg="$(mktemp "$C_CASA/.gmail-config.XXXXXX")"
-    printf "export DGCLAW_WORKSPACE='%s'\n" "$h" >"$cfg"
-    DGCLAW_GMAIL_SETTINGS="$alvo" DGCLAW_GMAIL_SEM_AVISO=1 bash "$script" "$cfg" leitura >/dev/null || rc=$?
+    printf "export IACLAW_WORKSPACE='%s'\n" "$h" >"$cfg"
+    IACLAW_GMAIL_SETTINGS="$alvo" IACLAW_GMAIL_SEM_AVISO=1 bash "$script" "$cfg" leitura >/dev/null || rc=$?
     rm -f "$cfg"
     [ "$rc" -eq 0 ] || falha "o $script terminou com codigo $rc ao gravar $alvo." \
         "leia a mensagem dele acima; depois rode de novo o mesmo comando. Sem isso o agente poderia enviar e-mail sem o dono liberar."
     chmod 644 "$alvo"
     dono "$ug" "$alvo"
     # O script tambem anota a mudanca no registro da casa; o registro e do agente.
-    if [ -e "$h/.dgclaw/logs/permissoes.log" ]; then dono "$ug" "$h/.dgclaw/logs/permissoes.log"; fi
+    if [ -e "$h/.iaclaw/logs/permissoes.log" ]; then dono "$ug" "$h/.iaclaw/logs/permissoes.log"; fi
     ok "Gmail so leitura (enviar, responder e apagar bloqueados em $alvo)"
 }
 
@@ -586,7 +586,7 @@ montar_segredos() {
 }
 
 criar_rede() {
-    local rede="dgclaw-$C_SLUG"
+    local rede="iaclaw-$C_SLUG"
     if [ "$ENSAIO" != 1 ] && podman network exists "$rede" >/dev/null 2>&1; then
         info "a rede $rede ja existe"
         return 0
@@ -597,7 +597,7 @@ criar_rede() {
 }
 
 criar_container() {
-    local c="dgclaw-$C_SLUG" casa="$C_CASA" ub="$C_UID_BASE"
+    local c="iaclaw-$C_SLUG" casa="$C_CASA" ub="$C_UID_BASE"
     if [ "$ENSAIO" != 1 ] && podman container exists "$c" >/dev/null 2>&1; then
         info "o container $c ja existe, so garanto que esta ligado"
     else
@@ -605,11 +605,11 @@ criar_container() {
             --name "$c" --hostname "$C_SLUG"
             --uidmap "0:$ub:$FAIXA_UID" --gidmap "0:$ub:$FAIXA_UID"
             --volume "$casa/home:/home/agente:rw"
-            --volume "$casa/runner:/etc/dgclaw-runner:ro"
-            --volume "$casa/segredos:/run/dgclaw/segredos:ro"
-            --volume "$casa/cofre:/run/dgclaw/cofre:ro"
-            --volume "$casa/config:/run/dgclaw/config:ro"
-            --network "dgclaw-$C_SLUG"
+            --volume "$casa/runner:/etc/iaclaw-runner:ro"
+            --volume "$casa/segredos:/run/iaclaw/segredos:ro"
+            --volume "$casa/cofre:/run/iaclaw/cofre:ro"
+            --volume "$casa/config:/run/iaclaw/config:ro"
+            --network "iaclaw-$C_SLUG"
             --publish "127.0.0.1:$C_PORTA_RUNNER:4300"
             --publish "127.0.0.1:$C_PORTA_PAINEL:8300"
             --memory 2g --cpus 1.0 --pids-limit 1024 --restart unless-stopped
@@ -618,8 +618,8 @@ criar_container() {
             # curl do agente falharia com "connection refused".
             --http-proxy=false
             --tmpfs /run --tmpfs /run/lock --systemd always
-            --env "DGCLAW_SLUG=$C_SLUG" --env "TZ=America/Sao_Paulo"
-            "$DGCLAW_IMAGEM")
+            --env "IACLAW_SLUG=$C_SLUG" --env "TZ=America/Sao_Paulo"
+            "$IACLAW_IMAGEM")
         executar podman "${args[@]}" >/dev/null
         ok "container $c criado (portas so em 127.0.0.1: runner $C_PORTA_RUNNER, painel $C_PORTA_PAINEL)"
     fi
@@ -627,7 +627,7 @@ criar_container() {
 }
 
 # Tempo (segundos) que o `iniciar` fica olhando se o container caiu logo na partida.
-TEMPO_PARTIDA="${DGCLAW_TEMPO_PARTIDA:-5}"
+TEMPO_PARTIDA="${IACLAW_TEMPO_PARTIDA:-5}"
 
 # estado_saida <container>: imprime "<estado> <codigo>" do podman (vazio se nao respondeu).
 # O erro do inspect e tolerado: container que ainda nao existe ou podman ocupado so quer
@@ -643,17 +643,17 @@ explicar_saida_255() {
     read -r est cod < <(estado_saida "$c") || true
     case "$est" in exited|stopped) ;; *) return 0 ;; esac
     [ "$cod" = 255 ] || return 0
-    local slug="${c#dgclaw-}" uso lim
+    local slug="${c#iaclaw-}" uso lim
     uso="$(inotify_uso_root)"; lim="$(inotify_limite)"
     falha "o container $c saiu com codigo 255 logo na partida. A causa mais comum e falta de inotify: o root usa $uso de ${lim:-?} instancias (cada agente gasta de 5 a 6)." \
-        "suba o limite com: sysctl -w fs.inotify.max_user_instances=1024 (e grave em /etc/sysctl.d/90-dgclaw-inotify.conf, o instalador grava esse arquivo). Depois: dgclaw agente iniciar $slug"
+        "suba o limite com: sysctl -w fs.inotify.max_user_instances=1024 (e grave em /etc/sysctl.d/90-iaclaw-inotify.conf, o instalador grava esse arquivo). Depois: iaclaw agente iniciar $slug"
 }
 
 rodar_firewall() {
-    if [ -n "${DGCLAW_FIREWALL_CMD:-}" ]; then
-        executar bash -c "$DGCLAW_FIREWALL_CMD"
+    if [ -n "${IACLAW_FIREWALL_CMD:-}" ]; then
+        executar bash -c "$IACLAW_FIREWALL_CMD"
     elif [ -n "$R" ]; then
-        info "raiz falsa em uso (DGCLAW_RAIZ): firewall nao aplicado"
+        info "raiz falsa em uso (IACLAW_RAIZ): firewall nao aplicado"
     elif [ -f "$APP_DIR/lib/firewall.sh" ]; then
         executar bash "$APP_DIR/lib/firewall.sh" >/dev/null
         ok "regras de firewall aplicadas"
@@ -707,19 +707,19 @@ vida_script() {
     cat <<'DENTRO'
 set -euo pipefail
 CASA=/home/agente
-CONFIG="$CASA/.dgclaw/config.sh"
-INST=/opt/dgclaw/app/scripts/install-timers.sh
+CONFIG="$CASA/.iaclaw/config.sh"
+INST=/opt/iaclaw/app/scripts/install-timers.sh
 [ -f "$CONFIG" ] || { echo "falta $CONFIG dentro do agente (a casa dele nao foi montada)." >&2; exit 1; }
 [ -f "$INST" ] || { echo "falta $INST dentro da imagem (a imagem esta incompleta ou velha)." >&2; exit 1; }
 
 bash "$INST" "$CONFIG" >/dev/null </dev/null  # sem o STDIN: ele e o resto deste script
 # O install-timers cria a pasta de logs como root; a casa e do agente.
-chown -R agente:agente "$CASA/.dgclaw/logs"
+chown -R agente:agente "$CASA/.iaclaw/logs"
 
 # As unidades das rotinas nascem com User=root e HOME=/root (no host o IAClaw roda
 # como root). Aqui viram do proprio agente, senao cada script escreve na casa dele
 # com dono root e, dois dias depois, ele nao consegue mais editar a propria memoria.
-for u in /etc/systemd/system/dgclaw-*.service; do
+for u in /etc/systemd/system/iaclaw-*.service; do
     [ -f "$u" ] || continue
     sed -i 's|^User=root$|User=agente|; s|^Environment=HOME=/root$|Environment=HOME=/home/agente|' "$u"
 done
@@ -730,7 +730,7 @@ done
 mkdir -p "$CASA/.claude/skills"
 chown agente:agente "$CASA/.claude" "$CASA/.claude/skills"
 for s in agenda aprender memory avatar report slide-animado site-animado video-animado groq-audio gemini-gratuito visuais-na-conversa; do
-    origem="/opt/dgclaw/app/skills/$s"
+    origem="/opt/iaclaw/app/skills/$s"
     alvo="$CASA/.claude/skills/$s"
     [ -f "$origem/SKILL.md" ] || { echo "aviso: a skill $s nao esta na imagem ($origem); sigo sem ela." >&2; continue; }
     if [ -e "$alvo" ] && [ ! -L "$alvo" ]; then echo "aviso: $alvo ja existe e nao e link; deixo como esta." >&2; continue; fi
@@ -741,7 +741,7 @@ done
 systemctl daemon-reload
 # --now porque o container ja esta de pe: so `enable` deixaria o runner esperando um
 # reboot que ninguem vai dar.
-systemctl enable --now dgclaw-runner.service dgclaw-painel.service >/dev/null
+systemctl enable --now iaclaw-runner.service iaclaw-painel.service >/dev/null
 echo "rotinas, runner e painel instalados"
 DENTRO
 }
@@ -752,10 +752,10 @@ DENTRO
 plugin_telegram_script() {
     cat <<'DENTRO'
 set -euo pipefail
-CONFIG=/home/agente/.dgclaw/config.sh
+CONFIG=/home/agente/.iaclaw/config.sh
 # shellcheck disable=SC1090
 [ -f "$CONFIG" ] && . "$CONFIG"
-if [ "${DGCLAW_PROVEDOR:-claude}" != claude ]; then echo "agente do Codex: o plugin do Telegram nao se aplica"; exit 0; fi
+if [ "${IACLAW_PROVEDOR:-claude}" != claude ]; then echo "agente do Codex: o plugin do Telegram nao se aplica"; exit 0; fi
 command -v claude >/dev/null || { echo "o programa 'claude' nao esta na imagem" >&2; exit 1; }
 # </dev/null: este script chega por STDIN (bash -s). Um comando que lesse a entrada
 # (uma pergunta de confirmacao, por exemplo) comeria as linhas seguintes do script.
@@ -777,15 +777,15 @@ DENTRO
 }
 
 instalar_vida() {
-    local c="dgclaw-$1"
+    local c="iaclaw-$1"
     if [ "$ENSAIO" = 1 ]; then
-        info "[ensaio] instalaria dentro de $c as rotinas (install-timers.sh) e ligaria dgclaw-runner e dgclaw-painel"
+        info "[ensaio] instalaria dentro de $c as rotinas (install-timers.sh) e ligaria iaclaw-runner e iaclaw-painel"
         return 0
     fi
     local rc=0
     vida_script | podman exec -i "$c" bash -s || rc=$?
     if [ "$rc" -ne 0 ]; then
-        aviso "a parte de dentro do agente (rotinas, runner, painel) nao terminou (codigo $rc). O agente continua criado. Para refazer so isso: dgclaw agente reparar $1"
+        aviso "a parte de dentro do agente (rotinas, runner, painel) nao terminou (codigo $rc). O agente continua criado. Para refazer so isso: iaclaw agente reparar $1"
         return 1
     fi
     # O Telegram e opcional: se o plugin nao instalar, o agente segue de pe e o canal
@@ -793,7 +793,7 @@ instalar_vida() {
     rc=0
     plugin_telegram_script | podman exec -i "$c" bash -s || rc=$?
     if [ "$rc" -ne 0 ]; then
-        aviso "nao consegui pre-instalar o plugin do Telegram no agente $1 (codigo $rc). O agente funciona pelo painel; o Telegram pode ser ligado depois. Para tentar de novo: dgclaw agente reparar $1"
+        aviso "nao consegui pre-instalar o plugin do Telegram no agente $1 (codigo $rc). O agente funciona pelo painel; o Telegram pode ser ligado depois. Para tentar de novo: iaclaw agente reparar $1"
     fi
     return 0
 }
@@ -803,14 +803,14 @@ instalar_vida() {
 # --http-proxy=false) e o api.anthropic.com respondendo. Nao para o criar: o agente
 # fica de pe e o aviso diz o que olhar.
 conferir_saida_internet() {
-    local c="dgclaw-$1" proxies rc=0
+    local c="iaclaw-$1" proxies rc=0
     if [ "$ENSAIO" = 1 ]; then
         info "[ensaio] conferiria dentro de $c: env | grep -i proxy vazio e curl https://api.anthropic.com respondendo"
         return 0
     fi
     proxies="$(podman exec --user agente "$c" env 2>/dev/null | grep -i '_proxy=' | cut -d= -f1 | tr '\n' ' ' || true)"
     if [ -n "$proxies" ]; then
-        aviso "o agente $1 nasceu com variavel de proxy no ambiente ($proxies). Um proxy do host nao existe la dentro e as chamadas ao provedor vao falhar. Confira se o container foi criado com --http-proxy=false (podman inspect $c --format '{{.Config.Env}}') e recrie: dgclaw agente remover $1 && dgclaw agente criar $1 ..."
+        aviso "o agente $1 nasceu com variavel de proxy no ambiente ($proxies). Um proxy do host nao existe la dentro e as chamadas ao provedor vao falhar. Confira se o container foi criado com --http-proxy=false (podman inspect $c --format '{{.Config.Env}}') e recrie: iaclaw agente remover $1 && iaclaw agente criar $1 ..."
     else
         ok "sem variavel de proxy dentro do agente"
     fi
@@ -818,17 +818,17 @@ conferir_saida_internet() {
     if [ "$rc" -eq 0 ]; then
         ok "o agente alcanca https://api.anthropic.com"
     else
-        aviso "de dentro do agente $1, o curl em https://api.anthropic.com falhou (codigo $rc: $(head -c 200 "$C_CASA/.curl-erro" | tr '\n' ' ')). Sem isso ele nao conversa. Confira o DNS e a saida do servidor (curl https://api.anthropic.com no host) e as regras do firewall: dgclaw status. Depois: dgclaw agente reiniciar $1"
+        aviso "de dentro do agente $1, o curl em https://api.anthropic.com falhou (codigo $rc: $(head -c 200 "$C_CASA/.curl-erro" | tr '\n' ' ')). Sem isso ele nao conversa. Confira o DNS e a saida do servidor (curl https://api.anthropic.com no host) e as regras do firewall: iaclaw status. Depois: iaclaw agente reiniciar $1"
     fi
     rm -f "$C_CASA/.curl-erro"
 }
 
 rodar_isolamento() {
     local slug="$1" cmd
-    if [ -n "${DGCLAW_ISOLAMENTO_CMD:-}" ]; then
-        cmd="$DGCLAW_ISOLAMENTO_CMD"
+    if [ -n "${IACLAW_ISOLAMENTO_CMD:-}" ]; then
+        cmd="$IACLAW_ISOLAMENTO_CMD"
     elif [ -n "$R" ]; then
-        info "raiz falsa em uso (DGCLAW_RAIZ): teste de isolamento nao executado"
+        info "raiz falsa em uso (IACLAW_RAIZ): teste de isolamento nao executado"
         return 0
     elif [ -f "$APP_DIR/scripts/teste-isolamento.sh" ]; then
         cmd="bash $APP_DIR/scripts/teste-isolamento.sh"
@@ -841,10 +841,10 @@ rodar_isolamento() {
     bash -c "$cmd \"\$1\"" _ "$slug" || rc=$?
     if [ "$rc" -ne 0 ]; then
         # Isolamento nao se negocia: um agente que nao passou fica parado.
-        podman stop "dgclaw-$slug" >/dev/null 2>&1 \
-            || aviso "nao consegui parar o container dgclaw-$slug depois da falha de isolamento; pare na mao: podman stop dgclaw-$slug"
+        podman stop "iaclaw-$slug" >/dev/null 2>&1 \
+            || aviso "nao consegui parar o container iaclaw-$slug depois da falha de isolamento; pare na mao: podman stop iaclaw-$slug"
         falha "o teste de isolamento do agente $slug falhou (codigo $rc), e o agente foi parado." \
-              "leia as linhas acima para ver qual barreira cedeu; nao ligue este agente antes de corrigir. Depois: dgclaw agente iniciar $slug"
+              "leia as linhas acima para ver qual barreira cedeu; nao ligue este agente antes de corrigir. Depois: iaclaw agente iniciar $slug"
     fi
     ok "teste de isolamento passou"
 }
@@ -868,7 +868,7 @@ registrar_agente() {
          chat_id: ("c_" + $slug), avatar: $avatar, cor: $cor, provedor: $prov, modelo: $modelo,
          transcripts_dir: $td, porta_painel: $pp, proxy_segredo_arquivo: $psa,
          runner_token_arquivo: $rta, home_host: $hh, home_container: "/home/agente",
-         cofre_arquivo: $cofre, container: ("dgclaw-" + $slug)}' \
+         cofre_arquivo: $cofre, container: ("iaclaw-" + $slug)}' \
         | agentes_registrar
 }
 
@@ -880,22 +880,22 @@ _criar_ao_sair() {
         printf '\nO agente %s NAO ficou pronto (parou em: %s).\n' "$C_SLUG" "${C_ETAPA:-validacao}"
         printf 'O que ficou criado ate aqui:\n'
         [ -d "${C_CASA:-/nao-existe}" ] && printf '  - a casa do agente: %s\n' "$C_CASA"
-        if podman network exists "dgclaw-$C_SLUG" >/dev/null 2>&1; then printf '  - a rede dgclaw-%s\n' "$C_SLUG"; fi
-        if podman container exists "dgclaw-$C_SLUG" >/dev/null 2>&1; then printf '  - o container dgclaw-%s\n' "$C_SLUG"; fi
+        if podman network exists "iaclaw-$C_SLUG" >/dev/null 2>&1; then printf '  - a rede iaclaw-%s\n' "$C_SLUG"; fi
+        if podman container exists "iaclaw-$C_SLUG" >/dev/null 2>&1; then printf '  - o container iaclaw-%s\n' "$C_SLUG"; fi
         printf 'Para continuar de onde parou, rode de novo o mesmo comando (ele nao duplica nada):\n'
-        printf '  dgclaw agente criar %s --nome "%s" ...\n' "$C_SLUG" "$C_NOME"
+        printf '  iaclaw agente criar %s --nome "%s" ...\n' "$C_SLUG" "$C_NOME"
     } >&2
 }
 
 agente_criar() {
-    [ $# -ge 1 ] || falha "faltou o nome curto (slug) do agente." 'exemplo: dgclaw agente criar ana --nome "Ana"'
+    [ $# -ge 1 ] || falha "faltou o nome curto (slug) do agente." 'exemplo: iaclaw agente criar ana --nome "Ana"'
     C_SLUG="$1"; shift
     C_NOME=""; C_PROVEDOR=claude; C_AUTH=assinatura; C_MODELO=""; C_PAPEL=""; C_JEITO=""
     local dono="" canal=chat avatar="" cor=""
     while [ $# -gt 0 ]; do
         case "$1" in
             --nome|--provedor|--auth|--modelo|--papel|--jeito|--dono|--canal|--avatar|--cor)
-                [ $# -ge 2 ] || falha "a opcao $1 precisa de um valor." "exemplo: $1 \"valor\"; veja dgclaw --ajuda"
+                [ $# -ge 2 ] || falha "a opcao $1 precisa de um valor." "exemplo: $1 \"valor\"; veja iaclaw --ajuda"
                 case "$1" in
                     --nome) C_NOME="$(uma_linha "$2")" ;;
                     --provedor) C_PROVEDOR="$2" ;;
@@ -909,7 +909,7 @@ agente_criar() {
                     --cor) cor="$2" ;;
                 esac
                 shift 2 ;;
-            *) falha "opcao desconhecida: $1" "veja as opcoes de 'agente criar' com: dgclaw --ajuda" ;;
+            *) falha "opcao desconhecida: $1" "veja as opcoes de 'agente criar' com: iaclaw --ajuda" ;;
         esac
     done
 
@@ -917,7 +917,7 @@ agente_criar() {
         || falha "o nome curto '$C_SLUG' nao serve: use 2 a 31 caracteres, so letras minusculas, numeros e hifen, comecando por letra ou numero." \
                  "exemplo: ana, suporte-vendas"
     [ "$C_SLUG" != admin ] || falha "o nome curto 'admin' e reservado ao agente de sistema." "escolha outro nome curto."
-    [ -n "$C_NOME" ] || falha "faltou o nome do agente (--nome)." "exemplo: dgclaw agente criar $C_SLUG --nome \"Ana\""
+    [ -n "$C_NOME" ] || falha "faltou o nome do agente (--nome)." "exemplo: iaclaw agente criar $C_SLUG --nome \"Ana\""
     case "$C_PROVEDOR" in claude|codex) ;; *) falha "provedor '$C_PROVEDOR' nao existe." "use --provedor claude ou --provedor codex." ;; esac
     case "$C_AUTH" in assinatura|api) ;; *) falha "autenticacao '$C_AUTH' nao existe." "use --auth assinatura ou --auth api." ;; esac
     case "$canal" in chat|telegram|whatsapp) ;; *) falha "canal '$canal' nao existe." "use --canal chat, telegram ou whatsapp." ;; esac
@@ -935,10 +935,10 @@ agente_criar() {
 
     exigir_ferramentas jq podman ss curl
     C_ETAPA="validacao"
-    carregar_env_dgclaw
-    if ! podman image exists "$DGCLAW_IMAGEM" >/dev/null 2>&1; then
-        falha "a imagem dos agentes ($DGCLAW_IMAGEM) ainda nao existe nesta maquina." \
-              "ela e construida em segundo plano pelo instalador; espere ficar pronta: dgclaw imagem status (para construir agora: dgclaw imagem construir)"
+    carregar_env_iaclaw
+    if ! podman image exists "$IACLAW_IMAGEM" >/dev/null 2>&1; then
+        falha "a imagem dos agentes ($IACLAW_IMAGEM) ainda nao existe nesta maquina." \
+              "ela e construida em segundo plano pelo instalador; espere ficar pronta: iaclaw imagem status (para construir agora: iaclaw imagem construir)"
     fi
 
     C_CASA="$DG_CASAS/$C_SLUG"
@@ -955,7 +955,7 @@ agente_criar() {
     ok "faixa de uid $C_UID_BASE (numero $C_N); portas: runner $C_PORTA_RUNNER, painel $C_PORTA_PAINEL"
 
     etapa "Montando a casa do agente"
-    exigir_casa_sem_link "$C_CASA" "$C_HOME" "$C_SLUG" "dgclaw agente criar $C_SLUG ..."
+    exigir_casa_sem_link "$C_CASA" "$C_HOME" "$C_SLUG" "iaclaw agente criar $C_SLUG ..."
     montar_casa
     etapa "Escrevendo a identidade e a configuracao"
     montar_identidade
@@ -967,7 +967,7 @@ agente_criar() {
     etapa "Aplicando as regras de firewall"
     rodar_firewall
     etapa "Esperando a maquina do agente ligar"
-    esperar_systemd "dgclaw-$C_SLUG"
+    esperar_systemd "iaclaw-$C_SLUG"
     etapa "Instalando as rotinas, o runner e o painel dentro do agente"
     local vida_ok=1
     instalar_vida "$C_SLUG" || vida_ok=0
@@ -975,7 +975,7 @@ agente_criar() {
     if esperar_saude "$C_PORTA_RUNNER"; then
         ok "o runner respondeu em http://127.0.0.1:$C_PORTA_RUNNER/api/saude"
     else
-        aviso "o runner nao respondeu em ${TEMPO_ESPERA}s em http://127.0.0.1:$C_PORTA_RUNNER/api/saude. Veja o log: podman exec dgclaw-$C_SLUG journalctl -u dgclaw-runner -n 50  (ou o arquivo $C_HOME/.dgclaw/logs/runner.log). Para refazer a parte de dentro: dgclaw agente reparar $C_SLUG"
+        aviso "o runner nao respondeu em ${TEMPO_ESPERA}s em http://127.0.0.1:$C_PORTA_RUNNER/api/saude. Veja o log: podman exec iaclaw-$C_SLUG journalctl -u iaclaw-runner -n 50  (ou o arquivo $C_HOME/.iaclaw/logs/runner.log). Para refazer a parte de dentro: iaclaw agente reparar $C_SLUG"
     fi
     conferir_saida_internet "$C_SLUG"
     etapa "Testando o isolamento"
@@ -985,11 +985,11 @@ agente_criar() {
     trap - EXIT
 
     local base
-    if [ -n "${DGCLAW_DOMINIO:-}" ]; then base="https://$DGCLAW_DOMINIO"; else base="http://127.0.0.1:8300"; fi
+    if [ -n "${IACLAW_DOMINIO:-}" ]; then base="https://$IACLAW_DOMINIO"; else base="http://127.0.0.1:8300"; fi
     printf '\n%s esta criado.\n' "$C_NOME"
     printf '  Provedor: %s (%s)\n' "$C_PROVEDOR" "$C_AUTH"
     printf '  Painel: %s/p/%s\n' "$base" "$C_SLUG"
-    [ "$vida_ok" = 1 ] || printf '  Atencao: a parte de dentro nao terminou. Rode: dgclaw agente reparar %s\n' "$C_SLUG"
+    [ "$vida_ok" = 1 ] || printf '  Atencao: a parte de dentro nao terminou. Rode: iaclaw agente reparar %s\n' "$C_SLUG"
     printf '  Falta entrar na conta: o painel mostra o botao.\n'
     if [ "$C_CANAL" != chat ]; then printf '  O canal %s foi anotado; quem liga e a skill de canais.\n' "$C_CANAL"; fi
 }
@@ -999,23 +999,23 @@ agente_criar() {
 # slug_valido_ou_falha <slug>
 exigir_slug() {
     local s="${1:-}"
-    [ -n "$s" ] || falha "faltou o nome curto (slug) do agente." "exemplo: dgclaw agente $2 ana"
+    [ -n "$s" ] || falha "faltou o nome curto (slug) do agente." "exemplo: iaclaw agente $2 ana"
     [[ "$s" =~ ^[a-z0-9][a-z0-9-]{1,30}$ ]] || falha "o nome curto '$s' nao e valido." "use so letras minusculas, numeros e hifen."
-    [ "$s" != admin ] || falha "o 'admin' nao e um agente de container; ele e cuidado pelo instalador." "use systemctl restart dgclaw-admin."
+    [ "$s" != admin ] || falha "o 'admin' nao e um agente de container; ele e cuidado pelo instalador." "use systemctl restart iaclaw-admin."
 }
 
 # existe_agente <slug>: ele esta no agentes.json ou ao menos tem container.
 existe_agente() {
-    [ -n "$(agentes_obter "$1" 2>/dev/null)" ] || podman container exists "dgclaw-$1" >/dev/null 2>&1
+    [ -n "$(agentes_obter "$1" 2>/dev/null)" ] || podman container exists "iaclaw-$1" >/dev/null 2>&1
 }
 
 agente_acao() {
     local acao="$1"; shift
     exigir_slug "${1:-}" "$acao"
-    local slug="$1" c="dgclaw-$1"
+    local slug="$1" c="iaclaw-$1"
     exigir_ferramentas jq podman
     existe_agente "$slug" || falha "nao conheco o agente '$slug' (nao esta no agentes.json e nao tem container)." \
-        "veja os que existem com: dgclaw agente listar"
+        "veja os que existem com: iaclaw agente listar"
     case "$acao" in
         parar)
             executar podman stop "$c" >/dev/null
@@ -1036,10 +1036,10 @@ agente_acao() {
             ;;
         reiniciar)
             if [ "$ENSAIO" != 1 ] && [ "$(podman inspect -f '{{.State.Status}}' "$c" 2>/dev/null)" != running ]; then
-                falha "o agente $slug esta parado, nao tem o que reiniciar." "ligue com: dgclaw agente iniciar $slug"
+                falha "o agente $slug esta parado, nao tem o que reiniciar." "ligue com: iaclaw agente iniciar $slug"
             fi
             # So o runner: e ele que le o cofre.env. O container inteiro nao precisa cair.
-            executar podman exec "$c" systemctl restart dgclaw-runner >/dev/null
+            executar podman exec "$c" systemctl restart iaclaw-runner >/dev/null
             ok "runner do agente $slug reiniciado"
             ;;
     esac
@@ -1066,9 +1066,9 @@ regravar_config_sh() {
     local C_SLUG="$slug" C_CASA="$DG_CASAS/$slug" C_HOME C_NOME C_DONO_TEXTO C_PROVEDOR C_AUTH C_MODELO
     local C_UG base="" alvo rj pc v novo
     C_HOME="$C_CASA/home"
-    alvo="$C_HOME/.dgclaw/config.sh"
+    alvo="$C_HOME/.iaclaw/config.sh"
     rj="$C_CASA/runner/runner.json"
-    pc="$C_HOME/.dgclaw/panel/config.json"
+    pc="$C_HOME/.iaclaw/panel/config.json"
 
     # O dono do arquivo e o mesmo que o criar usa: uid_base do registro + UID_DENTRO.
     if [ -f "$DG_REGISTRO" ]; then
@@ -1080,39 +1080,39 @@ regravar_config_sh() {
         C_UG="$(stat -c '%u:%g' "$alvo")"
     else
         falha "nao sei qual e o uid do agente $slug: ele nao esta em $DG_REGISTRO e $alvo nao existe." \
-              "recrie o agente com: dgclaw agente criar $slug --nome \"...\""
+              "recrie o agente com: iaclaw agente criar $slug --nome \"...\""
     fi
 
     v=""; [ -f "$rj" ] && v="$(jq -r '.config.name // empty' "$rj" 2>/dev/null)"
-    [ -n "$v" ] || v="$(config_sh_valor "$alvo" DGCLAW_NAME)"
+    [ -n "$v" ] || v="$(config_sh_valor "$alvo" IACLAW_NAME)"
     [ -n "$v" ] || v="$(printf '%s' "$obj" | jq -r '.nome // empty')"
     [ -n "$v" ] || falha "nao achei o nome do agente $slug (runner.json, config.sh e agentes.json estao sem ele)." \
-        "recrie o agente com: dgclaw agente criar $slug --nome \"...\""
+        "recrie o agente com: iaclaw agente criar $slug --nome \"...\""
     C_NOME="$v"
 
     v=""; [ -f "$pc" ] && v="$(jq -r '.creatorName // empty' "$pc" 2>/dev/null)"
-    [ -n "$v" ] || v="$(config_sh_valor "$alvo" DGCLAW_OWNER)"
+    [ -n "$v" ] || v="$(config_sh_valor "$alvo" IACLAW_OWNER)"
     C_DONO_TEXTO="${v:-dono}"
 
     v=""; [ -f "$rj" ] && v="$(jq -r '.config.provider // empty' "$rj" 2>/dev/null)"
     case "$v" in
         codex-cli) v=codex ;;
         local-cli) v=claude ;;
-        *) v="$(config_sh_valor "$alvo" DGCLAW_PROVEDOR)" ;;
+        *) v="$(config_sh_valor "$alvo" IACLAW_PROVEDOR)" ;;
     esac
     [ -n "$v" ] || v="$(printf '%s' "$obj" | jq -r '.provedor // empty')"
     C_PROVEDOR="${v:-claude}"
 
     v=""; [ -f "$rj" ] && v="$(jq -r '.config.auth // empty' "$rj" 2>/dev/null)"
-    [ -n "$v" ] || v="$(config_sh_valor "$alvo" DGCLAW_AUTH)"
+    [ -n "$v" ] || v="$(config_sh_valor "$alvo" IACLAW_AUTH)"
     C_AUTH="${v:-assinatura}"
 
     v=""; [ -f "$rj" ] && v="$(jq -r '.config.model // empty' "$rj" 2>/dev/null)"
-    [ -n "$v" ] || v="$(config_sh_valor "$alvo" DGCLAW_MODEL)"
+    [ -n "$v" ] || v="$(config_sh_valor "$alvo" IACLAW_MODEL)"
     [ -n "$v" ] || v="$(printf '%s' "$obj" | jq -r '.modelo // empty')"
     C_MODELO="$v"
 
-    exigir_casa_sem_link "$C_CASA" "$C_HOME" "$slug" "dgclaw agente reparar $slug"
+    exigir_casa_sem_link "$C_CASA" "$C_HOME" "$slug" "iaclaw agente reparar $slug"
 
     novo="$(gerar_config_sh)"
     if [ "$ENSAIO" != 1 ] && [ -f "$alvo" ] && [ ! -L "$alvo" ] && [ "$(cat "$alvo")" = "$novo" ]; then
@@ -1125,13 +1125,13 @@ regravar_config_sh() {
 
 agente_reparar() {
     exigir_slug "${1:-}" reparar
-    local slug="$1" c="dgclaw-$1" obj porta
+    local slug="$1" c="iaclaw-$1" obj porta
     exigir_ferramentas jq podman curl
     obj="$(agentes_obter "$slug")"
     [ -n "$obj" ] || falha "o agente '$slug' nao esta no agentes.json." \
-        "se a criacao nao terminou, rode de novo: dgclaw agente criar $slug --nome \"...\""
+        "se a criacao nao terminou, rode de novo: iaclaw agente criar $slug --nome \"...\""
     if [ "$ENSAIO" != 1 ] && [ "$(podman inspect -f '{{.State.Status}}' "$c" 2>/dev/null)" != running ]; then
-        falha "o container $c nao esta ligado." "ligue com: dgclaw agente iniciar $slug"
+        falha "o container $c nao esta ligado." "ligue com: iaclaw agente iniciar $slug"
     fi
     porta="$(printf '%s' "$obj" | jq -r '.runner | sub("^.*:"; "")')"
     passo "Regravando o config.sh do agente $slug"
@@ -1139,17 +1139,17 @@ agente_reparar() {
     passo "Refazendo a parte de dentro do agente $slug"
     esperar_systemd "$c"
     instalar_vida "$slug" || falha "a parte de dentro do agente $slug nao terminou." \
-        "leia as linhas acima; se o erro citar a imagem, reconstrua: dgclaw imagem construir --agora"
+        "leia as linhas acima; se o erro citar a imagem, reconstrua: iaclaw imagem construir --agora"
     if esperar_saude "$porta"; then ok "o runner respondeu"; else
         falha "o runner do agente $slug nao respondeu em ${TEMPO_ESPERA}s em http://127.0.0.1:$porta/api/saude." \
-              "veja o log: podman exec $c journalctl -u dgclaw-runner -n 50"
+              "veja o log: podman exec $c journalctl -u iaclaw-runner -n 50"
     fi
 }
 
 # estado_container <slug>: running, exited... ou ausente.
 estado_container() {
     local e
-    e="$(podman inspect -f '{{.State.Status}}' "dgclaw-$1" 2>/dev/null)" || { printf 'ausente'; return 0; }
+    e="$(podman inspect -f '{{.State.Status}}' "iaclaw-$1" 2>/dev/null)" || { printf 'ausente'; return 0; }
     printf '%s' "${e:-ausente}"
 }
 
@@ -1161,7 +1161,7 @@ saude_runner() {
 
 agente_listar() {
     local json=0
-    case "${1:-}" in --json) json=1 ;; "") ;; *) falha "opcao desconhecida: $1" "use: dgclaw agente listar [--json]" ;; esac
+    case "${1:-}" in --json) json=1 ;; "") ;; *) falha "opcao desconhecida: $1" "use: iaclaw agente listar [--json]" ;; esac
     exigir_ferramentas jq podman curl
     local linhas="" slug nome prov runner porta estado saude
     while IFS=$'\t' read -r slug nome prov runner; do
@@ -1178,7 +1178,7 @@ agente_listar() {
         return 0
     fi
     if [ -z "$linhas" ]; then
-        printf 'Nenhum agente criado ainda. Crie o primeiro com: dgclaw agente criar <nome-curto> --nome "<Nome>"\n'
+        printf 'Nenhum agente criado ainda. Crie o primeiro com: iaclaw agente criar <nome-curto> --nome "<Nome>"\n'
         return 0
     fi
     { printf 'SLUG\tNOME\tPROVEDOR\tCONTAINER\tPORTA\tSAUDE\n'
@@ -1192,14 +1192,14 @@ agente_remover() {
     for a in "$@"; do
         case "$a" in
             --sim) sim=1 ;;
-            -*) falha "opcao desconhecida: $a" "use: dgclaw agente remover <slug> [--sim]" ;;
+            -*) falha "opcao desconhecida: $a" "use: iaclaw agente remover <slug> [--sim]" ;;
             *) slug="$a" ;;
         esac
     done
     exigir_slug "$slug" remover
     exigir_ferramentas jq podman
-    local c="dgclaw-$slug" casa="$DG_CASAS/$slug"
-    existe_agente "$slug" || [ -d "$casa" ] || falha "nao conheco o agente '$slug'." "veja os que existem com: dgclaw agente listar"
+    local c="iaclaw-$slug" casa="$DG_CASAS/$slug"
+    existe_agente "$slug" || [ -d "$casa" ] || falha "nao conheco o agente '$slug'." "veja os que existem com: iaclaw agente listar"
 
     if [ "$ENSAIO" != 1 ] && [ "$sim" = 0 ] && [ -t 0 ]; then
         printf 'Vou tirar o agente %s do ar. A casa dele NAO e apagada: vai para %s/.\nDigite o nome curto (%s) para confirmar: ' \
@@ -1218,8 +1218,8 @@ agente_remover() {
     else
         info "o container $c ja nao existia"
     fi
-    if [ "$ENSAIO" = 1 ] || podman network exists "dgclaw-$slug" >/dev/null 2>&1; then
-        executar podman network rm "dgclaw-$slug" >/dev/null
+    if [ "$ENSAIO" = 1 ] || podman network exists "iaclaw-$slug" >/dev/null 2>&1; then
+        executar podman network rm "iaclaw-$slug" >/dev/null
     fi
     criar_pasta 700 0:0 "$DG_APOSENTADOS"
     if [ -d "$casa" ] || [ "$ENSAIO" = 1 ]; then
@@ -1261,11 +1261,11 @@ agente_cofre() {
     local slug="${1:-}" acao="${2:-}"
     ( exigir_slug "$slug" cofre ) || exit 2
     [ -n "$acao" ] || falha_uso "faltou dizer o que fazer com o cofre do agente $slug." \
-        "use: guardar, revogar, listar ou aplicar. Exemplo: dgclaw agente cofre $slug listar"
+        "use: guardar, revogar, listar ou aplicar. Exemplo: iaclaw agente cofre $slug listar"
     case "$acao" in
         guardar|revogar|listar|aplicar) ;;
         *) falha_uso "'$acao' nao e uma acao do cofre." \
-            "use: guardar, revogar, listar ou aplicar. Exemplo: dgclaw agente cofre $slug listar" ;;
+            "use: guardar, revogar, listar ou aplicar. Exemplo: iaclaw agente cofre $slug listar" ;;
     esac
     shift 2
     exigir_ferramentas node
@@ -1278,11 +1278,11 @@ agente_cofre() {
         local mostra="$acao $slug"
         if [ "$#" -gt 0 ] && [[ "$1" =~ ^[A-Z][A-Z0-9_]*$ ]]; then mostra+=" $1"; shift; fi
         [ "$#" -eq 0 ] || mostra+=" (+$# argumento(s))"
-        info "[ensaio] rodaria: node $cofre_js $mostra (com DGCLAW_WEB_ENV=$DG_ETC/web.env DGCLAW_AGENTES=$DG_AGENTES_JSON DGCLAW_WEB_DATA=$DG_LIB/web); o valor da chave, quando houver, vem pelo stdin"
+        info "[ensaio] rodaria: node $cofre_js $mostra (com IACLAW_WEB_ENV=$DG_ETC/web.env IACLAW_AGENTES=$DG_AGENTES_JSON IACLAW_WEB_DATA=$DG_LIB/web); o valor da chave, quando houver, vem pelo stdin"
         return 0
     fi
-    exec env DGCLAW_WEB_ENV="$DG_ETC/web.env" DGCLAW_AGENTES="$DG_AGENTES_JSON" \
-        DGCLAW_WEB_DATA="$DG_LIB/web" node "$cofre_js" "$acao" "$slug" "$@"
+    exec env IACLAW_WEB_ENV="$DG_ETC/web.env" IACLAW_AGENTES="$DG_AGENTES_JSON" \
+        IACLAW_WEB_DATA="$DG_LIB/web" node "$cofre_js" "$acao" "$slug" "$@"
 }
 
 agente_main() {
@@ -1294,8 +1294,8 @@ agente_main() {
         reparar) agente_reparar "$@" ;;
         cofre) agente_cofre "$@" ;;
         remover) agente_remover "$@" ;;
-        "") falha "faltou dizer o que fazer com os agentes." "use: criar, listar, parar, iniciar, reiniciar, reparar, cofre ou remover (veja dgclaw --ajuda)." ;;
-        *) falha "'agente $sub' nao existe." "use: criar, listar, parar, iniciar, reiniciar, reparar, cofre ou remover (veja dgclaw --ajuda)." ;;
+        "") falha "faltou dizer o que fazer com os agentes." "use: criar, listar, parar, iniciar, reiniciar, reparar, cofre ou remover (veja iaclaw --ajuda)." ;;
+        *) falha "'agente $sub' nao existe." "use: criar, listar, parar, iniciar, reiniciar, reparar, cofre ou remover (veja iaclaw --ajuda)." ;;
     esac
 }
 
@@ -1309,16 +1309,16 @@ imagem_status() {
     case "${1:-}" in
         "") ;;
         --exigir-pronta) exigir=1 ;;
-        *) falha "opcao desconhecida: $1" "use: dgclaw imagem status [--exigir-pronta]" ;;
+        *) falha "opcao desconhecida: $1" "use: iaclaw imagem status [--exigir-pronta]" ;;
     esac
     exigir_ferramentas podman
-    carregar_env_dgclaw
-    if podman image exists "$DGCLAW_IMAGEM" >/dev/null 2>&1; then
-        ok "imagem dos agentes pronta ($DGCLAW_IMAGEM)"
+    carregar_env_iaclaw
+    if podman image exists "$IACLAW_IMAGEM" >/dev/null 2>&1; then
+        ok "imagem dos agentes pronta ($IACLAW_IMAGEM)"
         return 0
     fi
     # `is-active` sai com codigo != 0 quando a unidade nao esta ativa; o texto basta.
-    ativo="$(systemctl is-active dgclaw-imagem.service 2>/dev/null || true)"
+    ativo="$(systemctl is-active iaclaw-imagem.service 2>/dev/null || true)"
     case "$ativo" in
         active|activating)
             printf 'A imagem esta sendo construida agora (pode levar uns 10 a 20 minutos). Ultimas linhas do log:\n'
@@ -1328,7 +1328,7 @@ imagem_status() {
         failed)
             printf 'A construcao da imagem dos agentes FALHOU. Ultimas linhas do log:\n'
             [ -f "$DG_LOG/imagem.log" ] && tail -n 15 "$DG_LOG/imagem.log" | sed 's/^/   /'
-            printf 'Rodar de novo e seguro: dgclaw imagem construir\n'
+            printf 'Rodar de novo e seguro: iaclaw imagem construir\n'
             return 1
             ;;
         *)
@@ -1339,7 +1339,7 @@ imagem_status() {
             else
                 printf 'Ainda nao existe log de construcao (%s).\n' "$DG_LOG/imagem.log"
             fi
-            printf 'Para construir: dgclaw imagem construir\n'
+            printf 'Para construir: iaclaw imagem construir\n'
             return "$exigir"
             ;;
     esac
@@ -1347,16 +1347,16 @@ imagem_status() {
 
 imagem_construir() {
     exigir_ferramentas podman
-    carregar_env_dgclaw
+    carregar_env_iaclaw
     case "${1:-}" in
         "")
-            executar systemctl start --no-block dgclaw-imagem.service
-            ok "construcao da imagem iniciada em segundo plano. Acompanhe com: dgclaw imagem status"
+            executar systemctl start --no-block iaclaw-imagem.service
+            ok "construcao da imagem iniciada em segundo plano. Acompanhe com: iaclaw imagem status"
             ;;
         --agora)
-            local ctx="$APP_DIR" log="$DG_LOG/imagem.log" tags=(-t "$DGCLAW_IMAGEM")
+            local ctx="$APP_DIR" log="$DG_LOG/imagem.log" tags=(-t "$IACLAW_IMAGEM")
             [ -f "$ctx/container/Containerfile" ] || falha "nao achei $ctx/container/Containerfile." "reinstale o IAClaw com o instalador."
-            [ -n "${DGCLAW_VERSAO:-}" ] && tags+=(-t "localhost/dgclaw-agente:$DGCLAW_VERSAO")
+            [ -n "${IACLAW_VERSAO:-}" ] && tags+=(-t "localhost/iaclaw-agente:$IACLAW_VERSAO")
             criar_pasta 750 0:0 "$DG_LOG"
             if [ "$ENSAIO" = 1 ]; then
                 info "[ensaio] podman build --http-proxy=false ${tags[*]} --ignorefile $ctx/container/ignore -f $ctx/container/Containerfile $ctx (log em $log)"
@@ -1370,7 +1370,7 @@ imagem_construir() {
             [ "$rc" -eq 0 ] || falha "a construcao da imagem falhou (codigo $rc)." "leia o fim de $log; rodar de novo e seguro."
             ok "imagem pronta"
             ;;
-        *) falha "opcao desconhecida: $1" "use: dgclaw imagem construir [--agora]" ;;
+        *) falha "opcao desconhecida: $1" "use: iaclaw imagem construir [--agora]" ;;
     esac
 }
 
@@ -1379,7 +1379,7 @@ imagem_main() {
     case "$sub" in
         status) imagem_status "$@" ;;
         construir) imagem_construir "$@" ;;
-        *) falha "faltou dizer o que fazer com a imagem." "use: dgclaw imagem status [--exigir-pronta]  ou  dgclaw imagem construir [--agora]" ;;
+        *) falha "faltou dizer o que fazer com a imagem." "use: iaclaw imagem status [--exigir-pronta]  ou  iaclaw imagem construir [--agora]" ;;
     esac
 }
 
@@ -1388,7 +1388,7 @@ imagem_main() {
 senha_trocar() {
     local web_env="$DG_ETC/web.env" senha="" conf="" hash
     [ "$ENSAIO" = 1 ] && {
-        info "[ensaio] leria a nova senha do STDIN, geraria o hash, trocaria a linha DGCLAW_PANEL_PASSWORD_HASH de $web_env e reiniciaria dgclaw-web"
+        info "[ensaio] leria a nova senha do STDIN, geraria o hash, trocaria a linha IACLAW_PANEL_PASSWORD_HASH de $web_env e reiniciaria iaclaw-web"
         return 0
     }
     [ -f "$web_env" ] || falha "nao achei $web_env." "o IAClaw Web ainda nao foi instalado; rode o instalador."
@@ -1400,12 +1400,12 @@ senha_trocar() {
         [ "$senha" = "$conf" ] || falha "as duas senhas digitadas sao diferentes." "nada foi trocado; rode de novo."
     else
         IFS= read -r senha || [ -n "$senha" ] || falha "a senha nova nao chegou pelo STDIN." \
-            "envie assim: printf '%s\\n' \"senha nova\" | dgclaw senha trocar"
+            "envie assim: printf '%s\\n' \"senha nova\" | iaclaw senha trocar"
     fi
     [ "${#senha}" -ge 12 ] || falha "a senha tem ${#senha} caracteres e o minimo e 12." "escolha uma senha maior; nada foi trocado."
 
-    if [ -n "$R" ] && [ -n "${DGCLAW_SENHA_HASH_CMD:-}" ]; then
-        hash="$(printf '%s\n' "$senha" | bash -c "$DGCLAW_SENHA_HASH_CMD")" \
+    if [ -n "$R" ] && [ -n "${IACLAW_SENHA_HASH_CMD:-}" ]; then
+        hash="$(printf '%s\n' "$senha" | bash -c "$IACLAW_SENHA_HASH_CMD")" \
             || falha "o comando de hash de teste falhou." "isso so existe nos testes."
     else
         [ -f "$APP_DIR/panel/bin/senha-hash.js" ] || falha "nao achei $APP_DIR/panel/bin/senha-hash.js, que gera o hash da senha." \
@@ -1421,28 +1421,28 @@ senha_trocar() {
 
     # O hash entra no awk pelo ambiente, nao pelo argv: o hash tem `$` e `\` que o -v interpretaria.
     HASH_NOVO="$hash" awk '
-        BEGIN {linha = "DGCLAW_PANEL_PASSWORD_HASH=\047" ENVIRON["HASH_NOVO"] "\047"}
-        /^DGCLAW_PANEL_PASSWORD_HASH=/ {print linha; feito = 1; next}
+        BEGIN {linha = "IACLAW_PANEL_PASSWORD_HASH=\047" ENVIRON["HASH_NOVO"] "\047"}
+        /^IACLAW_PANEL_PASSWORD_HASH=/ {print linha; feito = 1; next}
         {print}
         END {if (!feito) print linha}' "$web_env" | escrever_arquivo "$web_env" 600
     # Senha nova definida: um link de primeiro acesso pendente nao faz mais sentido.
     rm -f "$DG_ETC/primeiro-acesso.json"
-    executar systemctl restart dgclaw-web
+    executar systemctl restart iaclaw-web
     ok "senha do painel trocada"
 }
 
 primeiro_acesso() {
     local web_env="$DG_ETC/web.env" usuario="" tk base
     [ -f "$web_env" ] || falha "nao achei $web_env." "o IAClaw Web ainda nao foi instalado; rode o instalador: sudo ./install.sh --usuario <nome>"
-    usuario="$(sed -n 's/^DGCLAW_PANEL_USER=//p;T;q' "$web_env")"
-    [ -n "$usuario" ] || falha "nao achei a linha DGCLAW_PANEL_USER em $web_env." "rode o instalador de novo: sudo ./install.sh --usuario <nome>"
+    usuario="$(sed -n 's/^IACLAW_PANEL_USER=//p;T;q' "$web_env")"
+    [ -n "$usuario" ] || falha "nao achei a linha IACLAW_PANEL_USER em $web_env." "rode o instalador de novo: sudo ./install.sh --usuario <nome>"
     [ "$ENSAIO" = 1 ] && {
         info "[ensaio] geraria um link de primeiro acesso para $usuario e gravaria $DG_ETC/primeiro-acesso.json (o link anterior deixaria de valer)"
         return 0
     }
-    carregar_env_dgclaw
+    carregar_env_iaclaw
     tk="$(gerar_primeiro_acesso "$usuario")"
-    if [ -n "${DGCLAW_DOMINIO:-}" ]; then base="https://$DGCLAW_DOMINIO"; else base="http://127.0.0.1:8300"; fi
+    if [ -n "${IACLAW_DOMINIO:-}" ]; then base="https://$IACLAW_DOMINIO"; else base="http://127.0.0.1:8300"; fi
     printf '%s/primeiro-acesso#%s\n' "$base" "$tk"
     printf 'uso unico, vale 30 min; o link anterior deixou de valer\n' >&2
 }
@@ -1450,29 +1450,29 @@ primeiro_acesso() {
 senha_main() {
     case "${1:-}" in
         ""|trocar) shift || true; senha_trocar "$@" ;;
-        *) falha "o subcomando 'senha ${1:-}' nao existe." "use: dgclaw senha trocar" ;;
+        *) falha "o subcomando 'senha ${1:-}' nao existe." "use: iaclaw senha trocar" ;;
     esac
 }
 
 # --- dominio ------------------------------------------------------------------------------------
 
 dominio_mostrar() {
-    carregar_env_dgclaw
+    carregar_env_iaclaw
     local ip=""
     ip="$(ip_publico)" || ip=""
-    printf 'Dominio atual do painel: %s\n' "${DGCLAW_DOMINIO:-(nao definido em $DG_ETC/dgclaw.env)}"
-    if [ -n "${DGCLAW_DOMINIO:-}" ]; then printf 'Endereco do painel:      https://%s/\n' "$DGCLAW_DOMINIO"; fi
+    printf 'Dominio atual do painel: %s\n' "${IACLAW_DOMINIO:-(nao definido em $DG_ETC/iaclaw.env)}"
+    if [ -n "${IACLAW_DOMINIO:-}" ]; then printf 'Endereco do painel:      https://%s/\n' "$IACLAW_DOMINIO"; fi
     printf 'IP publico desta VPS:    %s\n' "${ip:-(nao consegui descobrir: api.ipify.org e ifconfig.me nao responderam)}"
-    printf 'Para usar um dominio proprio: crie um registro DNS tipo A apontando para esse IP e rode: sudo dgclaw dominio trocar <nome>\n'
+    printf 'Para usar um dominio proprio: crie um registro DNS tipo A apontando para esse IP e rode: sudo iaclaw dominio trocar <nome>\n'
 }
 
-# dominio_gravar_env <dominio>: troca (ou acrescenta) so a linha DGCLAW_DOMINIO do dgclaw.env.
+# dominio_gravar_env <dominio>: troca (ou acrescenta) so a linha IACLAW_DOMINIO do iaclaw.env.
 dominio_gravar_env() {
-    local env="$DG_ETC/dgclaw.env"
-    if [ ! -f "$env" ]; then printf 'DGCLAW_DOMINIO=%s\n' "$1" | escrever_arquivo "$env" 644; return 0; fi
+    local env="$DG_ETC/iaclaw.env"
+    if [ ! -f "$env" ]; then printf 'IACLAW_DOMINIO=%s\n' "$1" | escrever_arquivo "$env" 644; return 0; fi
     NOVO_DOM="$1" awk '
-        BEGIN {linha = "DGCLAW_DOMINIO=" ENVIRON["NOVO_DOM"]}
-        /^DGCLAW_DOMINIO=/ {if (!feito) print linha; feito = 1; next}
+        BEGIN {linha = "IACLAW_DOMINIO=" ENVIRON["NOVO_DOM"]}
+        /^IACLAW_DOMINIO=/ {if (!feito) print linha; feito = 1; next}
         {print}
         END {if (!feito) print linha}' "$env" | escrever_arquivo "$env" 644
 }
@@ -1482,23 +1482,23 @@ dominio_trocar() {
     for a in "$@"; do
         case "$a" in
             --sem-conferir-dns) conferir=0 ;;
-            -*) falha "a opcao '$a' nao existe em 'dominio trocar'." "use: dgclaw dominio trocar <nome> [--sem-conferir-dns]" ;;
-            *) [ -z "$novo" ] || falha "sobrou '$a' na linha: so cabe um nome (recebi '$novo' e '$a')." "use: dgclaw dominio trocar painel.minhaempresa.com.br"
+            -*) falha "a opcao '$a' nao existe em 'dominio trocar'." "use: iaclaw dominio trocar <nome> [--sem-conferir-dns]" ;;
+            *) [ -z "$novo" ] || falha "sobrou '$a' na linha: so cabe um nome (recebi '$novo' e '$a')." "use: iaclaw dominio trocar painel.minhaempresa.com.br"
                novo="$a" ;;
         esac
     done
-    [ -n "$novo" ] || falha "faltou dizer o dominio novo." "use: dgclaw dominio trocar painel.minhaempresa.com.br"
+    [ -n "$novo" ] || falha "faltou dizer o dominio novo." "use: iaclaw dominio trocar painel.minhaempresa.com.br"
     [[ "$novo" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$ ]] \
         || falha "o dominio '$novo' nao parece um endereco valido." "use so o nome, sem https:// e sem barra, por exemplo: painel.minhaempresa.com.br"
     [[ "$novo" == *.* ]] || falha "o dominio '$novo' nao tem ponto, entao nao e um endereco da internet." "use o nome completo, por exemplo: painel.minhaempresa.com.br"
     novo="$(printf '%s' "$novo" | tr '[:upper:]' '[:lower:]')"
     exigir_ferramentas curl dig caddy
 
-    local ip="" cf="$R/etc/caddy/Caddyfile" confd="$R/etc/caddy/conf.d/dgclaw.caddy"
+    local ip="" cf="$R/etc/caddy/Caddyfile" confd="$R/etc/caddy/conf.d/iaclaw.caddy"
     ip="$(ip_publico)" || ip=""
     if [ -z "$ip" ]; then
         [ "$conferir" = 0 ] || falha "nao consegui descobrir o IP publico desta VPS (api.ipify.org e ifconfig.me nao responderam)." \
-            "confira se a VPS tem internet e rode de novo. Para pular a conferencia do DNS por sua conta e risco: dgclaw dominio trocar $novo --sem-conferir-dns"
+            "confira se a VPS tem internet e rode de novo. Para pular a conferencia do DNS por sua conta e risco: iaclaw dominio trocar $novo --sem-conferir-dns"
         ip="(desconhecido)"
     fi
     passo "Conferindo se $novo aponta para esta VPS ($ip)"
@@ -1528,7 +1528,7 @@ dominio_trocar() {
     ok "configuracao do Caddy valida"
     executar systemctl reload caddy
     dominio_gravar_env "$novo"
-    ok "dominio gravado em $DG_ETC/dgclaw.env"
+    ok "dominio gravado em $DG_ETC/iaclaw.env"
 
     if [ "$ENSAIO" = 1 ]; then
         info "[ensaio] esperaria https://$novo/ responder (ate 90s) e mostraria o link novo do painel"
@@ -1543,19 +1543,19 @@ dominio_trocar() {
     done
     if [ "$pronto" != 1 ]; then
         falha "https://$novo/ nao respondeu em 90s. O Caddy ja esta com o nome novo, mas o certificado ainda nao saiu." \
-            "confira se as portas 80 e 443 estao abertas no firewall do provedor (a Hostinger tem um firewall no painel dela) e se $novo aponta para $ip (na Cloudflare, nuvem cinza). Veja o motivo com: journalctl -u caddy -n 30. O Caddy tenta de novo sozinho; quando passar, o painel abre em https://$novo/. Para voltar ao endereco anterior: dgclaw dominio trocar <nome antigo>."
+            "confira se as portas 80 e 443 estao abertas no firewall do provedor (a Hostinger tem um firewall no painel dela) e se $novo aponta para $ip (na Cloudflare, nuvem cinza). Veja o motivo com: journalctl -u caddy -n 30. O Caddy tenta de novo sozinho; quando passar, o painel abre em https://$novo/. Para voltar ao endereco anterior: iaclaw dominio trocar <nome antigo>."
     fi
     ok "HTTPS respondendo em $novo"
     printf '\nPronto. O painel agora abre em: https://%s/\n' "$novo"
     printf 'O endereco antigo deixou de abrir o painel. A senha e os agentes continuam os mesmos; quem estava logado precisa entrar de novo no endereco novo.\n'
-    printf 'Se precisar de um link de primeiro acesso novo: sudo dgclaw primeiro-acesso\n'
+    printf 'Se precisar de um link de primeiro acesso novo: sudo iaclaw primeiro-acesso\n'
 }
 
 dominio_main() {
     case "${1:-}" in
         ""|mostrar) dominio_mostrar ;;
         trocar) shift; TMP_CADDY_LOG="$(mktemp)"; trap 'rm -f "$TMP_CADDY_LOG"' EXIT; dominio_trocar "$@" ;;
-        *) falha "o subcomando 'dominio $1' nao existe." "use: dgclaw dominio [mostrar] ou dgclaw dominio trocar <nome>" ;;
+        *) falha "o subcomando 'dominio $1' nao existe." "use: iaclaw dominio [mostrar] ou iaclaw dominio trocar <nome>" ;;
     esac
 }
 
@@ -1571,13 +1571,13 @@ s_mal()   { printf '  FALHOU %s\n' "$1"; S_FALHAS=$((S_FALHAS + 1)); }
 # Na v1 nada mais grava ali, mas o que sobrou continua la e vai junto no backup. So avisa, com
 # os NOMES das chaves (nome do .enc, nunca o conteudo): migrar e apagar e decisao do dono.
 avisar_cofre_antigo() {
-    local slug="$1" casa="$2" chave="$2/.dgclaw/cofre.chave" pasta="$2/.dgclaw/cofre" nomes p
+    local slug="$1" casa="$2" chave="$2/.iaclaw/cofre.chave" pasta="$2/.iaclaw/cofre" nomes p
     # A casa e gravavel pelo agente. O find nao segue link no ponto de partida, mas resolve
-    # link NO MEIO do caminho: se .dgclaw, cofre ou segredos for atalho, listar levaria o
+    # link NO MEIO do caminho: se .iaclaw, cofre ou segredos for atalho, listar levaria o
     # status (root) a ler nomes de fora da casa. Nesse caso so avisa, sem seguir.
-    for p in "$casa/.dgclaw" "$pasta" "$pasta/segredos"; do
+    for p in "$casa/.iaclaw" "$pasta" "$pasta/segredos"; do
         if [ -L "$p" ]; then
-            s_aviso "agente $slug: $p e um atalho (para $(readlink "$p" | tr -c 'A-Za-z0-9_./\n-' '?')), e eu nao segui. Se ali houver um cofre antigo do painel, guarde cada chave de novo com dgclaw agente cofre $slug guardar NOME e apague o atalho e o que ele aponta"
+            s_aviso "agente $slug: $p e um atalho (para $(readlink "$p" | tr -c 'A-Za-z0-9_./\n-' '?')), e eu nao segui. Se ali houver um cofre antigo do painel, guarde cada chave de novo com iaclaw agente cofre $slug guardar NOME e apague o atalho e o que ele aponta"
             return 0
         fi
     done
@@ -1585,34 +1585,34 @@ avisar_cofre_antigo() {
     # O tr tira do nome o que nao for de nome de variavel, para nada estranho chegar ao terminal.
     nomes="$(find "$pasta/segredos" -maxdepth 1 -type f -name '*.enc' -printf '%f\n' 2>/dev/null \
         | sed 's/\.enc$//' | tr -c 'A-Za-z0-9_.\n-' '?' | sort | paste -sd, - | sed 's/,/, /g')"
-    s_aviso "agente $slug: sobrou o cofre antigo do painel dentro da casa, que o proprio agente consegue ler (chaves: ${nomes:-nenhum .enc, so a chave de cifra}). Guarde cada chave de novo com: printf %s \"\$CHAVE\" | dgclaw agente cofre $slug guardar NOME. Depois apague $chave e a pasta $pasta/"
+    s_aviso "agente $slug: sobrou o cofre antigo do painel dentro da casa, que o proprio agente consegue ler (chaves: ${nomes:-nenhum .enc, so a chave de cifra}). Guarde cada chave de novo com: printf %s \"\$CHAVE\" | iaclaw agente cofre $slug guardar NOME. Depois apague $chave e a pasta $pasta/"
 }
 
 status_geral() {
     exigir_ferramentas jq podman curl
-    carregar_env_dgclaw
+    carregar_env_iaclaw
     printf 'Situacao do IAClaw\n'
 
-    if [ -n "${DGCLAW_DOMINIO:-}" ]; then s_ok "dominio: $DGCLAW_DOMINIO"; else s_aviso "dominio: nao definido em $DG_ETC/dgclaw.env"; fi
+    if [ -n "${IACLAW_DOMINIO:-}" ]; then s_ok "dominio: $IACLAW_DOMINIO"; else s_aviso "dominio: nao definido em $DG_ETC/iaclaw.env"; fi
 
     local u
-    for u in caddy dgclaw-web dgclaw-admin; do
+    for u in caddy iaclaw-web iaclaw-admin; do
         if [ "$(systemctl is-active "$u" 2>/dev/null)" = active ]; then s_ok "servico $u de pe"
         else s_mal "servico $u parado. Veja: systemctl status $u  (ligar: systemctl start $u)"; fi
     done
     if curl -s -o /dev/null --max-time 3 http://127.0.0.1:8300/; then s_ok "Web responde em 127.0.0.1:8300"
-    else s_mal "o Web nao responde em 127.0.0.1:8300. Veja: journalctl -u dgclaw-web -n 50"; fi
+    else s_mal "o Web nao responde em 127.0.0.1:8300. Veja: journalctl -u iaclaw-web -n 50"; fi
     if curl -fsS -o /dev/null --max-time 3 http://127.0.0.1:4300/api/saude; then s_ok "Admin responde (/api/saude em 127.0.0.1:4300)"
-    else s_mal "o Admin nao responde em 127.0.0.1:4300/api/saude. Veja: journalctl -u dgclaw-admin -n 50"; fi
+    else s_mal "o Admin nao responde em 127.0.0.1:4300/api/saude. Veja: journalctl -u iaclaw-admin -n 50"; fi
 
-    if podman image exists "$DGCLAW_IMAGEM" >/dev/null 2>&1; then s_ok "imagem dos agentes pronta"
-    else s_aviso "imagem dos agentes ainda nao esta pronta (veja: dgclaw imagem status)"; fi
+    if podman image exists "$IACLAW_IMAGEM" >/dev/null 2>&1; then s_ok "imagem dos agentes pronta"
+    else s_aviso "imagem dos agentes ainda nao esta pronta (veja: iaclaw imagem status)"; fi
 
     local cadeia faltou=""
-    for cadeia in DGCLAW_HOST DGCLAW_EGRESS; do
+    for cadeia in IACLAW_HOST IACLAW_EGRESS; do
         iptables -n -L "$cadeia" >/dev/null 2>&1 || faltou+=" $cadeia"
     done
-    if [ -z "$faltou" ]; then s_ok "firewall com as cadeias DGCLAW_HOST e DGCLAW_EGRESS"
+    if [ -z "$faltou" ]; then s_ok "firewall com as cadeias IACLAW_HOST e IACLAW_EGRESS"
     else s_mal "firewall sem a(s) cadeia(s):$faltou. Reaplique: bash $APP_DIR/lib/firewall.sh"; fi
 
     local ino_lim ino_uso
@@ -1622,7 +1622,7 @@ status_geral() {
     else
         ino_uso="$(inotify_uso_root)"
         if [ $((ino_uso * 100)) -gt $((ino_lim * 80)) ]; then
-            s_aviso "inotify: o root usa $ino_uso de $ino_lim instancias ($((ino_uso * 100 / ino_lim))%). Cada agente gasta de 5 a 6 e, sem folga, o proximo container sai com 255 sem log. Suba o limite: sysctl -w fs.inotify.max_user_instances=1024 e grave em /etc/sysctl.d/90-dgclaw-inotify.conf (o instalador grava esse arquivo)"
+            s_aviso "inotify: o root usa $ino_uso de $ino_lim instancias ($((ino_uso * 100 / ino_lim))%). Cada agente gasta de 5 a 6 e, sem folga, o proximo container sai com 255 sem log. Suba o limite: sysctl -w fs.inotify.max_user_instances=1024 e grave em /etc/sysctl.d/90-iaclaw-inotify.conf (o instalador grava esse arquivo)"
         else
             s_ok "inotify: $ino_uso de $ino_lim instancias em uso pelo root"
         fi
@@ -1633,9 +1633,9 @@ status_geral() {
         [ -n "$slug" ] || continue
         estado="$(estado_container "$slug")"
         saude="$(saude_runner "${runner##*:}" "$estado")"
-        if [ "$estado" != running ]; then s_aviso "agente $slug: container $estado (ligar: dgclaw agente iniciar $slug)"
+        if [ "$estado" != running ]; then s_aviso "agente $slug: container $estado (ligar: iaclaw agente iniciar $slug)"
         elif [ "$saude" = ok ]; then s_ok "agente $slug: de pe e respondendo"
-        else s_aviso "agente $slug: container de pe, mas o runner nao responde (tente: dgclaw agente reparar $slug)"; fi
+        else s_aviso "agente $slug: container de pe, mas o runner nao responde (tente: iaclaw agente reparar $slug)"; fi
         if [ -n "$casa" ]; then avisar_cofre_antigo "$slug" "$casa"; fi
     done < <(agentes_ler | jq -r '.agentes[] | select(.tipo == "agente") | [.slug, .runner, (.home_host // "")] | @tsv')
 
@@ -1663,7 +1663,7 @@ main() {
     fi
 
     if [ -z "$R" ] && [ "$(id -u)" -ne 0 ]; then
-        falha "o dgclaw precisa rodar como root (voce e o uid $(id -u))." "rode com sudo: sudo dgclaw ${args[*]}"
+        falha "o iaclaw precisa rodar como root (voce e o uid $(id -u))." "rode com sudo: sudo iaclaw ${args[*]}"
     fi
 
     local cmd="${args[0]}"
@@ -1675,7 +1675,7 @@ main() {
         dominio) dominio_main "$@" ;;
         primeiro-acesso) primeiro_acesso "$@" ;;
         status) status_geral "$@" ;;
-        *) falha "o comando '$cmd' nao existe." "veja os comandos com: dgclaw --ajuda" ;;
+        *) falha "o comando '$cmd' nao existe." "veja os comandos com: iaclaw --ajuda" ;;
     esac
 }
 

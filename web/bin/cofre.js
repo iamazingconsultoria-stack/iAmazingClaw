@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 'use strict';
-// Cofre dos agentes pela linha de comando, no servidor (host). É o que "dgclaw agente cofre" chama.
+// Cofre dos agentes pela linha de comando, no servidor (host). É o que "iaclaw agente cofre" chama.
 //
 //   node web/bin/cofre.js guardar <agente> NOME [--provedor id] [--aplicar] [--quem texto] [--json]   (valor pelo stdin)
 //   node web/bin/cofre.js revogar <agente> NOME [--quem texto] [--json]
@@ -10,7 +10,7 @@
 // O valor da chave entra SEMPRE pelo stdin, nunca por argumento (argumento aparece em `ps` e no
 // histórico do shell). Nada que este programa imprime contém o valor.
 // Saída: 0 deu certo, 1 recusa (o motivo vem escrito), 2 uso errado.
-// Lê DGCLAW_WEB_ENV, DGCLAW_AGENTES e DGCLAW_WEB_DATA, como o servidor.
+// Lê IACLAW_WEB_ENV, IACLAW_AGENTES e IACLAW_WEB_DATA, como o servidor.
 
 const fs = require('node:fs');
 const { carregaConfig } = require('../lib/config');

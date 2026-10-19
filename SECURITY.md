@@ -14,7 +14,7 @@ No relato, mande:
 - uma descrição do problema e do que ele permite fazer;
 - os passos para reproduzir, do começo ao fim;
 - a versão do IAClaw e o sistema do servidor (por exemplo, Ubuntu 24.04);
-- a saída de `dgclaw status`, sem senhas, chaves ou tokens;
+- a saída de `iaclaw status`, sem senhas, chaves ou tokens;
 - se já sabe como corrigir, a sugestão.
 
 Tentamos responder em até 7 dias corridos. É uma intenção de boa-fé, não um acordo de
@@ -25,7 +25,7 @@ com você a correção e a data de divulgação, e damos o crédito a quem quise
 
 **Dentro do escopo:**
 
-- o instalador (`install.sh`) e a CLI `bin/dgclaw`;
+- o instalador (`install.sh`) e a CLI `bin/iaclaw`;
 - o IAClaw Web (login, sessões, chat) e o painel;
 - o runner, que mantém a sessão de cada agente viva;
 - a imagem dos containers e o isolamento entre os agentes, e entre eles e o servidor;

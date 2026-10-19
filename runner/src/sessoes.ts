@@ -281,7 +281,7 @@ export class GerenteDeSessoes {
         429,
         "LIMITE_DE_SESSOES",
         `Já existem ${this.extras.size} sessões criadas por API e o limite é ${limite}. Não criei outra.`,
-        "fechar uma que não precisa mais com DELETE /api/sessoes/<id> (pelo comando: dgclaw-card fechar <id>), ou aumentar RUNNER_MAX_SESSOES_EXTRAS na unidade do runner",
+        "fechar uma que não precisa mais com DELETE /api/sessoes/<id> (pelo comando: iaclaw-card fechar <id>), ou aumentar RUNNER_MAX_SESSOES_EXTRAS na unidade do runner",
       );
     }
     const texto = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : undefined);

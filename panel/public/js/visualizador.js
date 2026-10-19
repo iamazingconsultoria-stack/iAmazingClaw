@@ -22,7 +22,7 @@
 // imagem em tela cheia por engano não deveria precisar procurar onde clicar.
 
 (function () {
-  const BASE = window.DGCLAW_BASE || '';
+  const BASE = window.IACLAW_BASE || '';
 
   function esc(s) {
     return String(s == null ? '' : s)

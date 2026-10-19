@@ -27,9 +27,9 @@
  *                 E quanto dela chega ao começo de cada conversa: inteira, se o
  *                 CLAUDE.md importa @working-memory.md; senão, até o TETO do
  *                 hooks/session-context.sh (14000 caracteres em 05/10/2026).
- *   remontagem    1) o registro do pulso (.dgclaw/logs/pulso/AAAA-MM-DD.jsonl, linhas
+ *   remontagem    1) o registro do pulso (.iaclaw/logs/pulso/AAAA-MM-DD.jsonl, linhas
  *                    id "build-wm"), que o build-wm.sh grava a cada rodada completa;
- *                 2) o systemd (timer dgclaw-<slug>-build-wm e o service dele);
+ *                 2) o systemd (timer iaclaw-<slug>-build-wm e o service dele);
  *                 3) um log configurado (config.wmRebuildLog), para quem roda por cron;
  *                 4) a marca "<!-- virada do dia: AAAA-MM-DD -->" que o build escreve.
  *                 Qualquer uma dizendo "rodou hoje" basta. Nenhuma legível = não medido.
@@ -131,8 +131,8 @@ function buildWmStatus(config, opcoes = {}) {
   const AGENT_DIR = config.agentDir;
   const OFF = typeof config.timezoneOffsetHours === 'number' ? config.timezoneOffsetHours : -3;
   const SLUG = config.agentSlug || 'agente';
-  const PULSO_DIR = config.pulsoDir || path.join(AGENT_DIR, '.dgclaw', 'logs', 'pulso');
-  const PLUGIN = config.pluginDir || path.join(AGENT_DIR, '.dgclaw', 'plugin');
+  const PULSO_DIR = config.pulsoDir || path.join(AGENT_DIR, '.iaclaw', 'logs', 'pulso');
+  const PLUGIN = config.pluginDir || path.join(AGENT_DIR, '.iaclaw', 'plugin');
   const agora = opcoes.agora || (() => new Date());
   const show = opcoes.systemctl || systemctlShow;
   const HORA = Number.isInteger(config.wmRebuildHora) ? config.wmRebuildHora : HORA_REMONTAGEM;
@@ -225,7 +225,7 @@ function buildWmStatus(config, opcoes = {}) {
     }
 
     // 2) o systemd
-    const unidade = `dgclaw-${SLUG}-build-wm`;
+    const unidade = `iaclaw-${SLUG}-build-wm`;
     const timer = { unidade: `${unidade}.timer`, existe: null, instaladoEm: null, proxima: null };
     const t = await show(`${unidade}.timer`, ['LoadState', 'ActiveState', 'ActiveEnterTimestamp', 'NextElapseUSecRealtime']);
     if (t && t.LoadState) {

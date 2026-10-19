@@ -27,7 +27,7 @@ Subcomandos (todos recebem --ws <workspace>; o MEMORY.md fica em <ws>/MEMORY.md)
 Codigos de saida: 0 ok | 1 erro de leitura/escrita (a mensagem diz o caminho e o motivo)
 | 3 perda acima do limite (memoria restaurada).
 
-Env: DGCLAW_MEMORIA_GUARDA_NOTIFY = script de aviso a chamar com bash (default:
+Env: IACLAW_MEMORIA_GUARDA_NOTIFY = script de aviso a chamar com bash (default:
 ../notify-owner.sh ao lado desta pasta). Uso por testes.
 """
 import argparse
@@ -132,9 +132,9 @@ def _marcar(pasta, nomes):
 
 def _avisar_dono(ws, mensagem):
     padrao = Path(__file__).resolve().parent.parent / "notify-owner.sh"
-    script = os.environ.get("DGCLAW_MEMORIA_GUARDA_NOTIFY") or str(padrao)
+    script = os.environ.get("IACLAW_MEMORIA_GUARDA_NOTIFY") or str(padrao)
     env = {**os.environ}
-    env.setdefault("DGCLAW_WORKSPACE", str(ws))
+    env.setdefault("IACLAW_WORKSPACE", str(ws))
     try:
         r = subprocess.run(["bash", script, mensagem], env=env, capture_output=True,
                            text=True, timeout=120)

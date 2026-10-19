@@ -38,14 +38,14 @@ export const CHAVES_QUE_NAO_PASSAM = new Set([
 
 const NOME_DE_VARIAVEL = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const LINHA_DO_COFRE = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)=/;
-export const ARQUIVO_DO_COFRE_PADRAO = "/run/dgclaw/cofre/cofre.env";
+export const ARQUIVO_DO_COFRE_PADRAO = "/run/iaclaw/cofre/cofre.env";
 
 /**
  * Os NOMES guardados no cofre do agente (EnvironmentFile da unidade), lidos do arquivo
  * `NOME='valor'` que o painel grava. Só os nomes: o valor continua vindo do `process.env`,
  * e nunca é lido nem logado aqui. Arquivo ausente = cofre vazio (não é erro: agente sem cofre).
  */
-export function nomesDoCofre(arquivo: string = process.env.DGCLAW_COFRE_ARQUIVO?.trim() || ARQUIVO_DO_COFRE_PADRAO): Set<string> {
+export function nomesDoCofre(arquivo: string = process.env.IACLAW_COFRE_ARQUIVO?.trim() || ARQUIVO_DO_COFRE_PADRAO): Set<string> {
   const nomes = new Set<string>();
   let cru: string;
   try {

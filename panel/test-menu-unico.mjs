@@ -41,9 +41,9 @@ const RAIZ = fs.mkdtempSync(path.join(os.tmpdir(), 'menu-unico-'));
 const PORTA = 18700 + Math.floor(Math.random() * 200);
 const SENHA = 'senha-de-teste-bem-longa-123';
 const subir = (base) => {
-  const env = { ...process.env, HOME: RAIZ, DGCLAW_PANEL_PORT: String(PORTA), DGCLAW_PANEL_HOST: '127.0.0.1',
-    DGCLAW_PANEL_PASSWORD: SENHA, DGCLAW_PANEL_BASE: base, DGCLAW_SAUDE_CHECAR_LOGIN: 'off' };
-  if (process.env.DGCLAW_TEST_NODE_PATH) env.NODE_PATH = process.env.DGCLAW_TEST_NODE_PATH;
+  const env = { ...process.env, HOME: RAIZ, IACLAW_PANEL_PORT: String(PORTA), IACLAW_PANEL_HOST: '127.0.0.1',
+    IACLAW_PANEL_PASSWORD: SENHA, IACLAW_PANEL_BASE: base, IACLAW_SAUDE_CHECAR_LOGIN: 'off' };
+  if (process.env.IACLAW_TEST_NODE_PATH) env.NODE_PATH = process.env.IACLAW_TEST_NODE_PATH;
   return spawn('node', ['server.js'], { cwd: AQUI, env, stdio: 'ignore' });
 };
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));

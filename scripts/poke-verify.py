@@ -11,8 +11,8 @@ Roda num timer (a cada ~15min). Para cada poke pendente cujo prazo venceu:
 E o fecho do ciclo: o cron injeta o poke (fire-and-forget) e ESTE script garante que
 ele REALMENTE foi recebido/concluido — sem isso a injecao era cega.
 
-Uso:  poke-verify.py <.dgclaw/config.sh>   (a unit faz `source config; exec python3 ...`)
-Env esperado (vem do config sourced): DGCLAW_WORKSPACE, DGCLAW_PLUGIN_ROOT, DGCLAW_SLUG.
+Uso:  poke-verify.py <.iaclaw/config.sh>   (a unit faz `source config; exec python3 ...`)
+Env esperado (vem do config sourced): IACLAW_WORKSPACE, IACLAW_PLUGIN_ROOT, IACLAW_SLUG.
 """
 
 import os
@@ -30,13 +30,13 @@ def env(name, default=""):
 
 
 def main():
-    ws = env("DGCLAW_WORKSPACE")
+    ws = env("IACLAW_WORKSPACE")
     if not ws:
-        print("poke-verify: sem DGCLAW_WORKSPACE — no-op", file=sys.stderr)
+        print("poke-verify: sem IACLAW_WORKSPACE — no-op", file=sys.stderr)
         return 0
-    plugin = env("DGCLAW_PLUGIN_ROOT", os.path.join(ws, ".dgclaw", "plugin"))
-    slug = env("DGCLAW_SLUG", "agente")
-    logdir = os.path.join(ws, ".dgclaw", "logs")
+    plugin = env("IACLAW_PLUGIN_ROOT", os.path.join(ws, ".iaclaw", "plugin"))
+    slug = env("IACLAW_SLUG", "agente")
+    logdir = os.path.join(ws, ".iaclaw", "logs")
     os.makedirs(logdir, exist_ok=True)
     logpath = os.path.join(logdir, "poke-verify.log")
 
@@ -94,7 +94,7 @@ def main():
             notify_owner(
                 f"⚠️ IAClaw ({slug}): o poke '{tag}' (chave {key}) nao confirmou "
                 f"recibo apos {max_retries} tentativa(s). Pode ser sessao travada ou "
-                f"a rotina nao rodou. Veja .dgclaw/pokes/failed/ e .dgclaw/logs/poke-verify.log."
+                f"a rotina nao rodou. Veja .iaclaw/pokes/failed/ e .iaclaw/logs/poke-verify.log."
             )
     return 0
 

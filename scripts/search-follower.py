@@ -6,7 +6,7 @@ so o ID (perfis privados) — este script reconcilia ID <-> username e mantem os
 TIERS de relacionamento (newcomer/returning/regular/close/negative).
 
 Resolucao do diretorio de followers (nesta ordem):
-  --workspace <dir>  |  $DGCLAW_WORKSPACE  |  pai do diretorio do script
+  --workspace <dir>  |  $IACLAW_WORKSPACE  |  pai do diretorio do script
     -> <ws>/persona/followers/
 
 Uso:
@@ -30,7 +30,7 @@ def resolve_followers_dir(argv):
         if a == "--workspace" and i + 1 < len(argv):
             ws = Path(argv[i + 1])
     if ws is None:
-        env = os.environ.get("DGCLAW_WORKSPACE")
+        env = os.environ.get("IACLAW_WORKSPACE")
         ws = Path(env) if env else Path(__file__).parent.parent
     return ws / "persona" / "followers"
 
@@ -39,7 +39,7 @@ FOLLOWERS_DIR = resolve_followers_dir(sys.argv[1:])
 
 # Rate-limit por follower por sessao de cron. Objetivo: dificultar memory poisoning
 # via flood de comentarios. NAO bloqueia — loga excesso no stderr p/ auditoria.
-SLUG = os.environ.get("DGCLAW_SLUG", "agent")
+SLUG = os.environ.get("IACLAW_SLUG", "agent")
 SESSION_COUNTER_FILE = Path(f"/tmp/{SLUG}-follower-increments.json")
 SESSION_COUNTER_TTL = 1800  # 30min
 RATE_LIMIT_PER_SESSION = 5

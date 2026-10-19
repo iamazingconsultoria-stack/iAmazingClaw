@@ -13,7 +13,7 @@ vez, e só mexa no servidor depois que o DNS estiver certo.
 
 ## Passo 1: descubra o IP e entenda o que o dono tem
 
-Rode `dgclaw dominio`. Ele mostra o endereço atual e o IP público da VPS (anote o IP).
+Rode `iaclaw dominio`. Ele mostra o endereço atual e o IP público da VPS (anote o IP).
 
 Pergunte, uma coisa por vez:
 
@@ -63,7 +63,7 @@ confira de novo depois. Enquanto isso, **não mude nada na VPS**.
 Com os dois devolvendo o IP certo:
 
 ```
-dgclaw dominio trocar painel.minhaempresa.com.br
+iaclaw dominio trocar painel.minhaempresa.com.br
 ```
 
 O comando confere o DNS de novo, reescreve o Caddy, recarrega, grava o domínio novo e espera o HTTPS
@@ -76,7 +76,7 @@ Depois mande ao dono o link novo e avise:
 - se ele estiver logado, precisa entrar de novo no endereço novo (o login vale por endereço);
 - guarde o endereço novo nos favoritos e, se tinha o app instalado no celular, instale de novo por ele.
 
-Se ele pedir um link de primeiro acesso novo, é `dgclaw primeiro-acesso`.
+Se ele pedir um link de primeiro acesso novo, é `iaclaw primeiro-acesso`.
 
 Importante: este comando mexe só no Caddy e no domínio. Não reinicia o Admin, então a conversa não
 cai. O Admin continua respondendo, mas o dono vai precisar abrir o endereço novo para continuar
@@ -91,7 +91,7 @@ falando com você.
 | Existe um AAAA antigo | Peça para apagar o AAAA desse nome. Ele manda parte dos visitantes para o lugar errado. |
 | "https nao respondeu em 90s" | O certificado ainda não saiu. Confira se as portas 80 e 443 estão abertas no firewall do painel da Hostinger e se o DNS ainda aponta para a VPS. Veja `journalctl -u caddy -n 30`. O Caddy tenta de novo sozinho. |
 | "o Caddy recusou a configuracao" | O comando já voltou o arquivo ao que era. Confira o nome digitado e veja o erro em `caddy validate`. |
-| O dono errou o nome | Rode `dgclaw dominio trocar <nome certo>` de novo, é seguro repetir. Para voltar ao automático, use o endereço antigo (`dgclaw dominio` o mostrou no começo). |
+| O dono errou o nome | Rode `iaclaw dominio trocar <nome certo>` de novo, é seguro repetir. Para voltar ao automático, use o endereço antigo (`iaclaw dominio` o mostrou no começo). |
 
 Só use `--sem-conferir-dns` se o dono souber o que está fazendo (por exemplo, o DNS está atrás de um
 serviço que esconde o IP). Sem o DNS certo o HTTPS não sai.

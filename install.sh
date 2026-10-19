@@ -14,7 +14,7 @@
 #   1. confere a maquina (Ubuntu, root, memoria, disco, portas 80 e 443)
 #   2. instala os pacotes (podman, Caddy, Node 22, git, jq, ufw...)
 #   3. escolhe o endereco (dominio) do painel
-#   4. copia o IAClaw para /opt/dgclaw/app
+#   4. copia o IAClaw para /opt/iaclaw/app
 #   5. configura o Caddy (HTTPS automatico)
 #   6. configura o firewall (ufw para fora, cerca de rede para os containers)
 #   7. guarda o usuario e o HASH da senha do painel
@@ -30,11 +30,11 @@
 # Tudo fica dentro de funcoes e `main` e chamada na ultima linha: se o arquivo
 # chegar cortado, o bash nao executa meio script.
 #
-# Variaveis de teste (so valem com DGCLAW_RAIZ definida, para rodar numa raiz falsa):
-#   DGCLAW_RAIZ=<pasta>          prefixa /etc, /opt, /var, /usr/local
-#   DGCLAW_PULAR_CHECAGENS=1     pula root, Ubuntu, memoria, disco e portas
-#   DGCLAW_SENHA_HASH_CMD=<exe>  troca o gerador de hash (le a senha no STDIN)
-# Vale sempre: DGCLAW_ESPERA_CERT=<segundos> (padrao 90) espera pelo certificado HTTPS.
+# Variaveis de teste (so valem com IACLAW_RAIZ definida, para rodar numa raiz falsa):
+#   IACLAW_RAIZ=<pasta>          prefixa /etc, /opt, /var, /usr/local
+#   IACLAW_PULAR_CHECAGENS=1     pula root, Ubuntu, memoria, disco e portas
+#   IACLAW_SENHA_HASH_CMD=<exe>  troca o gerador de hash (le a senha no STDIN)
+# Vale sempre: IACLAW_ESPERA_CERT=<segundos> (padrao 90) espera pelo certificado HTTPS.
 
 set -euo pipefail
 
@@ -76,7 +76,7 @@ Instala o IAClaw neste servidor: painel com HTTPS, Admin e a base para criar age
 
 Senha do painel: o padrao e nao informar nenhuma. No fim, o instalador mostra um link de
 primeiro acesso (uso unico, vale 30 minutos): voce abre, cadastra a senha no navegador e ja
-entra no painel. Se o link expirar, gere outro com: sudo dgclaw primeiro-acesso
+entra no painel. Se o link expirar, gere outro com: sudo iaclaw primeiro-acesso
 Se preferir definir a senha aqui (minimo 12 caracteres), ela entra pelo STDIN, nunca na linha
 de comando, e nunca e mostrada de volta:
   - num terminal, o script pergunta (Enter pula e gera o link);
@@ -131,14 +131,14 @@ validar_args() {
 
 # --- utilidades -----------------------------------------------------------------
 
-# env_valor <VARIAVEL>: le um valor do dgclaw.env sem dar `source` (o arquivo e so dado).
+# env_valor <VARIAVEL>: le um valor do iaclaw.env sem dar `source` (o arquivo e so dado).
 env_valor() {
-    [ -f "$DG_ETC/dgclaw.env" ] || return 0
-    sed -n "s/^$1=//p;T;q" "$DG_ETC/dgclaw.env"
+    [ -f "$DG_ETC/iaclaw.env" ] || return 0
+    sed -n "s/^$1=//p;T;q" "$DG_ETC/iaclaw.env"
 }
 
 # fonte_tem <caminho relativo>: o arquivo existe no repo que esta sendo instalado?
-# Olha a pasta de origem (e nao /opt/dgclaw/app) porque no ensaio nada foi copiado.
+# Olha a pasta de origem (e nao /opt/iaclaw/app) porque no ensaio nada foi copiado.
 fonte_tem() { [ -e "$SCRIPT_DIR/$1" ]; }
 
 # executar_log <comando...>: como `executar`, mas a saida longa (apt, npm) vai para
@@ -197,7 +197,7 @@ tem_jq() { command -v jq >/dev/null 2>&1; }
 tem_senha_guardada() {
     local hash=""
     [ -s "$DG_ETC/web.env" ] || return 1
-    hash="$(sed -n "s/^DGCLAW_PANEL_PASSWORD_HASH='\(.*\)'$/\1/p;T;q" "$DG_ETC/web.env")"
+    hash="$(sed -n "s/^IACLAW_PANEL_PASSWORD_HASH='\(.*\)'$/\1/p;T;q" "$DG_ETC/web.env")"
     [[ "$hash" == scrypt\$* ]]
 }
 
@@ -242,7 +242,7 @@ ler_senha() {
 }
 
 # --- 1. checagens ---------------------------------------------------------------
-pular_checagens() { [ -n "$R" ] && [ "${DGCLAW_PULAR_CHECAGENS:-}" = 1 ]; }
+pular_checagens() { [ -n "$R" ] && [ "${IACLAW_PULAR_CHECAGENS:-}" = 1 ]; }
 
 checar_portas() {
     # Imagens Ubuntu mínimas podem vir sem ss. A checagem precisa preparar a
@@ -422,7 +422,7 @@ instalar_pacotes() {
 escolher_dominio() {
     passo "Escolhendo o endereco do painel"
     local atual ip nome
-    atual="$(env_valor DGCLAW_DOMINIO)"
+    atual="$(env_valor IACLAW_DOMINIO)"
     if [ -n "$DOMINIO_ARG" ]; then
         DOMINIO="$DOMINIO_ARG"
         ok "dominio informado por voce: $DOMINIO"
@@ -475,7 +475,7 @@ exigir_claude() {
 
 detectar_provedor() {
     local atual
-    atual="$(env_valor DGCLAW_PROVEDOR_ADMIN)"
+    atual="$(env_valor IACLAW_PROVEDOR_ADMIN)"
     if [ -n "$PROVEDOR_ARG" ]; then PROVEDOR="$PROVEDOR_ARG"; return 0; fi
     if [ -n "$atual" ]; then PROVEDOR="$atual"; return 0; fi
     if [ -f "$R/root/.claude/.credentials.json" ] || command -v claude >/dev/null 2>&1; then
@@ -515,25 +515,25 @@ instalar_codigo() {
     # que o npm instalou la dentro numa rodada anterior.
     executar rsync -a --delete --exclude=.git --exclude=node_modules --exclude=tests --exclude=qa "$SCRIPT_DIR/" "$DG_APP/"
 
-    if fonte_tem bin/dgclaw; then
+    if fonte_tem bin/iaclaw; then
         criar_pasta 755 "$DG_BIN"
-        executar ln -sfn "$DG_APP/bin/dgclaw" "$DG_BIN/dgclaw"
-        ok "comando dgclaw em ${DG_BIN#"$R"}/dgclaw"
+        executar ln -sfn "$DG_APP/bin/iaclaw" "$DG_BIN/iaclaw"
+        ok "comando iaclaw em ${DG_BIN#"$R"}/iaclaw"
     else
-        aviso "bin/dgclaw ainda nao existe neste repositorio, entao o comando 'dgclaw' nao foi instalado. Rode ./install.sh de novo quando ele chegar."
+        aviso "bin/iaclaw ainda nao existe neste repositorio, entao o comando 'iaclaw' nao foi instalado. Rode ./install.sh de novo quando ele chegar."
     fi
 
     local imagem
-    imagem="$(env_valor DGCLAW_IMAGEM)"
+    imagem="$(env_valor IACLAW_IMAGEM)"
     imagem="${imagem:-$DG_IMAGEM_PADRAO}"
     detectar_provedor
     {
-        printf 'DGCLAW_DOMINIO=%s\n' "$DOMINIO"
-        printf 'DGCLAW_VERSAO=%s\n' "$VERSAO"
-        printf 'DGCLAW_IMAGEM=%s\n' "$imagem"
-        printf 'DGCLAW_PROVEDOR_ADMIN=%s\n' "$PROVEDOR"
-        printf 'DGCLAW_USUARIO=%s\n' "$USUARIO"
-    } | escrever_arquivo "$DG_ETC/dgclaw.env" 644
+        printf 'IACLAW_DOMINIO=%s\n' "$DOMINIO"
+        printf 'IACLAW_VERSAO=%s\n' "$VERSAO"
+        printf 'IACLAW_IMAGEM=%s\n' "$imagem"
+        printf 'IACLAW_PROVEDOR_ADMIN=%s\n' "$PROVEDOR"
+        printf 'IACLAW_USUARIO=%s\n' "$USUARIO"
+    } | escrever_arquivo "$DG_ETC/iaclaw.env" 644
 }
 
 # --- 5. caddy -------------------------------------------------------------------
@@ -564,7 +564,7 @@ configurar_firewall() {
         executar_log ufw --force enable
     fi
 
-    cat <<'FIM' | escrever_arquivo "$DG_UNITS/dgclaw-firewall.service" 644
+    cat <<'FIM' | escrever_arquivo "$DG_UNITS/iaclaw-firewall.service" 644
 [Unit]
 Description=IAClaw: cerca de rede dos containers dos agentes
 After=network-online.target podman.service ufw.service
@@ -573,15 +573,15 @@ Wants=network-online.target
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=/bin/bash /opt/dgclaw/app/lib/firewall.sh
+ExecStart=/bin/bash /opt/iaclaw/app/lib/firewall.sh
 
 [Install]
 WantedBy=multi-user.target
 FIM
     executar systemctl daemon-reload
-    executar systemctl enable dgclaw-firewall.service
+    executar systemctl enable iaclaw-firewall.service
     # restart (e nao start): se a unidade ja estava ativa, reaplica as regras da versao nova.
-    executar systemctl restart dgclaw-firewall.service
+    executar systemctl restart iaclaw-firewall.service
 }
 
 # --- 5b. folga de inotify ---------------------------------------------------------
@@ -595,7 +595,7 @@ maior_de() { # maior_de <minimo> <valor-atual-ou-vazio>
 
 configurar_inotify() {
     passo "Dando folga de inotify aos containers"
-    local conf="$R/etc/sysctl.d/90-dgclaw-inotify.conf" inst watches novo
+    local conf="$R/etc/sysctl.d/90-iaclaw-inotify.conf" inst watches novo
     inst="$(maior_de 1024 "$(cat "$R/proc/sys/fs/inotify/max_user_instances" 2>/dev/null || true)")"
     watches="$(maior_de 524288 "$(cat "$R/proc/sys/fs/inotify/max_user_watches" 2>/dev/null || true)")"
     novo="$(printf '%s\n' \
@@ -627,8 +627,8 @@ configurar_inotify() {
 # --- 7. usuario e senha ---------------------------------------------------------
 gerar_hash() {
     local cmd hash
-    if [ -n "$R" ] && [ -n "${DGCLAW_SENHA_HASH_CMD:-}" ]; then
-        cmd="$DGCLAW_SENHA_HASH_CMD"
+    if [ -n "$R" ] && [ -n "${IACLAW_SENHA_HASH_CMD:-}" ]; then
+        cmd="$IACLAW_SENHA_HASH_CMD"
         hash="$(printf '%s' "$SENHA" | "$cmd")" || falha "o gerador de hash de teste ($cmd) recusou a senha." "confira o script de teste."
     else
         [ -f "$DG_APP/panel/bin/senha-hash.js" ] || falha "nao achei panel/bin/senha-hash.js em ${DG_APP#"$R"}, que gera o hash da senha." \
@@ -659,7 +659,7 @@ configurar_senha() {
         rm -f "$DG_ETC/primeiro-acesso.json"
         ok "senha nova guardada como hash (a senha em si nao e gravada em lugar nenhum)"
     elif [ "$tem" = 1 ] && [ "$ARG_NOVO_PRIMEIRO_ACESSO" != 1 ]; then
-        hash="$(sed -n "s/^DGCLAW_PANEL_PASSWORD_HASH='\(.*\)'$/\1/p;T;q" "$web_env")"
+        hash="$(sed -n "s/^IACLAW_PANEL_PASSWORD_HASH='\(.*\)'$/\1/p;T;q" "$web_env")"
         aviso "nenhuma senha nova chegou; a senha atual do painel continua valendo."
     else
         if [ "$ENSAIO" = 1 ]; then
@@ -667,14 +667,14 @@ configurar_senha() {
             return 0
         fi
         if [ "$tem" = 1 ]; then
-            hash="$(sed -n "s/^DGCLAW_PANEL_PASSWORD_HASH='\(.*\)'$/\1/p;T;q" "$web_env")"
+            hash="$(sed -n "s/^IACLAW_PANEL_PASSWORD_HASH='\(.*\)'$/\1/p;T;q" "$web_env")"
         fi
-        printf "DGCLAW_PANEL_USER=%s\nDGCLAW_PANEL_PASSWORD_HASH='%s'\n" "$USUARIO" "$hash" | escrever_arquivo "$web_env" 600
+        printf "IACLAW_PANEL_USER=%s\nIACLAW_PANEL_PASSWORD_HASH='%s'\n" "$USUARIO" "$hash" | escrever_arquivo "$web_env" 600
         PRIMEIRO_ACESSO_TOKEN="$(gerar_primeiro_acesso "$USUARIO")"
         ok "link de primeiro acesso gerado (vale 30 min, uso unico)"
         return 0
     fi
-    printf "DGCLAW_PANEL_USER=%s\nDGCLAW_PANEL_PASSWORD_HASH='%s'\n" "$USUARIO" "$hash" | escrever_arquivo "$web_env" 600
+    printf "IACLAW_PANEL_USER=%s\nIACLAW_PANEL_PASSWORD_HASH='%s'\n" "$USUARIO" "$hash" | escrever_arquivo "$web_env" 600
 }
 
 # --- 8. web ---------------------------------------------------------------------
@@ -688,7 +688,7 @@ configurar_web() {
     if fonte_tem web/package.json; then
         npm_em "$DG_APP/web" ci --omit=dev
     fi
-    cat <<'FIM' | escrever_arquivo "$DG_UNITS/dgclaw-web.service" 644
+    cat <<'FIM' | escrever_arquivo "$DG_UNITS/iaclaw-web.service" 644
 [Unit]
 Description=IAClaw Web (painel e chat)
 After=network-online.target
@@ -697,21 +697,21 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=root
-WorkingDirectory=/opt/dgclaw/app/web
-Environment=DGCLAW_WEB_HOST=127.0.0.1
-Environment=DGCLAW_WEB_PORT=8300
-Environment=DGCLAW_AGENTES=/etc/dgclaw/agentes.json
-Environment=DGCLAW_WEB_ENV=/etc/dgclaw/web.env
-Environment=DGCLAW_WEB_DATA=/var/lib/dgclaw/web
-EnvironmentFile=/etc/dgclaw/web.env
-ExecStart=/usr/bin/node /opt/dgclaw/app/web/server.js
+WorkingDirectory=/opt/iaclaw/app/web
+Environment=IACLAW_WEB_HOST=127.0.0.1
+Environment=IACLAW_WEB_PORT=8300
+Environment=IACLAW_AGENTES=/etc/iaclaw/agentes.json
+Environment=IACLAW_WEB_ENV=/etc/iaclaw/web.env
+Environment=IACLAW_WEB_DATA=/var/lib/iaclaw/web
+EnvironmentFile=/etc/iaclaw/web.env
+ExecStart=/usr/bin/node /opt/iaclaw/app/web/server.js
 Restart=always
 RestartSec=3
 
 [Install]
 WantedBy=multi-user.target
 FIM
-    ligar_unidade dgclaw-web.service reiniciar
+    ligar_unidade iaclaw-web.service reiniciar
 }
 
 # --- 9. admin -------------------------------------------------------------------
@@ -757,7 +757,7 @@ configurar_admin() {
         transcripts="/root/.codex/sessions"
     else
         provider_runner="local-cli"
-        transcripts="/root/.claude/projects/-opt-dgclaw-admin"
+        transcripts="/root/.claude/projects/-opt-iaclaw-admin"
     fi
 
     if ! tem_jq; then
@@ -778,9 +778,9 @@ configurar_admin() {
                                  DGCHAT_OUTBOUND: ($admin + "/.plataforma/dgchat/outbound.jsonl"),
                                  DGCHAT_ENTREGA: "disco",
                                  CODEX_HOME: "/root/.codex",
-                                 DGCLAW_WORKSPACE: $admin,
-                                 DGCLAW_CONFIG: ($admin + "/.dgclaw/config.sh")},
-                      tags: ["dgclaw", "admin"], cofre: []}}' \
+                                 IACLAW_WORKSPACE: $admin,
+                                 IACLAW_CONFIG: ($admin + "/.iaclaw/config.sh")},
+                      tags: ["iaclaw", "admin"], cofre: []}}' \
             | escrever_arquivo "$DG_ADMIN/.plataforma/runner.json" 444
         # O Admin roda como root em bypassPermissions: sem esta chave o Claude Code abre o aviso
         # "Bypass Permissions mode" e o Enter do runner escolhe "No, exit" (loop, 16/10/2026).
@@ -797,7 +797,7 @@ configurar_admin() {
 
     gerar_segredo "$DG_ETC/runner/admin.token"
 
-    cat <<'FIM' | escrever_arquivo "$DG_UNITS/dgclaw-admin.service" 644
+    cat <<'FIM' | escrever_arquivo "$DG_UNITS/iaclaw-admin.service" 644
 [Unit]
 Description=IAClaw Admin (agente de sistema, roda como root no servidor)
 After=network-online.target
@@ -806,8 +806,8 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=root
-WorkingDirectory=/opt/dgclaw/app/runner
-Environment=HOME=/root RUNNER_AGENT_FILE=/opt/dgclaw/admin/.plataforma/runner.json RUNNER_PORT=4300 RUNNER_BIND=127.0.0.1 RUNNER_LOG=/var/log/dgclaw/admin-runner.log RUNNER_TOKEN_FILE=/etc/dgclaw/runner/admin.token IS_SANDBOX=1
+WorkingDirectory=/opt/iaclaw/app/runner
+Environment=HOME=/root RUNNER_AGENT_FILE=/opt/iaclaw/admin/.plataforma/runner.json RUNNER_PORT=4300 RUNNER_BIND=127.0.0.1 RUNNER_LOG=/var/log/iaclaw/admin-runner.log RUNNER_TOKEN_FILE=/etc/iaclaw/runner/admin.token IS_SANDBOX=1
 Environment=PATH=/root/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 Environment="RUNNER_LOGIN_HINT=Abra o painel do agente e use o botão Entrar com a assinatura."
 UnsetEnvironment=CLAUDECODE CLAUDE_CODE_SESSION_ID CLAUDE_CODE_ENTRYPOINT ANTHROPIC_API_KEY
@@ -819,7 +819,7 @@ RestartSec=3
 WantedBy=multi-user.target
 FIM
     # Sem reiniciar sozinho: quem roda este instalador pode ser o proprio Admin.
-    ligar_unidade dgclaw-admin.service avisar
+    ligar_unidade iaclaw-admin.service avisar
 
     if tem_jq; then
         agentes_garantir_arquivo
@@ -835,7 +835,7 @@ FIM
 }
 
 # --- 10. imagem -----------------------------------------------------------------
-imagem_pronta() { podman image exists "localhost/dgclaw-agente:$VERSAO" >/dev/null 2>&1; }
+imagem_pronta() { podman image exists "localhost/iaclaw-agente:$VERSAO" >/dev/null 2>&1; }
 
 construir_imagem() {
     passo "Preparando a criacao dos agentes pelo painel"
@@ -844,7 +844,7 @@ construir_imagem() {
         return 0
     fi
     # O comando fica numa linha so dentro do bash -c: o systemd nao faz redirecionamento sozinho.
-    cat <<FIM | escrever_arquivo "$DG_UNITS/dgclaw-imagem.service" 644
+    cat <<FIM | escrever_arquivo "$DG_UNITS/iaclaw-imagem.service" 644
 [Unit]
 Description=IAClaw: construir a imagem dos agentes
 After=network-online.target podman.service
@@ -852,22 +852,22 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
-WorkingDirectory=/opt/dgclaw/app
+WorkingDirectory=/opt/iaclaw/app
 TimeoutStartSec=3600
-ExecStart=/bin/bash -c 'exec podman build --http-proxy=false --ignorefile /opt/dgclaw/app/container/ignore --build-arg COM_NAVEGADOR=1 -t localhost/dgclaw-agente:$VERSAO -t localhost/dgclaw-agente:latest -f /opt/dgclaw/app/container/Containerfile /opt/dgclaw/app >>/var/log/dgclaw/imagem.log 2>&1'
+ExecStart=/bin/bash -c 'exec podman build --http-proxy=false --ignorefile /opt/iaclaw/app/container/ignore --build-arg COM_NAVEGADOR=1 -t localhost/iaclaw-agente:$VERSAO -t localhost/iaclaw-agente:latest -f /opt/iaclaw/app/container/Containerfile /opt/iaclaw/app >>/var/log/iaclaw/imagem.log 2>&1'
 FIM
     executar systemctl daemon-reload
     if [ "$SEM_IMAGEM" = 1 ]; then
-        info "preparacao adiada para criar seu primeiro agente pelo Admin. Comando tecnico: dgclaw imagem construir"
+        info "preparacao adiada para criar seu primeiro agente pelo Admin. Comando tecnico: iaclaw imagem construir"
         return 0
     fi
     if imagem_pronta; then
-        ok "a imagem localhost/dgclaw-agente:$VERSAO ja existe"
-    elif [ "$(systemctl is-active dgclaw-imagem.service 2>/dev/null || true)" = activating ]; then
-        ok "a imagem ja esta sendo construida (acompanhe: tail -f /var/log/dgclaw/imagem.log)"
+        ok "a imagem localhost/iaclaw-agente:$VERSAO ja existe"
+    elif [ "$(systemctl is-active iaclaw-imagem.service 2>/dev/null || true)" = activating ]; then
+        ok "a imagem ja esta sendo construida (acompanhe: tail -f /var/log/iaclaw/imagem.log)"
     else
-        executar systemctl start --no-block dgclaw-imagem.service
-        info "a construcao leva alguns minutos e roda sozinha. Acompanhe com: dgclaw imagem status"
+        executar systemctl start --no-block iaclaw-imagem.service
+        info "a construcao leva alguns minutos e roda sozinha. Acompanhe com: iaclaw imagem status"
     fi
 }
 
@@ -911,7 +911,7 @@ primeiro_boot() {
 
 testar_fim() {
     passo "Testando de ponta a ponta"
-    local espera="${DGCLAW_ESPERA_CERT:-90}"
+    local espera="${IACLAW_ESPERA_CERT:-90}"
 
     if [ "$SEM_IMAGEM" != 1 ] && fonte_tem scripts/teste-isolamento.sh; then
         if [ "$ENSAIO" = 1 ]; then
@@ -921,7 +921,7 @@ testar_fim() {
             executar bash "$DG_APP/scripts/teste-isolamento.sh"
             ok "teste de isolamento passou"
         else
-            info "a imagem ainda esta sendo construida; o teste de isolamento roda sozinho no primeiro 'dgclaw agente criar'."
+            info "a imagem ainda esta sendo construida; o teste de isolamento roda sozinho no primeiro 'iaclaw agente criar'."
         fi
     elif [ "$SEM_IMAGEM" != 1 ]; then
         aviso "scripts/teste-isolamento.sh ainda nao existe neste repositorio; o teste de isolamento nao rodou."
@@ -941,13 +941,13 @@ testar_fim() {
     if fonte_tem web/server.js; then
         esperar_http 30 http://127.0.0.1:8300/ \
             || falha "o IAClaw Web nao respondeu em http://127.0.0.1:8300/." \
-                     "veja o motivo com: journalctl -u dgclaw-web -n 30"
+                     "veja o motivo com: journalctl -u iaclaw-web -n 30"
         ok "IAClaw Web respondendo"
     fi
 
     esperar_http 60 -f http://127.0.0.1:4300/api/saude \
         || falha "o runner do Admin nao respondeu em http://127.0.0.1:4300/api/saude." \
-                 "veja o motivo com: journalctl -u dgclaw-admin -n 30 (e ${DG_LOG#"$R"}/admin-runner.log)"
+                 "veja o motivo com: journalctl -u iaclaw-admin -n 30 (e ${DG_LOG#"$R"}/admin-runner.log)"
     ok "runner do Admin respondendo"
 
     primeiro_boot
@@ -960,7 +960,7 @@ mensagem_final() {
     if [ -n "$PRIMEIRO_ACESSO_TOKEN" ]; then
         printf '\n   Primeiro acesso (uso único, vale 30 min): https://%s/primeiro-acesso#%s\n' "$DOMINIO" "$PRIMEIRO_ACESSO_TOKEN"
         printf '   Abra o link de primeiro acesso, cadastre sua senha e você já entra no chat do Admin.\n'
-        printf '   Se o link expirar, gere outro com: sudo dgclaw primeiro-acesso\n\n'
+        printf '   Se o link expirar, gere outro com: sudo iaclaw primeiro-acesso\n\n'
         PRIMEIRO_ACESSO_TOKEN=""
     elif [ "$SENHA_NOVA" = 1 ]; then
         printf '   Senha:    a que você definiu agora\n\n'

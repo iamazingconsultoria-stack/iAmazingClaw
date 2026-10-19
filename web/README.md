@@ -14,27 +14,27 @@ Ele escuta em `127.0.0.1:8300` e fica atrás de um proxy reverso com HTTPS (Cadd
 node web/server.js
 ```
 
-Em produção ele roda como serviço (`dgclaw-web.service`). O servidor escreve uma linha de log por evento, e cada falha diz o que aconteceu, com que entrada e o que fazer.
+Em produção ele roda como serviço (`iaclaw-web.service`). O servidor escreve uma linha de log por evento, e cada falha diz o que aconteceu, com que entrada e o que fazer.
 
 ## Variáveis de ambiente
 
-Valem as do processo e, por baixo delas, as do arquivo `DGCLAW_WEB_ENV` (formato `CHAVE=VALOR`, lido no boot).
+Valem as do processo e, por baixo delas, as do arquivo `IACLAW_WEB_ENV` (formato `CHAVE=VALOR`, lido no boot).
 
 | Variável | Padrão | O que faz |
 |---|---|---|
-| `DGCLAW_WEB_HOST` | `127.0.0.1` | Endereço em que escuta. |
-| `DGCLAW_WEB_PORT` | `8300` | Porta. |
-| `DGCLAW_AGENTES` | `/etc/dgclaw/agentes.json` | Registro de agentes (relido quando o arquivo muda). |
-| `DGCLAW_WEB_ENV` | `/etc/dgclaw/web.env` | Arquivo com as demais variáveis. |
-| `DGCLAW_WEB_DATA` | `/var/lib/dgclaw/web` | Pasta de dados (criada com permissão 700). Guarda `sessoes.json`. |
-| `DGCLAW_PANEL_USER` | (obrigatória) | Usuário do login. |
-| `DGCLAW_PANEL_PASSWORD_HASH` | (obrigatória) | Hash `scrypt$<N>$<r>$<p>$<sal base64url>$<hash base64url>`. Sem ele o login fica **trancado**. |
-| `DGCLAW_WEB_ORIGENS` | vazio | Origens extras aceitas nas escritas, separadas por vírgula (ex.: `https://app.exemplo.com`). |
-| `DGCLAW_WEB_PROXIES_CONFIAVEIS` | vazio | IPs, além de 127.0.0.1 e ::1, de quem pode informar `X-Forwarded-*`. |
-| `DGCLAW_WEB_MAX_UPLOAD_MB` | `50` | Limite de um anexo (o corpo é lido em memória até esse tamanho). |
-| `DGCLAW_WEB_MAX_TEXTO` | `20000` | Limite de caracteres de uma mensagem. |
-| `DGCLAW_WEB_TZ` | `TZ` do sistema | Fuso usado em `hhmm`, `dia` e na pasta de uploads. |
-| `DGCLAW_CHANNEL_SOURCE` | `plugin:telegram` | Prefixo do canal externo reconhecido no registro da sessão. |
+| `IACLAW_WEB_HOST` | `127.0.0.1` | Endereço em que escuta. |
+| `IACLAW_WEB_PORT` | `8300` | Porta. |
+| `IACLAW_AGENTES` | `/etc/iaclaw/agentes.json` | Registro de agentes (relido quando o arquivo muda). |
+| `IACLAW_WEB_ENV` | `/etc/iaclaw/web.env` | Arquivo com as demais variáveis. |
+| `IACLAW_WEB_DATA` | `/var/lib/iaclaw/web` | Pasta de dados (criada com permissão 700). Guarda `sessoes.json`. |
+| `IACLAW_PANEL_USER` | (obrigatória) | Usuário do login. |
+| `IACLAW_PANEL_PASSWORD_HASH` | (obrigatória) | Hash `scrypt$<N>$<r>$<p>$<sal base64url>$<hash base64url>`. Sem ele o login fica **trancado**. |
+| `IACLAW_WEB_ORIGENS` | vazio | Origens extras aceitas nas escritas, separadas por vírgula (ex.: `https://app.exemplo.com`). |
+| `IACLAW_WEB_PROXIES_CONFIAVEIS` | vazio | IPs, além de 127.0.0.1 e ::1, de quem pode informar `X-Forwarded-*`. |
+| `IACLAW_WEB_MAX_UPLOAD_MB` | `50` | Limite de um anexo (o corpo é lido em memória até esse tamanho). |
+| `IACLAW_WEB_MAX_TEXTO` | `20000` | Limite de caracteres de uma mensagem. |
+| `IACLAW_WEB_TZ` | `TZ` do sistema | Fuso usado em `hhmm`, `dia` e na pasta de uploads. |
+| `IACLAW_CHANNEL_SOURCE` | `plugin:telegram` | Prefixo do canal externo reconhecido no registro da sessão. |
 | `ELEVENLABS_API_KEY` | vazio | Liga microfone e voz. |
 | `ELEVENLABS_VOICE_ID` | vazio | Voz padrão (cada agente pode ter a sua no campo `voz`). |
 | `OPENAI_API_KEY` | vazio | Liga só o microfone (transcrição), se não houver chave da ElevenLabs. |
@@ -50,7 +50,7 @@ Sem chave de voz, `voz` e `microfone` saem `false` em `/api/v1/agents` (a tela e
   "avatar":"🛠","cor":"#4A5D78","provedor":"claude","modelo":"opus",
   "transcripts_dir":"/root/.claude/projects",
   "porta_painel":null,"proxy_segredo_arquivo":null,"runner_token_arquivo":null,
-  "home_host":"/opt/dgclaw/admin","home_container":"/opt/dgclaw/admin",
+  "home_host":"/opt/iaclaw/admin","home_container":"/opt/iaclaw/admin",
   "cofre_arquivo":null,"container":null,"dono":null
 }]}
 ```
@@ -62,7 +62,7 @@ Sem chave de voz, `voz` e `microfone` saem `false` em `/api/v1/agents` (a tela e
 - `home_host` e `home_container`: a pasta do agente vista pelo host e por dentro do container. Anexos são gravados em `<home_host>/uploads/AAAA-MM-DD/` e o agente recebe o caminho traduzido para `home_container`.
 - `porta_painel` e `proxy_segredo_arquivo`: o painel do agente (porta local) e o arquivo com o segredo de confiança do proxy. O Admin não tem painel.
 - `voz`: id da voz do agente (ElevenLabs).
-- `cofre_arquivo`: o `cofre.env` do agente no host (`<casa>/cofre/cofre.env`). Só quem tem esse campo está no layout da v1 e tem o cofre gravado pelo Web (ver "Cofre dos agentes da v1"). `container` é o nome do container (padrão `dgclaw-<slug>`) e `dono` o nome que a tela do cofre mostra (padrão `Dono`).
+- `cofre_arquivo`: o `cofre.env` do agente no host (`<casa>/cofre/cofre.env`). Só quem tem esse campo está no layout da v1 e tem o cofre gravado pelo Web (ver "Cofre dos agentes da v1"). `container` é o nome do container (padrão `iaclaw-<slug>`) e `dono` o nome que a tela do cofre mostra (padrão `Dono`).
 - Um agente inválido é ignorado, com um aviso no log que diz qual e por quê. Arquivo ausente ou ilegível: a API responde **503 com o motivo**, nunca uma lista vazia calada.
 
 ## Rotas
@@ -115,12 +115,12 @@ Na v1 o painel roda dentro do container e não pode guardar chave (o agente a le
 | `GET /p/<slug>/api/cofre` | Estado: chaves (só os 4 últimos caracteres), provedores, onde fica a chave. |
 | `POST` ou `PUT /p/<slug>/api/cofre` | `{envName, valor, provedor, aplicar}`. Guarda; com `aplicar:true` também reinicia. Se o reinício falhar, a chave continua guardada e a resposta traz `guardado` e `aplicado:{ok:false}`. |
 | `DELETE /p/<slug>/api/cofre?envName=X` | Revoga (tira do cofre e data o registro). |
-| `POST /p/<slug>/api/cofre/aplicar` | Reinicia o agente: `podman exec <container> systemctl restart dgclaw-runner`, porque o runner só lê o cofre quando parte. |
+| `POST /p/<slug>/api/cofre/aplicar` | Reinicia o agente: `podman exec <container> systemctl restart iaclaw-runner`, porque o runner só lê o cofre quando parte. |
 | `POST /p/<slug>/api/provedor` | O Web assume quando o modo de pagar usa chave ou token: guarda a chave, manda a escolha ao runner (`reiniciar:false`) e reinicia. A chave nunca vai ao painel nem ao runner. Modo de assinatura (sem variável) segue para o painel com o corpo intacto (sem o campo `chave`, se veio um). |
 
 Só essas rotas exatas leem o corpo (até 64 KB; acima disso, 413). O caminho é comparado depois de `/p/<slug>`, sem olhar maiúscula, barra final nem query string. Tudo o mais, e todo agente sem `cofre_arquivo`, passa pelo proxy como sempre. A sessão e o CSRF continuam sendo conferidos antes.
 
-Onde fica cada coisa: o valor em `<casa>/cofre/cofre.env` (uma linha `NOME='valor'`), a lista de nomes em `<casa>/config/cofre-nomes` (644, o que o painel de dentro lê) e os metadados (quem cadastrou, quando, últimos 4) em `<DGCLAW_WEB_DATA>/cofre/<slug>.json` (600, fora da casa). Toda escrita usa `lib/grava-seguro.js`. Duas gravações ao mesmo tempo não perdem linha (trava por agente). Segredo nunca vai a log, a erro nem a resposta.
+Onde fica cada coisa: o valor em `<casa>/cofre/cofre.env` (uma linha `NOME='valor'`), a lista de nomes em `<casa>/config/cofre-nomes` (644, o que o painel de dentro lê) e os metadados (quem cadastrou, quando, últimos 4) em `<IACLAW_WEB_DATA>/cofre/<slug>.json` (600, fora da casa). Toda escrita usa `lib/grava-seguro.js`. Duas gravações ao mesmo tempo não perdem linha (trava por agente). Segredo nunca vai a log, a erro nem a resposta.
 
 ### Linha de comando
 
@@ -131,16 +131,16 @@ node web/bin/cofre.js listar  <agente> [--json]
 node web/bin/cofre.js aplicar <agente> [--json]
 ```
 
-O valor do `guardar` entra sempre pelo stdin; valor em argumento e stdin de teclado são recusados. Usa `DGCLAW_WEB_ENV`, `DGCLAW_AGENTES` e `DGCLAW_WEB_DATA`. Saída 0 (deu certo), 1 (recusa, com o motivo), 2 (uso errado). É o que `dgclaw agente cofre` chama.
+O valor do `guardar` entra sempre pelo stdin; valor em argumento e stdin de teclado são recusados. Usa `IACLAW_WEB_ENV`, `IACLAW_AGENTES` e `IACLAW_WEB_DATA`. Saída 0 (deu certo), 1 (recusa, com o motivo), 2 (uso errado). É o que `iaclaw agente cofre` chama.
 
 ## Segurança
 
 - **Senha:** scrypt com `crypto.scrypt`, N máximo de 2^20, comparação com `timingSafeEqual`; o usuário também é comparado em tempo constante. O scrypt roda mesmo com o usuário errado, para o tempo não revelar qual dos dois falhou. Sem hash válido, o login fica trancado (ninguém entra) e a tela diz que falta rodar o gerador de hash do instalador.
-- **Limite de tentativas:** 5 erros por IP em 15 minutos viram 429 com `Retry-After`. O IP vem da conexão; `X-Forwarded-For` só vale (o último valor) quando a conexão vem de 127.0.0.1, ::1 ou de um IP de `DGCLAW_WEB_PROXIES_CONFIAVEIS`.
-- **Sessão:** token aleatório de 32 bytes no cookie `dgclaw_sessao` (`HttpOnly`, `SameSite=Lax`, `Path=/`, 30 dias, `Secure` quando o proxy local avisa `X-Forwarded-Proto: https`). No disco fica só o sha256 do token, em `sessoes.json` (escrita atômica, permissão 600).
-- **CSRF:** toda escrita (POST, PUT, PATCH, DELETE, inclusive login, sair e proxy) exige `Origin` igual à origem do próprio Web ou listada em `DGCLAW_WEB_ORIGENS`. Sem `Origin`, ou `null`: 403 com o motivo. Vale também para o upgrade de WebSocket.
-- **Proxy dos painéis:** só logado; apaga do pedido `X-DGClaw-Proxy` e `X-DGClaw-Usuario` (em qualquer caixa) e acrescenta os dois, com o segredo lido de `proxy_segredo_arquivo` e o usuário logado; tira o cookie da sessão do Web do que vai ao painel; repassa em stream (SSE, corpo grande) e WebSocket. O segredo não aparece em log nem em resposta. Painel fora do ar: 502 com motivo. Agente sem painel: 404 com motivo.
-- **Mídia:** só sai arquivo dentro do `home_host` do agente dono (ou de `DGCLAW_WEB_DATA`), conferido com `realpath` a cada pedido; link simbólico para fora é recusado. Arquivos estáticos: sem listar pasta e sem sair de `web/public/`.
+- **Limite de tentativas:** 5 erros por IP em 15 minutos viram 429 com `Retry-After`. O IP vem da conexão; `X-Forwarded-For` só vale (o último valor) quando a conexão vem de 127.0.0.1, ::1 ou de um IP de `IACLAW_WEB_PROXIES_CONFIAVEIS`.
+- **Sessão:** token aleatório de 32 bytes no cookie `iaclaw_sessao` (`HttpOnly`, `SameSite=Lax`, `Path=/`, 30 dias, `Secure` quando o proxy local avisa `X-Forwarded-Proto: https`). No disco fica só o sha256 do token, em `sessoes.json` (escrita atômica, permissão 600).
+- **CSRF:** toda escrita (POST, PUT, PATCH, DELETE, inclusive login, sair e proxy) exige `Origin` igual à origem do próprio Web ou listada em `IACLAW_WEB_ORIGENS`. Sem `Origin`, ou `null`: 403 com o motivo. Vale também para o upgrade de WebSocket.
+- **Proxy dos painéis:** só logado; apaga do pedido `X-IAClaw-Proxy` e `X-IAClaw-Usuario` (em qualquer caixa) e acrescenta os dois, com o segredo lido de `proxy_segredo_arquivo` e o usuário logado; tira o cookie da sessão do Web do que vai ao painel; repassa em stream (SSE, corpo grande) e WebSocket. O segredo não aparece em log nem em resposta. Painel fora do ar: 502 com motivo. Agente sem painel: 404 com motivo.
+- **Mídia:** só sai arquivo dentro do `home_host` do agente dono (ou de `IACLAW_WEB_DATA`), conferido com `realpath` a cada pedido; link simbólico para fora é recusado. Arquivos estáticos: sem listar pasta e sem sair de `web/public/`.
 - **Logs:** nunca levam senha, token, cookie ou segredo.
 
 ## Token do Telegram colado no chat
@@ -148,11 +148,11 @@ O valor do `guardar` entra sempre pelo stdin; valor em argumento e stdin de tecl
 Se a mensagem enviada for **só** um token do BotFather (`^[0-9]{6,12}:[A-Za-z0-9_-]{30,}$`, depois do `trim`), o Web não repassa o texto ao runner. Em `lib/token-telegram.js`:
 
 - No Admin: responde 400, sem gravar nada (o Admin não tem canal externo).
-- Em agente de trabalho: grava `<home_host>/.dgclaw/telegram/.env` (`TELEGRAM_BOT_TOKEN=...`, pastas 700, arquivo 600), preserva as outras linhas do `.env` e manda ao agente só `[token do Telegram guardado com segurança, final XXXX]`.
+- Em agente de trabalho: grava `<home_host>/.iaclaw/telegram/.env` (`TELEGRAM_BOT_TOKEN=...`, pastas 700, arquivo 600), preserva as outras linhas do `.env` e manda ao agente só `[token do Telegram guardado com segurança, final XXXX]`.
 - A gravação roda num processo filho com o uid/gid do dono de `home_host` (`lib/grava-token-filho.js`, token pelo stdin, nunca por argv nem ambiente), porque a pasta é do agente e ele poderia trocá-la por um atalho: como o filho não é root, o kernel só deixa escrever onde o próprio agente já pode. Casa pertencendo ao root é recusada.
 - A resposta do `/send` traz `token_guardado: true` e `mascarado` (`123456789:••••••XXXX`); a tela troca o balão pelo mascarado. Com `cliente_id` repetido, devolve a mesma resposta sem regravar.
 - Mensagem com outras palavras junto não é interceptada. O token nunca entra em log, em erro nem no registro de idempotência.
-- O agente confere com `dgclaw-agente canal telegram conferir`.
+- O agente confere com `iaclaw-agente canal telegram conferir`.
 
 ## Como testar
 
@@ -165,11 +165,11 @@ Sem dependências. Os testes sobem o servidor em porta livre (porta 0), com um r
 ## Smoke manual
 
 ```bash
-mkdir -p /tmp/dgclaw-smoke && cd /tmp/dgclaw-smoke
+mkdir -p /tmp/iaclaw-smoke && cd /tmp/iaclaw-smoke
 printf '{"versao":1,"agentes":[{"slug":"admin","nome":"Admin","tipo":"admin","runner":"http://127.0.0.1:4300","agente_id":"x"}]}' > agentes.json
 HASH=$(node -e "const c=require('crypto');const s=c.randomBytes(16);const h=c.scryptSync('minha-senha',s,32,{N:16384,r:8,p:1});console.log('scrypt\$16384\$8\$1\$'+s.toString('base64url')+'\$'+h.toString('base64url'))")
-DGCLAW_WEB_ENV=/dev/null DGCLAW_AGENTES=$PWD/agentes.json DGCLAW_WEB_DATA=$PWD/dados DGCLAW_WEB_PORT=8399 \
-  DGCLAW_PANEL_USER=admin DGCLAW_PANEL_PASSWORD_HASH="$HASH" node /caminho/do/repo/web/server.js &
+IACLAW_WEB_ENV=/dev/null IACLAW_AGENTES=$PWD/agentes.json IACLAW_WEB_DATA=$PWD/dados IACLAW_WEB_PORT=8399 \
+  IACLAW_PANEL_USER=admin IACLAW_PANEL_PASSWORD_HASH="$HASH" node /caminho/do/repo/web/server.js &
 curl -si -c jar -H 'Origin: http://127.0.0.1:8399' -H 'Content-Type: application/json' \
   -d '{"usuario":"admin","senha":"minha-senha"}' http://127.0.0.1:8399/login
 curl -s -b jar http://127.0.0.1:8399/api/v1/agents

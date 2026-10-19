@@ -11,14 +11,14 @@ a régua de etapas do trabalho (pesquisa, assets, roteiro). Clicar numa etapa ab
 o arquivo que aquela etapa produziu, dentro da própria tela.
 
 A aba é **genérica**. Ela não sabe nada sobre canal de YouTube: a lista de apps
-fica no agente, em `.dgclaw/apps.json`. Agente sem esse arquivo (a Ana, por
+fica no agente, em `.iaclaw/apps.json`. Agente sem esse arquivo (a Ana, por
 exemplo) vê uma explicação do que a aba seria, nunca uma tela vazia.
 
 ## De onde vem o dado
 
 | Camada | Onde |
 | --- | --- |
-| Lista de apps | `<agente>/.dgclaw/apps.json` |
+| Lista de apps | `<agente>/.iaclaw/apps.json` |
 | Conteúdos | `<agente>/arquivos/projetos/<AAAA-MM-DD-slug>/` |
 | Estado das etapas | `estado.json` dentro da pasta do projeto, **quando existe** |
 | Rotas | `GET /api/apps`, `/api/apps/:app/conteudos`, `/conteudos/:slug`, `/conteudos/:slug/assets`, `/conteudos/:slug/arquivo/:nome` |

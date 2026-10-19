@@ -14,7 +14,7 @@ test('login: senha certa entra, cookie httpOnly/SameSite e só o hash do token n
     const r = await t.c.post('/login', { json: { usuario: 'dono', senha: t.senha } });
     assert.equal(r.status, 200);
     const sc = r.headers['set-cookie'][0];
-    assert.match(sc, /^dgclaw_sessao=[A-Za-z0-9_-]{43};/);
+    assert.match(sc, /^iaclaw_sessao=[A-Za-z0-9_-]{43};/);
     assert.match(sc, /HttpOnly/); assert.match(sc, /SameSite=Lax/); assert.match(sc, /Path=\//); assert.match(sc, /Max-Age=2592000/);
     assert.ok(!/Secure/.test(sc), 'sem X-Forwarded-Proto https não leva Secure');
     const eu = await t.c.get('/api/v1/eu');
@@ -99,14 +99,14 @@ test('login: modo trancado (sem hash) ninguém entra e a página explica', async
     const estado = await t.c.get('/api/login-estado');
     assert.equal(estado.json.trancado, true);
     assert.equal(estado.json.sem_senha, true);
-    assert.match(estado.json.mensagem, /sudo dgclaw primeiro-acesso/);
+    assert.match(estado.json.mensagem, /sudo iaclaw primeiro-acesso/);
     assert.match(t.log.texto(), /primeiro acesso/);
     assert.equal((await t.c.get('/api/v1/eu')).status, 401);
   } finally { await t.fechar(); }
 });
 
 test('login: hash com N acima de 2^20 é recusado (modo trancado)', async () => {
-  const t = await subirWeb({ agentes: AG, env: { DGCLAW_PANEL_PASSWORD_HASH: 'scrypt$2097152$8$1$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g' } });
+  const t = await subirWeb({ agentes: AG, env: { IACLAW_PANEL_PASSWORD_HASH: 'scrypt$2097152$8$1$c2FsdHNhbHRzYWx0$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g' } });
   try {
     const r = await t.c.post('/login', { json: { usuario: 'dono', senha: 'x' } });
     assert.equal(r.status, 403);
@@ -144,8 +144,8 @@ test('sem sessão: página vira 302 para /login?next= e a API vira 401 JSON; /sa
   } finally { await t.fechar(); }
 });
 
-test('CSRF: escrita sem Origin igual à do Web leva 403, e DGCLAW_WEB_ORIGENS libera outra', async () => {
-  const t = await subirWeb({ agentes: AG, env: { DGCLAW_WEB_ORIGENS: 'https://app.exemplo.com' } });
+test('CSRF: escrita sem Origin igual à do Web leva 403, e IACLAW_WEB_ORIGENS libera outra', async () => {
+  const t = await subirWeb({ agentes: AG, env: { IACLAW_WEB_ORIGENS: 'https://app.exemplo.com' } });
   try {
     const mal = await t.c.post('/login', { json: { usuario: 'dono', senha: t.senha }, origin: 'https://mal.com' });
     assert.equal(mal.status, 403);

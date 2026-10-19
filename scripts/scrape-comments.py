@@ -6,11 +6,11 @@ username/user_id de quem comentou; este script preenche essa lacuna lendo a API
 privada do Instagram autenticada por COOKIES de login.
 
 Resolucao de paths (nesta ordem):
-  --workspace <dir>  |  $DGCLAW_WORKSPACE  |  pai do diretorio do script
+  --workspace <dir>  |  $IACLAW_WORKSPACE  |  pai do diretorio do script
     -> data/posts.jsonl, data/scraped_comments.json, persona/followers/
   cookies:
-    --cookies <file> (repetivel)  |  $DGCLAW_IG_COOKIES (lista separada por ':')
-    |  instagram.json -> cookiesPath  |  <ws>/.dgclaw/creds/cookies.txt
+    --cookies <file> (repetivel)  |  $IACLAW_IG_COOKIES (lista separada por ':')
+    |  instagram.json -> cookiesPath  |  <ws>/.iaclaw/creds/cookies.txt
 
 REGRA DE SEGURANCA:
   - cada comentario ganha {field}_marked + {field}_flags (datamarking via untrusted.py).
@@ -20,7 +20,7 @@ REGRA DE SEGURANCA:
 
 Uso:
   python3 scrape-comments.py --posts 15
-  python3 scrape-comments.py --days 3 --workspace ~/dgclaw/ana
+  python3 scrape-comments.py --days 3 --workspace ~/iaclaw/ana
   python3 scrape-comments.py --update-followers
 """
 
@@ -52,7 +52,7 @@ def resolve_workspace(argv):
     for i, a in enumerate(argv):
         if a == "--workspace" and i + 1 < len(argv):
             return Path(argv[i + 1])
-    env = os.environ.get("DGCLAW_WORKSPACE")
+    env = os.environ.get("IACLAW_WORKSPACE")
     if env:
         return Path(env)
     return Path(__file__).parent.parent
@@ -64,11 +64,11 @@ def resolve_cookie_files(argv, ws):
     for i, a in enumerate(argv):
         if a == "--cookies" and i + 1 < len(argv):
             files.append(Path(argv[i + 1]))
-    env = os.environ.get("DGCLAW_IG_COOKIES")
+    env = os.environ.get("IACLAW_IG_COOKIES")
     if env:
         files += [Path(x) for x in env.split(":") if x]
     # instagram.json -> cookiesPath
-    ig_json = ws / ".dgclaw" / "instagram.json"
+    ig_json = ws / ".iaclaw" / "instagram.json"
     if ig_json.exists():
         try:
             cfg = json.loads(ig_json.read_text(encoding="utf-8"))
@@ -78,7 +78,7 @@ def resolve_cookie_files(argv, ws):
         except (json.JSONDecodeError, OSError):
             pass
     # default
-    files.append(ws / ".dgclaw" / "creds" / "cookies.txt")
+    files.append(ws / ".iaclaw" / "creds" / "cookies.txt")
     # de-dup preservando ordem
     seen, out = set(), []
     for f in files:

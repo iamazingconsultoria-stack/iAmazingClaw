@@ -2,11 +2,11 @@
 
 > Copiado do `apps/agent-runner` do DG AI Bunker em 12/10/2026 (retrato de 09/10, o que roda em
 > produção). As seções sobre provisionar a partir de um card do Bunker e sobre o `agents-server`
-> descrevem a origem; no IAClaw quem provisiona é o `dgclaw agente criar` (ver `docs/`).
+> descrevem a origem; no IAClaw quem provisiona é o `iaclaw agente criar` (ver `docs/`).
 
 
 O processo que **é** um agente entregue. Um por agente, com unidade systemd
-própria (`dgclaw-agent-<slug>.service`) e `Restart=always`.
+própria (`iaclaw-agent-<slug>.service`) e `Restart=always`.
 
 ## Por que ele existe
 
@@ -40,7 +40,7 @@ rotinas (inject.py)   ─┘         (este processo)
 Consequência prática, e o motivo da escolha: **quem consome não mudou de
 vocabulário, só de endereço**. O `agents-server` reaproveita o mesmo
 `BunkerClient`; o painel muda uma linha do `config.json` (`bunkerUrl`); as
-rotinas mudam uma linha do `config.sh` (`DGCLAW_BUNKER_URL`).
+rotinas mudam uma linha do `config.sh` (`IACLAW_BUNKER_URL`).
 
 ### O que ele implementa
 
@@ -103,7 +103,7 @@ suspensas. A fila de ocioso agora é FIFO (antes o segundo texto apagava o prime
 Cada sessão (a principal e as paralelas) roda o CLI que o dono escolheu: **Claude Code**
 (`claude`) ou **Codex** (`codex`). O que muda de um para o outro mora em `src/provedores/`
 (um `Motor` por CLI); o resto da `Sessao` é igual. O catálogo de provedores, formas de pagar
-e modelos é `providers/catalogo.json` (caminho por `DGCLAW_CATALOGO`; sem ela, `../providers/`
+e modelos é `providers/catalogo.json` (caminho por `IACLAW_CATALOGO`; sem ela, `../providers/`
 a partir da pasta do runner).
 
 **Vocabulário.** No painel e no catálogo: `claude`, `codex`. No `runner.json`
@@ -127,8 +127,8 @@ spawn. No boot (`subir("retomar")`), se o provedor OU a forma de pagar mudaram, 
 
 **Ambiente por modo.** Parte do `process.env` (que traz o cofre do agente) mais o `envExtra`:
 sai o que for da lista `limpar` do modo escolhido no catálogo, e sai a chave de LLM
-**herdada** que não esteja no cofre (`DGCLAW_COFRE_ARQUIVO`, padrão
-`/run/dgclaw/cofre/cofre.env`, só os nomes são lidos). A variável do modo (`api`, `token`)
+**herdada** que não esteja no cofre (`IACLAW_COFRE_ARQUIVO`, padrão
+`/run/iaclaw/cofre/cofre.env`, só os nomes são lidos). A variável do modo (`api`, `token`)
 fica. Modo `api`/`token` sem a variável: a sessão vai para `errored` com
 `statusReason: "runner:sem-chave"`, o PTY **não** sobe e nunca cai na assinatura; `POST /input`
 responde 409 `SEM_CHAVE`. Limitação conhecida: no Codex na assinatura a `OPENAI_API_KEY` sai
@@ -147,8 +147,8 @@ com um aviso por spawn: `stopHooks`, `promptHooks`, `allowTools/askTools/denyToo
 `extraArgs` e `--channels`. Identidade acima de 120 000 bytes: `errored`
 (`runner:identidade-grande`), nunca trunca.
 
-**Canal Telegram na principal.** Fonte única: `<casa>/.dgclaw/canais.json` (lista fechada de
-campos, `estado_dir` tem que ficar dentro de `<casa>/.dgclaw/`). Principal Claude com canal
+**Canal Telegram na principal.** Fonte única: `<casa>/.iaclaw/canais.json` (lista fechada de
+campos, `estado_dir` tem que ficar dentro de `<casa>/.iaclaw/`). Principal Claude com canal
 ligado leva `--channels` e `TELEGRAM_STATE_DIR`; todos os outros casos tiram o
 `TELEGRAM_BOT_TOKEN`. `POST /api/agents/<id>/reiniciar` para e sobe de novo com `retomar`
 (responde 202 `{ok, sessao, modo}`; `modo` é `nova` se o provedor mudou).
@@ -198,7 +198,7 @@ descritor: 409) e a conversa fica no disco. No boot as extras sobem junto, dormi
 
 O teto de sessões criadas por API é `RUNNER_MAX_SESSOES_EXTRAS` (inteiro >= 0, padrão 3, lido a cada
 criação): a que passa do limite recebe 429 `LIMITE_DE_SESSOES`, com o jeito de liberar vaga
-(`DELETE /api/sessoes/<id>` ou `dgclaw-card fechar <id>`); valor inválido cai no 3 e vai para o log.
+(`DELETE /api/sessoes/<id>` ou `iaclaw-card fechar <id>`); valor inválido cai no 3 e vai para o log.
 
 ### Testes
 
@@ -209,7 +209,7 @@ literal do prefixo real e provam que nenhum valor de chave aparece em log, argv 
 ## Os arquivos de um agente
 
 ```
-/etc/dgclaw/agents/<slug>.env          o COFRE dele (modo 600). O que está aqui
+/etc/iaclaw/agents/<slug>.env          o COFRE dele (modo 600). O que está aqui
                                        entra no ambiente do claude, e nada mais.
 <casa>/.plataforma/runner.json         o QUE ele é (id, slug, AgentConfig).
                                        Escrito pelo provisionamento; só leitura.
@@ -221,13 +221,13 @@ literal do prefixo real e provam que nenhum valor de chave aparece em log, argv 
 <pasta de estado>/provedor.json        a escolha de provedor feita pelo painel.
 <pasta de estado>/sessoes/<id>/        estado (e provedor.json) das paralelas.
 <pasta de estado>/sessoes-extras.json  as sessões criadas por POST /api/sessoes.
-<casa>/.dgclaw/canais.json             canais ligados na principal (Telegram).
+<casa>/.iaclaw/canais.json             canais ligados na principal (Telegram).
 /var/log/dg-bunker/runner-<slug>.log   o log (RUNNER_LOG_DIR muda a pasta).
 ```
 
 A **pasta de estado** é `dirname(RUNNER_STATE_FILE)`: tudo o que o runner GRAVA vai
 para ela, nunca para a pasta do descritor. No container o descritor fica numa
-montagem só leitura (`RUNNER_AGENT_FILE=/etc/dgclaw-runner/runner.json`) e o estado
+montagem só leitura (`RUNNER_AGENT_FILE=/etc/iaclaw-runner/runner.json`) e o estado
 em `RUNNER_STATE_FILE=/home/agente/.plataforma/runner-state.json`; no Admin (host) as
 duas pastas coincidem.
 
@@ -249,8 +249,8 @@ corrompem o transcript, e essa ordem pede uma mão humana.
 ## Operar
 
 ```bash
-systemctl status dgclaw-agent-<slug>
-journalctl -u dgclaw-agent-<slug> -n 50
+systemctl status iaclaw-agent-<slug>
+journalctl -u iaclaw-agent-<slug> -n 50
 curl -s --noproxy '*' 127.0.0.1:<porta>/api/saude
 tail -f /var/log/dg-bunker/runner-<slug>.log
 ```
@@ -271,7 +271,7 @@ existe Bunker, não existe tmux e o TIOCSTI está morto. Duas coisas resolvem:
 
 ```sh
 # NÃO faça isto. Ver o porquê abaixo.
-DGCLAW_COMPACT_MODE=restart
+IACLAW_COMPACT_MODE=restart
 ```
 
 O modo `restart` do auto-compact existe para os agentes cujo launcher sobe
@@ -291,22 +291,22 @@ sem TIOCSTI, sem tmux e sem Bunker. Mas o runner **tem** transporte, e melhor qu
 os três: o `POST /api/agents/:id/input` escreve direto no PTY do qual ele é dono,
 e um slash-command digitado no terminal EXECUTA (diferente de mensagem de canal,
 que chega como texto). Falta só o lado do plugin aceitar um transporte de host
-para o compact, uma env irmã da `DGCLAW_RESUME_POKE_CMD` (algo como
-`DGCLAW_INJECT_CMD`), que **ainda não existe**. Enquanto não existir, não há modo
+para o compact, uma env irmã da `IACLAW_RESUME_POKE_CMD` (algo como
+`IACLAW_INJECT_CMD`), que **ainda não existe**. Enquanto não existir, não há modo
 de auto-compact que sirva a um agente do runner.
 
 ```sh
 # Um agente entregue, na porta dele. O envelope <plataforma recado="..."> é cheio
 # de aspas duplas, então usar {text_json}, que já entrega a string JSON escapada.
 # Troque <porta> pela porta do runner e <id-do-agente> pelo id do card.
-DGCLAW_RESUME_POKE_CMD='curl -sf --noproxy "*" -X POST 127.0.0.1:<porta>/api/agents/<id-do-agente>/input -H "Content-Type: application/json" -d "{\"text\": {text_json}}"'
+IACLAW_RESUME_POKE_CMD='curl -sf --noproxy "*" -X POST 127.0.0.1:<porta>/api/agents/<id-do-agente>/input -H "Content-Type: application/json" -d "{\"text\": {text_json}}"'
 ```
 
 Versão à prova de aspas, que não depende de template de shell (usa a env que o
 auto-compact exporta):
 
 ```sh
-DGCLAW_RESUME_POKE_CMD='jq -n --arg t "$DGCLAW_POKE_TEXT" "{text:\$t}" | curl -sf --noproxy "*" -X POST 127.0.0.1:4311/api/agents/<id>/input -H "Content-Type: application/json" --data-binary @-'
+IACLAW_RESUME_POKE_CMD='jq -n --arg t "$IACLAW_POKE_TEXT" "{text:\$t}" | curl -sf --noproxy "*" -X POST 127.0.0.1:4311/api/agents/<id>/input -H "Content-Type: application/json" --data-binary @-'
 ```
 
 Quatro coisas que não podem ser trocadas por engano:

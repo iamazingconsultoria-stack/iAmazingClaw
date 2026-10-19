@@ -8,22 +8,22 @@
 # noturna, reflection.sh). Se alguem religar, ele ja nasce com copia de seguranca do MEMORY.md.
 #
 # Uso:  bash consolidate.sh <config.sh>
-# Roda pelo timer systemd dgclaw-<slug>-consolidate.timer (ver install-consolidate-timer.sh).
+# Roda pelo timer systemd iaclaw-<slug>-consolidate.timer (ver install-consolidate-timer.sh).
 
 set -uo pipefail
 
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
 
 export PATH="${BUN_BIN_DIR:-$HOME/.bun/bin}:$HOME/.local/bin:$PATH"
 CLAUDE_BIN="${CLAUDE_BIN:-$(command -v claude || echo "$HOME/.local/bin/claude")}"
-LOG="$DGCLAW_WORKSPACE/.dgclaw/logs/consolidate.log"
+LOG="$IACLAW_WORKSPACE/.iaclaw/logs/consolidate.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null
 
-cd "$DGCLAW_WORKSPACE" || exit 1
+cd "$IACLAW_WORKSPACE" || exit 1
 
 PROMPT='Voce esta fazendo a CONSOLIDACAO NOTURNA da memoria do assistente. Trabalhe so com os arquivos deste diretorio, em silencio, e NAO mande mensagem pra ninguem.
 
@@ -37,15 +37,15 @@ Tarefa:
 Regra: na duvida, preserve. Nunca invente fatos que nao estao escritos.'
 
 GUARDA="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_lib/memoria_guarda.py"
-echo "[$(date '+%F %T')] iniciando consolidacao em $DGCLAW_WORKSPACE" >> "$LOG"
-if ! python3 "$GUARDA" guardar --ws "$DGCLAW_WORKSPACE" >> "$LOG" 2>&1; then
+echo "[$(date '+%F %T')] iniciando consolidacao em $IACLAW_WORKSPACE" >> "$LOG"
+if ! python3 "$GUARDA" guardar --ws "$IACLAW_WORKSPACE" >> "$LOG" 2>&1; then
     echo "[$(date '+%F %T')] NAO consegui guardar a copia do MEMORY.md (motivo na linha acima). A consolidacao vai rodar SEM copia de seguranca." >> "$LOG"
 fi
 "$CLAUDE_BIN" --print \
     --no-session-persistence \
     --permission-mode bypassPermissions \
-    --add-dir "$DGCLAW_WORKSPACE" \
+    --add-dir "$IACLAW_WORKSPACE" \
     -p "$PROMPT" >> "$LOG" 2>&1
 echo "[$(date '+%F %T')] consolidacao terminou (rc=$?)" >> "$LOG"
-python3 "$GUARDA" conferir --ws "$DGCLAW_WORKSPACE" >> "$LOG" 2>&1 \
+python3 "$GUARDA" conferir --ws "$IACLAW_WORKSPACE" >> "$LOG" 2>&1 \
     || echo "[$(date '+%F %T')] a conferencia do MEMORY.md saiu com codigo diferente de 0 (3 = restaurou a versao anterior; outro = nao consegui conferir). Detalhes nas linhas acima." >> "$LOG"

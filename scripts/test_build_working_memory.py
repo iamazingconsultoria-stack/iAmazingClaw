@@ -2,7 +2,7 @@
 """test_build_working_memory.py — a bancada da working-memory.
 
 Monta workspaces e transcripts de mentira num diretorio temporario e roda o
-build-working-memory.py de verdade, com o relogio fingido (DGCLAW_WM_AGORA), conferindo o
+build-working-memory.py de verdade, com o relogio fingido (IACLAW_WM_AGORA), conferindo o
 que o Danilo exigiu em 01/10/2026: as quatro secoes sobre o dono no topo, as ultimas
 conversas geradas sem LLM, o "Ontem" que nao fica mais vazio, e a migracao de uma
 working-memory antiga sem perder uma linha.
@@ -90,14 +90,14 @@ WM_ANTIGA = """# Working Memory de Bento
 <!-- FIM DO CARRY-OVER DA PLATAFORMA -->
 """
 
-base = Path(tempfile.mkdtemp(prefix="dgclaw-wm-teste-"))
+base = Path(tempfile.mkdtemp(prefix="iaclaw-wm-teste-"))
 
 
 def novo_ws(nome, wm=None, transcript=None):
     ws = base / nome
     sess = base / (nome + "-sessoes")
     (ws / "memory").mkdir(parents=True)
-    (ws / ".dgclaw" / "logs").mkdir(parents=True)
+    (ws / ".iaclaw" / "logs").mkdir(parents=True)
     sess.mkdir()
     if wm is not None:
         (ws / "working-memory.md").write_text(wm, encoding="utf-8")
@@ -109,9 +109,9 @@ def novo_ws(nome, wm=None, transcript=None):
 
 
 def build(ws, sess, agora, *flags):
-    env = {**os.environ, "DGCLAW_WORKSPACE": str(ws), "DGCLAW_SESSION_DIR": str(sess),
-           "DGCLAW_OWNER": "Paulo", "DGCLAW_NAME": "Bento", "DGCLAW_TZ": "America/Sao_Paulo",
-           "DGCLAW_WM_AGORA": agora}
+    env = {**os.environ, "IACLAW_WORKSPACE": str(ws), "IACLAW_SESSION_DIR": str(sess),
+           "IACLAW_OWNER": "Paulo", "IACLAW_NAME": "Bento", "IACLAW_TZ": "America/Sao_Paulo",
+           "IACLAW_WM_AGORA": agora}
     r = subprocess.run([sys.executable, str(BUILD), *flags], capture_output=True, text=True, env=env)
     if r.returncode != 0:
         print("    (stderr do build:", r.stderr.strip()[:500], ")")
@@ -138,7 +138,7 @@ try:
     conversa = [
         user(dg("bom dia, vamos fechar o roteiro do banco?"), "2026-09-30T12:00:00Z"),
         reply("Bom dia, Paulo! Fechamos sim, falta so a cena 13.", "2026-09-30T12:00:05Z"),
-        user("leia /tmp/dgclaw-poke-bento-heartbeat-20260930-130000.txt e execute", "2026-09-30T13:00:00Z"),
+        user("leia /tmp/iaclaw-poke-bento-heartbeat-20260930-130000.txt e execute", "2026-09-30T13:00:00Z"),
         reply("Paulo, a Selic caiu hoje para 13,75%.", "2026-09-30T13:00:10Z"),
     ]
     ws, sess = novo_ws("migra", WM_ANTIGA, conversa)

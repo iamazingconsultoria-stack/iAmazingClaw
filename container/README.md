@@ -1,6 +1,6 @@
 # Imagem do agente (container)
 
-Imagem `localhost/dgclaw-agente`: uma "VPS pequena" para cada agente (systemd, cron, sudo), com as
+Imagem `localhost/iaclaw-agente`: uma "VPS pequena" para cada agente (systemd, cron, sudo), com as
 ferramentas que os agentes de verdade usam, o runner e o plugin IAClaw já dentro.
 
 ## O que tem na imagem e por quê
@@ -13,7 +13,7 @@ A lista nasceu do levantamento do que os agentes já em produção chamam no dia
 | Locale pt_BR e en_US, fuso `America/Sao_Paulo` | Datas e acentos certos; alguns scripts pedem en_US. |
 | Node 22 (NodeSource, com chave) | Roda o runner, o painel e as ferramentas globais. |
 | Claude Code, Codex CLI | Os dois provedores do agente, com versão fixada por `ARG`. A credencial não vem na imagem. |
-| Bun | O plugin oficial do Telegram roda em Bun. O plugin em si não vai na imagem (a casa `/home/agente` é montada do host e esconderia a instalação); quem instala é o `dgclaw agente criar`. |
+| Bun | O plugin oficial do Telegram roda em Bun. O plugin em si não vai na imagem (a casa `/home/agente` é montada do host e esconderia a instalação); quem instala é o `iaclaw agente criar`. |
 | ffmpeg, poppler-utils | Áudio de voz, vídeo, quadros de conferência e PDFs recebidos. |
 | fonts-liberation, fonts-noto-color-emoji, fontconfig | Imagens, PDFs e capturas de tela saem sem quadradinhos. |
 | gh (repositório oficial, com chave) | Push e pull request. |
@@ -36,8 +36,8 @@ Da raiz do repositório:
 
 ```
 podman build --ignorefile container/ignore \
-  -t localhost/dgclaw-agente:<versao> -t localhost/dgclaw-agente:latest \
-  --build-arg DGCLAW_VERSAO=<versao> \
+  -t localhost/iaclaw-agente:<versao> -t localhost/iaclaw-agente:latest \
+  --build-arg IACLAW_VERSAO=<versao> \
   -f container/Containerfile .
 ```
 
@@ -51,7 +51,7 @@ tela, QA de página ou automação logada:
 
 ```
 podman build --ignorefile container/ignore --build-arg COM_NAVEGADOR=1 \
-  -t localhost/dgclaw-agente:<versao>-navegador -f container/Containerfile .
+  -t localhost/iaclaw-agente:<versao>-navegador -f container/Containerfile .
 ```
 
 Estágios: `runner-build` (compila o runner), `base` (a máquina inteira, sem o código do IAClaw) e
@@ -72,32 +72,32 @@ navegador soma de 500 a 600 MB.
 Ficam em `container/units/` e são copiadas para `/etc/systemd/system/` com `systemctl enable` no build
 (só cria os links). O `ConditionPathExists` de cada uma segura a subida até o agente ter configuração.
 
-- `dgclaw-runner.service`: usuário `agente`, roda `node /opt/dgclaw/app/runner/dist/index.js` na porta
-  4300. Lê `runner.json` de `/etc/dgclaw-runner/runner.json` (montagem somente leitura do host),
+- `iaclaw-runner.service`: usuário `agente`, roda `node /opt/iaclaw/app/runner/dist/index.js` na porta
+  4300. Lê `runner.json` de `/etc/iaclaw-runner/runner.json` (montagem somente leitura do host),
   guarda o estado em `/home/agente/.plataforma/runner-state.json` e o token em
-  `/run/dgclaw/segredos/runner.token`. Carrega o cofre de `/run/dgclaw/cofre/cofre.env` (o `-` deixa subir
+  `/run/iaclaw/segredos/runner.token`. Carrega o cofre de `/run/iaclaw/cofre/cofre.env` (o `-` deixa subir
   sem o arquivo). Limpa do ambiente as variáveis do Claude Code (`UnsetEnvironment`), para o claude que o
   runner abre não se achar filho de outra sessão. `Restart=always`, `RestartSec=3`.
-- `dgclaw-painel.service`: usuário `agente`, roda `node server.js` em `/opt/dgclaw/app/panel`, porta 8300.
-  Lê `/run/dgclaw/config/painel.env`; sem esse arquivo, não sobe. `Restart=always`, `RestartSec=3`.
+- `iaclaw-painel.service`: usuário `agente`, roda `node server.js` em `/opt/iaclaw/app/panel`, porta 8300.
+  Lê `/run/iaclaw/config/painel.env`; sem esse arquivo, não sobe. `Restart=always`, `RestartSec=3`.
 
-## Montagens que o `dgclaw agente criar` faz
+## Montagens que o `iaclaw agente criar` faz
 
 | Dentro do container | Vem de | Modo |
 | --- | --- | --- |
 | `/home/agente` | a casa do agente no host | leitura e escrita |
-| `/run/dgclaw/segredos/` | pasta de segredos do agente (token do runner, segredo do proxy) | somente leitura |
-| `/run/dgclaw/cofre/` (contém `cofre.env`) | pasta do cofre | somente leitura |
-| `/run/dgclaw/config/` (contém `painel.env`) | pasta de configuração do painel | somente leitura |
-| `/etc/dgclaw-runner/` (contém `runner.json`) | pasta do host | somente leitura |
+| `/run/iaclaw/segredos/` | pasta de segredos do agente (token do runner, segredo do proxy) | somente leitura |
+| `/run/iaclaw/cofre/` (contém `cofre.env`) | pasta do cofre | somente leitura |
+| `/run/iaclaw/config/` (contém `painel.env`) | pasta de configuração do painel | somente leitura |
+| `/etc/iaclaw-runner/` (contém `runner.json`) | pasta do host | somente leitura |
 
 Cofre e config são pastas, e não arquivos soltos, porque a montagem de um arquivo prende o inode antigo
 quando o painel reescreve o arquivo por "escrever tmp e renomear".
 
-`/etc/dgclaw-runner` já existe vazia na imagem (755, root) para servir de ponto de montagem.
+`/etc/iaclaw-runner` já existe vazia na imagem (755, root) para servir de ponto de montagem.
 
 **Nota sobre `--tmpfs /run`.** O container é criado com `--tmpfs /run`, e as montagens acima caem
-dentro de `/run/dgclaw`. Isso só funciona se o podman montar o pai (o tmpfs) antes dos filhos; o libpod
+dentro de `/run/iaclaw`. Isso só funciona se o podman montar o pai (o tmpfs) antes dos filhos; o libpod
 ordena as montagens pela profundidade do destino, então deve funcionar, mas **não foi testado aqui**.
 Precisa ser conferido no primeiro teste numa VPS limpa (o card 1 faz). Se as montagens sumirem, a saída
 é mover os destinos para fora de `/run` e ajustar as unidades.
@@ -108,9 +108,9 @@ Precisa ser conferido no primeiro teste numa VPS limpa (o card 1 faz). Se as mon
 - `/opt/venv/bin` e `~/.local/bin` entram no PATH pela imagem (`ENV PATH`) e por
   `/etc/profile.d/agente.sh`.
 - `/etc/profile.d/agente.sh` também define `HOME`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `TZ`,
-  `PLAYWRIGHT_BROWSERS_PATH`, `DGCLAW_RUNNER_URL=http://127.0.0.1:4300` e
-  `RUNNER_TOKEN_FILE=/run/dgclaw/segredos/runner.token` (só o caminho; o valor nunca vai na imagem).
-- `dgclaw-agente`, a CLI que roda DENTRO do container, tem o link
-  `/usr/local/bin/dgclaw-agente -> /opt/dgclaw/app/bin/dgclaw-agente`, criado no build. O link fica
-  pendente (aponta para nada) enquanto o repo não trouxer `bin/dgclaw-agente`; o build não falha por
-  isso. O `bin/dgclaw`, que é do host, não entra no PATH de dentro.
+  `PLAYWRIGHT_BROWSERS_PATH`, `IACLAW_RUNNER_URL=http://127.0.0.1:4300` e
+  `RUNNER_TOKEN_FILE=/run/iaclaw/segredos/runner.token` (só o caminho; o valor nunca vai na imagem).
+- `iaclaw-agente`, a CLI que roda DENTRO do container, tem o link
+  `/usr/local/bin/iaclaw-agente -> /opt/iaclaw/app/bin/iaclaw-agente`, criado no build. O link fica
+  pendente (aponta para nada) enquanto o repo não trouxer `bin/iaclaw-agente`; o build não falha por
+  isso. O `bin/iaclaw`, que é do host, não entra no PATH de dentro.

@@ -13,9 +13,9 @@
 #
 # Assim, pos-compactacao, a agente ve a mesma conversa que o usuario ve.
 # Falha silenciosa PARA A SESSAO (ela precisa subir mesmo se isto quebrar), mas
-# nunca calada: o motivo vai para <ws>/.dgclaw/logs/session-context.log.
+# nunca calada: o motivo vai para <ws>/.iaclaw/logs/session-context.log.
 #
-# MODO DE SEGURANCA (01/10/2026). Com <ws>/.dgclaw/modo-seguro.json presente, a sessao
+# MODO DE SEGURANCA (01/10/2026). Com <ws>/.iaclaw/modo-seguro.json presente, a sessao
 # acabou de ser reiniciada SEM a conversa anterior, porque algo nela fazia o agente
 # travar (a recusa do filtro da Anthropic que deixou a Isa muda em 30/09). Aqui e a
 # porta por onde o texto envenenado voltaria: o chat-tail.md. Entao, nesse modo:
@@ -34,15 +34,15 @@
 
 set +e
 
-WORKSPACE="${DGCLAW_WORKSPACE:-$PWD}"
+WORKSPACE="${IACLAW_WORKSPACE:-$PWD}"
 HOOK_INPUT=$(cat)
 
-HOOK_INPUT="$HOOK_INPUT" DGCLAW_WORKSPACE="$WORKSPACE" python3 - <<'PY'
+HOOK_INPUT="$HOOK_INPUT" IACLAW_WORKSPACE="$WORKSPACE" python3 - <<'PY'
 import json, os, sys, traceback
 from datetime import datetime
 
-ws = os.environ.get("DGCLAW_WORKSPACE") or os.getcwd()
-dg = os.path.join(ws, ".dgclaw")
+ws = os.environ.get("IACLAW_WORKSPACE") or os.getcwd()
+dg = os.path.join(ws, ".iaclaw")
 N_MSGS = 24  # quantas ultimas mensagens do canal re-injetar
 
 
@@ -137,7 +137,7 @@ try:
             "Voce esta em MODO DE SEGURANCA desde " + str(marca.get("ativadoEm") or "agora")
             + ". Motivo: " + str(marca.get("motivo") or "a conversa anterior fazia voce travar") + ". "
             "A conversa anterior NAO foi carregada nesta sessao, de proposito. Nao abra nem leia o "
-            "transcript anterior (.jsonl em ~/.claude/projects), nem a pasta .dgclaw/quarentena, e nao "
+            "transcript anterior (.jsonl em ~/.claude/projects), nem a pasta .iaclaw/quarentena, e nao "
             "reprocesse anexos, audios ou transcricoes daquela conversa. Nao retome o ultimo assunto "
             "sozinho: fale com o dono e pergunte como ele quer seguir. Contexto seguro abaixo:"
         )

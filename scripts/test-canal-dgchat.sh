@@ -18,7 +18,7 @@ FALHAS=0
 ok()     { echo "✅ $1"; }
 falhou() { echo "❌ $1" >&2; FALHAS=$((FALHAS + 1)); }
 
-RAIZ="$(mktemp -d /tmp/dgclaw-canal-XXXXXX)"
+RAIZ="$(mktemp -d /tmp/iaclaw-canal-XXXXXX)"
 trap 'rm -rf "$RAIZ"' EXIT
 
 # ── o claude de mentira ─────────────────────────────────────────────────────
@@ -42,14 +42,14 @@ chmod +x "$FAKE"
 montar() {
     local slug="$1" telegram="$2"
     local ws="$RAIZ/$slug"
-    mkdir -p "$ws/.dgclaw"
+    mkdir -p "$ws/.iaclaw"
     {
-        echo "export DGCLAW_NAME=\"Agente $slug\""
-        echo "export DGCLAW_SLUG=\"$slug\""
-        echo "export DGCLAW_WORKSPACE=\"$ws\""
-        echo "export DGCLAW_OWNER=\"Marta\""
+        echo "export IACLAW_NAME=\"Agente $slug\""
+        echo "export IACLAW_SLUG=\"$slug\""
+        echo "export IACLAW_WORKSPACE=\"$ws\""
+        echo "export IACLAW_OWNER=\"Marta\""
         [ "$telegram" = "com" ] && echo "export TELEGRAM_STATE_DIR=\"$ws/.telegram\""
-    } > "$ws/.dgclaw/config.sh"
+    } > "$ws/.iaclaw/config.sh"
     echo "# Sou o agente de teste." > "$ws/AGENT.md"
     echo "$ws"
 }
@@ -60,7 +60,7 @@ subir() {
     local despejo="$RAIZ/despejo-$slug"
     mkdir -p "$despejo"
     DESPEJO="$despejo" CLAUDE_BIN="$FAKE" \
-        bash "$AQUI/launch.sh" "$ws/.dgclaw/config.sh" > "$despejo/stdout.txt" 2> "$despejo/stderr.txt"
+        bash "$AQUI/launch.sh" "$ws/.iaclaw/config.sh" > "$despejo/stdout.txt" 2> "$despejo/stderr.txt"
     echo "$despejo"
 }
 
@@ -88,7 +88,7 @@ else
 fi
 
 # ── 3. o --mcp-config ───────────────────────────────────────────────────────
-MCP_JSON="$WS_SEM/.dgclaw/dgchat.mcp.json"
+MCP_JSON="$WS_SEM/.iaclaw/dgchat.mcp.json"
 if grep -qx -- "--mcp-config" "$D_SEM/argv.txt" 2>/dev/null && grep -qx -- "$MCP_JSON" "$D_SEM/argv.txt"; then
     ok "3. o canal do painel entra por --mcp-config"
 else
@@ -154,7 +154,7 @@ else
 fi
 
 # ── 7. servidor sumido: grita, mas nao derruba o agente ─────────────────────
-# O caso real e a copia do plugin (.dgclaw/plugin/) mais velha que o painel.
+# O caso real e a copia do plugin (.iaclaw/plugin/) mais velha que o painel.
 WS_ORFAO="$(montar orfao com)"
 D_ORFAO="$RAIZ/despejo-orfao"
 mkdir -p "$D_ORFAO"
@@ -162,7 +162,7 @@ FALSO_PLUGIN="$RAIZ/plugin-velho"
 mkdir -p "$FALSO_PLUGIN"
 cp "$AQUI/launch.sh" "$AQUI/bootstrap-identity.sh" "$FALSO_PLUGIN/"
 DESPEJO="$D_ORFAO" CLAUDE_BIN="$FAKE" \
-    bash "$FALSO_PLUGIN/launch.sh" "$WS_ORFAO/.dgclaw/config.sh" \
+    bash "$FALSO_PLUGIN/launch.sh" "$WS_ORFAO/.iaclaw/config.sh" \
     > "$D_ORFAO/stdout.txt" 2> "$D_ORFAO/stderr.txt"
 if [ -f "$D_ORFAO/argv.txt" ] && ! grep -qx -- "--mcp-config" "$D_ORFAO/argv.txt"; then
     ok "7. sem o server.mjs o agente ainda sobe (o Telegram dele continua servindo)"

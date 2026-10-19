@@ -12,8 +12,8 @@
 # nao recebeu um aviso sequer.
 #
 # OS TRANSPORTES, em ordem. Para no primeiro que ENTREGAR:
-#   1. DGCLAW_NOTIFY_CMD   comando do host (ex.: mandar pelo bot do dono). Recebe a
-#                          mensagem no stdin E na env DGCLAW_NOTIFY_TEXT. rc 0 = entregue.
+#   1. IACLAW_NOTIFY_CMD   comando do host (ex.: mandar pelo bot do dono). Recebe a
+#                          mensagem no stdin E na env IACLAW_NOTIFY_TEXT. rc 0 = entregue.
 #   2. Telegram            o bot do dono ($TELEGRAM_STATE_DIR/.env + chat do dono). So
 #                          conta como entregue com HTTP 2xx (curl -f).
 #   3. Ponte HTTP (DGCHAT_URL)  POST em $DGCHAT_URL/api/dgchat/reply, a MESMA rota que a
@@ -30,7 +30,7 @@
 # SAIDA: rc 0 = entregue (a ultima linha do stdout diz por onde; no Telegram a primeira e o
 # HTTP code, como sempre foi, porque o pulso-report confere isso). rc 1 = NAO entregue por
 # nenhum caminho, com o motivo de cada um no stderr. Toda tentativa fica registrada em
-# <ws>/.dgclaw/logs/notify-owner.log. Quem chama TEM que olhar o rc: aviso que nao chegou
+# <ws>/.iaclaw/logs/notify-owner.log. Quem chama TEM que olhar o rc: aviso que nao chegou
 # e falha, nao detalhe.
 #
 # IMPORTANTE: sem parse_mode. O Telegram NAO renderiza markdown aqui. Texto corrido + emojis.
@@ -44,8 +44,8 @@ MSG="${1:-}"
 [ -z "$MSG" ] && [ ! -t 0 ] && MSG="$(cat)"
 [ -z "$MSG" ] && { echo "notify-owner: mensagem vazia, nada a mandar" >&2; exit 64; }
 
-WS="${DGCLAW_WORKSPACE:-$PWD}"
-LOG="$WS/.dgclaw/logs/notify-owner.log"
+WS="${IACLAW_WORKSPACE:-$PWD}"
+LOG="$WS/.iaclaw/logs/notify-owner.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null || true
 registrar() { printf '[%s] %s\n' "$(date -Iseconds)" "$1" >> "$LOG" 2>/dev/null || true; }
 
@@ -55,15 +55,15 @@ FALHAS=()
 CURTO="$(printf '%s' "$MSG" | tr '\n' ' ' | python3 -c 'import sys; print(sys.stdin.read()[:80])' 2>/dev/null)"
 
 # ── 1. comando do host ──
-if [ -n "${DGCLAW_NOTIFY_CMD:-}" ]; then
-    SAIDA="$(printf '%s' "$MSG" | DGCLAW_NOTIFY_TEXT="$MSG" bash -c "$DGCLAW_NOTIFY_CMD" 2>&1)"
+if [ -n "${IACLAW_NOTIFY_CMD:-}" ]; then
+    SAIDA="$(printf '%s' "$MSG" | IACLAW_NOTIFY_TEXT="$MSG" bash -c "$IACLAW_NOTIFY_CMD" 2>&1)"
     RC=$?
     if [ "$RC" -eq 0 ]; then
-        registrar "entregue por DGCLAW_NOTIFY_CMD: $CURTO"
+        registrar "entregue por IACLAW_NOTIFY_CMD: $CURTO"
         echo "entregue: comando do host"
         exit 0
     fi
-    FALHAS+=("DGCLAW_NOTIFY_CMD saiu $RC: ${SAIDA:0:200}")
+    FALHAS+=("IACLAW_NOTIFY_CMD saiu $RC: ${SAIDA:0:200}")
 fi
 
 # ── 2. Telegram ──
@@ -71,7 +71,7 @@ if [ -n "${TELEGRAM_STATE_DIR:-}" ]; then
     ENV_FILE="$TELEGRAM_STATE_DIR/.env"
     ACCESS="$TELEGRAM_STATE_DIR/access.json"
     TOKEN=$(grep -E '^TELEGRAM_BOT_TOKEN=' "$ENV_FILE" 2>/dev/null | head -1 | cut -d= -f2-)
-    CHAT="${DGCLAW_OWNER_TELEGRAM_ID:-}"
+    CHAT="${IACLAW_OWNER_TELEGRAM_ID:-}"
     if [ -z "$CHAT" ] && [ -f "$ACCESS" ]; then
         CHAT=$(ACCESS="$ACCESS" python3 -c "import json,os;d=json.load(open(os.environ['ACCESS']));a=d.get('allowFrom',[]);print(a[0] if a else '')" 2>/dev/null)
     fi
@@ -80,7 +80,7 @@ if [ -n "${TELEGRAM_STATE_DIR:-}" ]; then
     elif [[ ! "$TOKEN" =~ ^[0-9]+:[A-Za-z0-9_-]+$ ]]; then
         FALHAS+=("telegram: o TELEGRAM_BOT_TOKEN de $ENV_FILE nao tem o formato <numero>:<letras> (aspas ou espaco sobrando?)")
     elif [ -z "$CHAT" ]; then
-        FALHAS+=("telegram: chat do dono nao encontrado (DGCLAW_OWNER_TELEGRAM_ID vazio e access.json sem allowFrom)")
+        FALHAS+=("telegram: chat do dono nao encontrado (IACLAW_OWNER_TELEGRAM_ID vazio e access.json sem allowFrom)")
     else
         # A URL leva o token, e vai pelo stdin (-K -) para nao aparecer no argv, que
         # qualquer usuario da maquina le no `ps` (achado S08 da auditoria).
@@ -97,22 +97,22 @@ if [ -n "${TELEGRAM_STATE_DIR:-}" ]; then
     fi
 fi
 
-# ── avisos ao dono RETIDOS de proposito (DGCLAW_AVISOS_RETIDOS=1) ──
+# ── avisos ao dono RETIDOS de proposito (IACLAW_AVISOS_RETIDOS=1) ──
 # Segura so os caminhos do DG Chat (3 e 4), que no agente de cliente caem na conversa do
 # cliente. Nome proprio de proposito: DGCHAT_ENTREGA tambem e lida pela tool com que o
 # AGENTE responde (dgchat-mcp), e la qualquer valor fora de "disco" vira "nao entreguei"
 # e laco de repeticao. Aviso retido conta como NAO entregue, com o motivo dito.
 RETIDO=""
-if [ "${DGCLAW_AVISOS_RETIDOS:-0}" = "1" ]; then
+if [ "${IACLAW_AVISOS_RETIDOS:-0}" = "1" ]; then
     RETIDO=1
-    FALHAS+=("dg chat: avisos ao dono retidos de proposito (DGCLAW_AVISOS_RETIDOS=1 no config.sh; para liberar, apague essa linha)")
+    FALHAS+=("dg chat: avisos ao dono retidos de proposito (IACLAW_AVISOS_RETIDOS=1 no config.sh; para liberar, apague essa linha)")
 fi
 
 # ── 3. ponte HTTP do app (DGCHAT_URL) ──
 if [ -z "$RETIDO" ] && [ -n "${DGCHAT_URL:-}" ]; then
-    CHAT_ID="${DGCLAW_CHAT_ID:-c_${DGCLAW_SLUG:-agente}}"
+    CHAT_ID="${IACLAW_CHAT_ID:-c_${IACLAW_SLUG:-agente}}"
     URL="${DGCHAT_URL%/}/api/dgchat/reply"
-    BODY=$(MSG="$MSG" AGENTE="${DGCHAT_AGENT:-${DGCLAW_SLUG:-agente}}" CHAT_ID="$CHAT_ID" python3 -c \
+    BODY=$(MSG="$MSG" AGENTE="${DGCHAT_AGENT:-${IACLAW_SLUG:-agente}}" CHAT_ID="$CHAT_ID" python3 -c \
         'import json,os;print(json.dumps({"agent":os.environ["AGENTE"],"chat":os.environ["CHAT_ID"],"text":os.environ["MSG"],"format":"plain"}))')
     CODE=$(curl -sS --max-time 20 -o /dev/null -w '%{http_code}' -X POST \
         -H 'Content-Type: application/json' --data "$BODY" "$URL" 2>/dev/null)
@@ -130,8 +130,8 @@ OUTBOUND="${DGCHAT_OUTBOUND:-}"
 ENTREGA="${DGCHAT_ENTREGA:-}"
 [ -z "$ENTREGA" ] && [ -d "$WS/.plataforma/dgchat" ] && ENTREGA="disco"
 if [ -z "$RETIDO" ] && [ -n "$OUTBOUND" ] && [ "$ENTREGA" = "disco" ]; then
-    CHAT_ID="${DGCLAW_CHAT_ID:-c_${DGCLAW_SLUG:-agente}}"
-    if MSG="$MSG" OUTBOUND="$OUTBOUND" CHAT_ID="$CHAT_ID" AGENTE="${DGCHAT_AGENT:-${DGCLAW_SLUG:-agente}}" python3 - <<'PY'
+    CHAT_ID="${IACLAW_CHAT_ID:-c_${IACLAW_SLUG:-agente}}"
+    if MSG="$MSG" OUTBOUND="$OUTBOUND" CHAT_ID="$CHAT_ID" AGENTE="${DGCHAT_AGENT:-${IACLAW_SLUG:-agente}}" python3 - <<'PY'
 import json, os, sys
 from datetime import datetime, timezone
 # A MESMA forma que a tool de resposta grava (scripts/dgchat-mcp/server.mjs), com a
@@ -160,9 +160,9 @@ PY
 fi
 
 if [ ${#FALHAS[@]} -eq 0 ]; then
-    FALHAS+=("nenhum canal configurado: sem DGCLAW_NOTIFY_CMD, sem TELEGRAM_STATE_DIR, sem DGCHAT_URL e sem o canal DG Chat da plataforma")
+    FALHAS+=("nenhum canal configurado: sem IACLAW_NOTIFY_CMD, sem TELEGRAM_STATE_DIR, sem DGCHAT_URL e sem o canal DG Chat da plataforma")
 fi
 for f in "${FALHAS[@]}"; do echo "notify-owner: NAO entregue: $f" >&2; done
 registrar "NAO ENTREGUE ($(IFS='; '; echo "${FALHAS[*]}")): $CURTO"
-echo "notify-owner: o que fazer: configure DGCLAW_NOTIFY_CMD no .dgclaw/config.sh, ou ligue o Telegram do agente." >&2
+echo "notify-owner: o que fazer: configure IACLAW_NOTIFY_CMD no .iaclaw/config.sh, ou ligue o Telegram do agente." >&2
 exit 1

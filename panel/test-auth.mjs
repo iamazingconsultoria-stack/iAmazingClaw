@@ -59,15 +59,15 @@ ok(lerHash('md5$1$2$3$a$b') === null, 'outro algoritmo é recusado');
 console.log('\nModos de senha');
 const modo = (env) => lerSenhaConfigurada(env);
 ok(modo({}).modo === 'trancado', 'sem nenhuma senha: trancado');
-ok(modo({ DGCLAW_PANEL_PASSWORD: ADMIN }).modo === 'trancado', 'senha "admin": trancado');
-ok(modo({ DGCLAW_PANEL_PASSWORD: '   ' }).modo === 'trancado', 'senha só de espaços: trancado');
-ok(modo({ DGCLAW_PANEL_PASSWORD_HASH: 'lixo' }).modo === 'trancado', 'hash malformado: trancado, com motivo');
-ok(modo({ DGCLAW_PANEL_PASSWORD_HASH: hash }).modo === 'hash', 'hash válido: modo hash');
-ok(modo({ DGCLAW_PANEL_PASSWORD_HASH: hash, DGCLAW_PANEL_PASSWORD: ERRADA }).modo === 'hash', 'hash vence a senha em texto');
+ok(modo({ IACLAW_PANEL_PASSWORD: ADMIN }).modo === 'trancado', 'senha "admin": trancado');
+ok(modo({ IACLAW_PANEL_PASSWORD: '   ' }).modo === 'trancado', 'senha só de espaços: trancado');
+ok(modo({ IACLAW_PANEL_PASSWORD_HASH: 'lixo' }).modo === 'trancado', 'hash malformado: trancado, com motivo');
+ok(modo({ IACLAW_PANEL_PASSWORD_HASH: hash }).modo === 'hash', 'hash válido: modo hash');
+ok(modo({ IACLAW_PANEL_PASSWORD_HASH: hash, IACLAW_PANEL_PASSWORD: ERRADA }).modo === 'hash', 'hash vence a senha em texto');
 {
-  const c = modo({ DGCLAW_PANEL_PASSWORD: CURTA });
+  const c = modo({ IACLAW_PANEL_PASSWORD: CURTA });
   ok(c.modo === 'texto' && c.curta === true, 'texto com menos de 12 caracteres: NÃO tranca, marca como curta');
-  ok(modo({ DGCLAW_PANEL_PASSWORD: CERTA }).curta === false, 'texto com 12 ou mais: sem aviso');
+  ok(modo({ IACLAW_PANEL_PASSWORD: CERTA }).curta === false, 'texto com 12 ou mais: sem aviso');
 }
 
 // ─── O middleware, num express pequeno ───────────────────────────────────────
@@ -89,7 +89,7 @@ async function montar(env, { chaves } = {}) {
   app.post('/login', (req, res, next) => auth.login(req, res).catch(next));
   app.use(auth.requireAuth);
   app.use(auth.csrf);
-  app.all('/api/ping', (req, res) => res.json({ ok: true, quem: req.dgclawAuth }));
+  app.all('/api/ping', (req, res) => res.json({ ok: true, quem: req.iaclawAuth }));
   app.all('/api/chaves-api', (req, res) => res.json({ ok: true }));
   const srv = await new Promise((r) => { const s = http.createServer(app).listen(0, '127.0.0.1', () => r(s)); });
   const url = `http://127.0.0.1:${srv.address().port}`;
@@ -110,7 +110,7 @@ function cookieDe(r) { return (r.headers.get('set-cookie') || '').split(';')[0];
 
 console.log('\nLogin com hash, sessão assinada e validade');
 {
-  const m = await montar({ DGCLAW_PANEL_PASSWORD_HASH: hash });
+  const m = await montar({ IACLAW_PANEL_PASSWORD_HASH: hash });
   const errado = await fetch(`${m.url}/login`, formulario(ERRADA));
   ok(errado.status === 302 && /error=1/.test(errado.headers.get('location')) && !cookieDe(errado), 'senha errada: volta ao login sem cookie');
   const certo = await fetch(`${m.url}/login`, formulario(CERTA));
@@ -138,7 +138,7 @@ console.log('\nLogin com hash, sessão assinada e validade');
   ok((await fetch(`${m.url}/api/ping`, { headers: { Cookie: cookie } })).status === 401, 'passados 30 dias, o token vence NO SERVIDOR');
   agora = Date.now();
 
-  const outro = await montar({ DGCLAW_PANEL_PASSWORD_HASH: await gerarHash(OUTRA) });
+  const outro = await montar({ IACLAW_PANEL_PASSWORD_HASH: await gerarHash(OUTRA) });
   ok((await fetch(`${outro.url}/api/ping`, { headers: { Cookie: cookie } })).status === 401, 'trocar a senha invalida as sessões que já existiam');
   outro.fechar();
 
@@ -151,10 +151,10 @@ console.log('\nLogin com hash, sessão assinada e validade');
 
 console.log('\nSenha em texto (compatibilidade) e usuário opcional');
 {
-  const m = await montar({ DGCLAW_PANEL_PASSWORD: CERTA });
+  const m = await montar({ IACLAW_PANEL_PASSWORD: CERTA });
   ok(cookieDe(await fetch(`${m.url}/login`, formulario(CERTA))).startsWith('dash_token='), 'senha em texto continua entrando');
   m.fechar();
-  const u = await montar({ DGCLAW_PANEL_PASSWORD: CERTA, DGCLAW_PANEL_USER: 'dono' });
+  const u = await montar({ IACLAW_PANEL_PASSWORD: CERTA, IACLAW_PANEL_USER: 'dono' });
   ok(!cookieDe(await fetch(`${u.url}/login`, formulario(CERTA))), 'com usuário definido, senha sem usuário não entra');
   ok(!cookieDe(await fetch(`${u.url}/login`, formulario(CERTA, 'intruso'))), 'usuário errado não entra');
   ok(!cookieDe(await fetch(`${u.url}/login`, formulario(ERRADA, 'dono'))), 'usuário certo e senha errada não entra');
@@ -168,7 +168,7 @@ console.log('\nModo trancado');
   logs.length = 0;
   const m = await montar({});
   ok(m.auth.trancado, 'sem senha o painel sobe trancado');
-  ok(logs.length === 1 && /TRANCADO/.test(logs[0]) && /senha-hash\.js/.test(logs[0]) && /DGCLAW_PANEL_PASSWORD_HASH/.test(logs[0]), 'loga UMA vez, em português, o que falta e como resolver');
+  ok(logs.length === 1 && /TRANCADO/.test(logs[0]) && /senha-hash\.js/.test(logs[0]) && /IACLAW_PANEL_PASSWORD_HASH/.test(logs[0]), 'loga UMA vez, em português, o que falta e como resolver');
   const api = await fetch(`${m.url}/api/ping`);
   const corpo = await api.json();
   ok(api.status === 503 && corpo.error && corpo.howToFix, 'a API responde 503 com error e howToFix');
@@ -176,14 +176,14 @@ console.log('\nModo trancado');
   ok(login.status === 503, 'o POST /login recusa (503), nem com "admin" entra');
   ok(!cookieDe(login), 'e não entrega cookie');
   m.fechar();
-  const admin = await montar({ DGCLAW_PANEL_PASSWORD: ADMIN });
+  const admin = await montar({ IACLAW_PANEL_PASSWORD: ADMIN });
   ok((await fetch(`${admin.url}/api/ping`)).status === 503, 'senha "admin" também tranca (some o default silencioso)');
   admin.fechar();
 }
 
 console.log('\nLimite de tentativas');
 {
-  const m = await montar({ DGCLAW_PANEL_PASSWORD: CERTA });
+  const m = await montar({ IACLAW_PANEL_PASSWORD: CERTA });
   let ultimo;
   for (let i = 0; i < 10; i++) ultimo = await fetch(`${m.url}/login`, formulario(`errada-numero-${i}-longa`));
   ok(ultimo.status === 302, 'as 10 primeiras falhas ainda respondem como senha errada');
@@ -203,13 +203,13 @@ console.log('\nChave de API (Bearer) e CSRF');
 {
   const chaves = buildChavesApi({ agentDir: RAIZ, chavesApiArquivo: path.join(RAIZ, 'chaves-ui.json'), agora: () => agora });
   const criada = chaves.criar({ nome: 'Admin de teste', quem: 'Dono de teste' });
-  const m = await montar({ DGCLAW_PANEL_PASSWORD: CERTA }, { chaves });
+  const m = await montar({ IACLAW_PANEL_PASSWORD: CERTA }, { chaves });
   const cookie = cookieDe(await fetch(`${m.url}/login`, formulario(CERTA)));
   const bearer = bearerDe(criada.token);
 
   const viaChave = await fetch(`${m.url}/api/ping`, { headers: bearer });
   const quem = (await viaChave.json()).quem;
-  ok(viaChave.status === 200 && quem.tipo === 'chave-api' && quem.nome === 'Admin de teste', 'Bearer válido entra na API e marca req.dgclawAuth');
+  ok(viaChave.status === 200 && quem.tipo === 'chave-api' && quem.nome === 'Admin de teste', 'Bearer válido entra na API e marca req.iaclawAuth');
   const g = await fetch(`${m.url}/api/chaves-api`, { headers: bearer });
   const gc = await g.json();
   ok(g.status === 403 && gc.error && gc.howToFix, 'Bearer em /api/chaves-api é recusado (403) com motivo: nenhuma chave gerencia chaves');
@@ -243,43 +243,43 @@ console.log('\nSegredo do proxy (IAClaw Web)');
   const arq = path.join(RAIZ, 'proxy.segredo');
   fs.writeFileSync(arq, `${SEGREDO_PROXY}\n`, { mode: 0o600 });
   fs.chmodSync(arq, 0o600);
-  const m = await montar({ DGCLAW_PANEL_PASSWORD: CERTA, DGCLAW_PANEL_PROXY_SECRET_FILE: arq });
+  const m = await montar({ IACLAW_PANEL_PASSWORD: CERTA, IACLAW_PANEL_PROXY_SECRET_FILE: arq });
   const com = (h) => fetch(`${m.url}/api/chaves-api`, { headers: h });
-  ok((await com({ 'X-DGClaw-Proxy': SEGREDO_PROXY })).status === 200, 'cabeçalho certo entra (e alcança /api/chaves-api, porque é o dono)');
-  const ping = await (await fetch(`${m.url}/api/ping`, { headers: { 'X-DGClaw-Proxy': SEGREDO_PROXY, 'X-DGClaw-Usuario': 'Fulana' } })).json();
-  ok(ping.quem.tipo === 'proxy' && ping.quem.usuario === 'Fulana', 'o usuário que o proxy informou fica em req.dgclawAuth');
-  ok((await fetch(`${m.url}/api/ping`, { headers: { 'X-DGClaw-Proxy': SEGREDO_PROXY } }).then((r) => r.json())).quem.usuario === 'Dono', 'sem X-DGClaw-Usuario, o usuário é "Dono"');
-  ok((await com({ 'X-DGClaw-Proxy': 'segredo-errado-de-teste' })).status === 401, 'cabeçalho errado cai no login (401)');
+  ok((await com({ 'X-IAClaw-Proxy': SEGREDO_PROXY })).status === 200, 'cabeçalho certo entra (e alcança /api/chaves-api, porque é o dono)');
+  const ping = await (await fetch(`${m.url}/api/ping`, { headers: { 'X-IAClaw-Proxy': SEGREDO_PROXY, 'X-IAClaw-Usuario': 'Fulana' } })).json();
+  ok(ping.quem.tipo === 'proxy' && ping.quem.usuario === 'Fulana', 'o usuário que o proxy informou fica em req.iaclawAuth');
+  ok((await fetch(`${m.url}/api/ping`, { headers: { 'X-IAClaw-Proxy': SEGREDO_PROXY } }).then((r) => r.json())).quem.usuario === 'Dono', 'sem X-IAClaw-Usuario, o usuário é "Dono"');
+  ok((await com({ 'X-IAClaw-Proxy': 'segredo-errado-de-teste' })).status === 401, 'cabeçalho errado cai no login (401)');
   ok((await com({})).status === 401, 'cabeçalho ausente cai no login (401)');
-  ok((await com({ 'X-DGClaw-Proxy': '' })).status === 401, 'cabeçalho vazio cai no login');
-  ok((await fetch(`${m.url}/api/ping`, { method: 'POST', headers: { 'X-DGClaw-Proxy': SEGREDO_PROXY, Origin: OUTRO_SITE } })).status === 200, 'pelo proxy a checagem de Origin é pulada (o proxy faz)');
+  ok((await com({ 'X-IAClaw-Proxy': '' })).status === 401, 'cabeçalho vazio cai no login');
+  ok((await fetch(`${m.url}/api/ping`, { method: 'POST', headers: { 'X-IAClaw-Proxy': SEGREDO_PROXY, Origin: OUTRO_SITE } })).status === 200, 'pelo proxy a checagem de Origin é pulada (o proxy faz)');
   m.fechar();
 
   const vazio = path.join(RAIZ, 'proxy.vazio');
   fs.writeFileSync(vazio, '\n', { mode: 0o600 });
-  const v = await montar({ DGCLAW_PANEL_PASSWORD: CERTA, DGCLAW_PANEL_PROXY_SECRET_FILE: vazio });
-  ok((await fetch(`${v.url}/api/ping`, { headers: { 'X-DGClaw-Proxy': '' } })).status === 401, 'segredo vazio nunca libera, nem com cabeçalho vazio');
-  ok((await fetch(`${v.url}/api/ping`, { headers: { 'X-DGClaw-Proxy': ' ' } })).status === 401, 'nem com cabeçalho de espaço');
+  const v = await montar({ IACLAW_PANEL_PASSWORD: CERTA, IACLAW_PANEL_PROXY_SECRET_FILE: vazio });
+  ok((await fetch(`${v.url}/api/ping`, { headers: { 'X-IAClaw-Proxy': '' } })).status === 401, 'segredo vazio nunca libera, nem com cabeçalho vazio');
+  ok((await fetch(`${v.url}/api/ping`, { headers: { 'X-IAClaw-Proxy': ' ' } })).status === 401, 'nem com cabeçalho de espaço');
   v.fechar();
-  const semNada = await montar({ DGCLAW_PANEL_PASSWORD: CERTA, DGCLAW_PANEL_PROXY_SECRET: '' });
-  ok((await fetch(`${semNada.url}/api/ping`, { headers: { 'X-DGClaw-Proxy': '' } })).status === 401, 'variável vazia nunca libera');
+  const semNada = await montar({ IACLAW_PANEL_PASSWORD: CERTA, IACLAW_PANEL_PROXY_SECRET: '' });
+  ok((await fetch(`${semNada.url}/api/ping`, { headers: { 'X-IAClaw-Proxy': '' } })).status === 401, 'variável vazia nunca libera');
   semNada.fechar();
-  const porVar = await montar({ DGCLAW_PANEL_PASSWORD: CERTA, DGCLAW_PANEL_PROXY_SECRET: 'segredo-por-variavel-teste' });
-  ok((await fetch(`${porVar.url}/api/ping`, { headers: { 'X-DGClaw-Proxy': 'segredo-por-variavel-teste' } })).status === 200, 'o segredo também pode vir por variável de ambiente');
+  const porVar = await montar({ IACLAW_PANEL_PASSWORD: CERTA, IACLAW_PANEL_PROXY_SECRET: 'segredo-por-variavel-teste' });
+  ok((await fetch(`${porVar.url}/api/ping`, { headers: { 'X-IAClaw-Proxy': 'segredo-por-variavel-teste' } })).status === 200, 'o segredo também pode vir por variável de ambiente');
   porVar.fechar();
 
   const aberto = path.join(RAIZ, 'proxy.aberto');
   fs.writeFileSync(aberto, `${SEGREDO_PROXY}\n`);
   fs.chmodSync(aberto, 0o644);
   let erro = '';
-  try { await montar({ DGCLAW_PANEL_PASSWORD: CERTA, DGCLAW_PANEL_PROXY_SECRET_FILE: aberto }); } catch (e) { erro = e.message; }
+  try { await montar({ IACLAW_PANEL_PASSWORD: CERTA, IACLAW_PANEL_PROXY_SECRET_FILE: aberto }); } catch (e) { erro = e.message; }
   ok(/legível por outros/.test(erro) && /chmod 600/.test(erro), 'arquivo do segredo legível por outros: recusa subir, explicando e dizendo o chmod');
 
   // Trancado (sem senha) desliga só a senha: o proxy e a chave de API continuam valendo.
-  const t = await montar({ DGCLAW_PANEL_PROXY_SECRET_FILE: arq });
+  const t = await montar({ IACLAW_PANEL_PROXY_SECRET_FILE: arq });
   ok(t.auth.trancado, 'sem senha, mas com segredo do proxy: o painel sobe trancado para senha');
-  ok((await fetch(`${t.url}/api/ping`, { headers: { 'X-DGClaw-Proxy': SEGREDO_PROXY } })).status === 200, 'trancado: o proxy com o segredo certo entra');
-  ok((await fetch(`${t.url}/api/ping`, { headers: { 'X-DGClaw-Proxy': 'segredo-errado-de-teste' } })).status === 503, 'trancado: segredo errado leva 503 com o motivo');
+  ok((await fetch(`${t.url}/api/ping`, { headers: { 'X-IAClaw-Proxy': SEGREDO_PROXY } })).status === 200, 'trancado: o proxy com o segredo certo entra');
+  ok((await fetch(`${t.url}/api/ping`, { headers: { 'X-IAClaw-Proxy': 'segredo-errado-de-teste' } })).status === 503, 'trancado: segredo errado leva 503 com o motivo');
   ok((await fetch(`${t.url}/api/ping`)).status === 503, 'trancado: sem credencial nenhuma, 503');
   t.fechar();
 }
@@ -299,16 +299,16 @@ async function subir(env, nome) {
     cofreDir: path.join(pasta, 'cofre'), cofreChaveMestra: path.join(pasta, 'cofre.chave'),
     cofreRuntimeDir: path.join(pasta, 'run'),
     // Unidade que não existe: o "aplicar" do teste falha sem reiniciar nada de verdade.
-    cofreUnidade: 'dgclaw-teste-que-nao-existe-000',
+    cofreUnidade: 'iaclaw-teste-que-nao-existe-000',
   }));
   const p = await porta();
   const proc = spawn(process.execPath, [path.join(AQUI, 'server.js')], {
     cwd: AQUI,
     env: {
       ...process.env,
-      DGCLAW_PANEL_PASSWORD: '', DGCLAW_PANEL_PASSWORD_HASH: '', DGCLAW_PANEL_USER: '',
-      DGCLAW_PANEL_PROXY_SECRET: '', DGCLAW_PANEL_PROXY_SECRET_FILE: '',
-      DGCLAW_PANEL_CONFIG: cfg, DGCLAW_PANEL_PORT: String(p), DGCLAW_PANEL_HOST: '127.0.0.1', ...env,
+      IACLAW_PANEL_PASSWORD: '', IACLAW_PANEL_PASSWORD_HASH: '', IACLAW_PANEL_USER: '',
+      IACLAW_PANEL_PROXY_SECRET: '', IACLAW_PANEL_PROXY_SECRET_FILE: '',
+      IACLAW_PANEL_CONFIG: cfg, IACLAW_PANEL_PORT: String(p), IACLAW_PANEL_HOST: '127.0.0.1', ...env,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -338,16 +338,16 @@ console.log('\nO server.js de verdade: segredo do proxy legível por outros');
   const aberto = path.join(RAIZ, 'segredo-aberto');
   fs.writeFileSync(aberto, SEGREDO_PROXY);
   fs.chmodSync(aberto, 0o644);
-  const p = await subir({ DGCLAW_PANEL_PASSWORD: CERTA, DGCLAW_PANEL_PROXY_SECRET_FILE: aberto }, 'proxy-aberto');
+  const p = await subir({ IACLAW_PANEL_PASSWORD: CERTA, IACLAW_PANEL_PROXY_SECRET_FILE: aberto }, 'proxy-aberto');
   await new Promise((r) => (p.proc.exitCode !== null ? r() : p.proc.once('exit', r)));
   ok(/NÃO SUBI/.test(p.saida) && /chmod 600/.test(p.saida) && p.proc.exitCode === 1, 'o painel não sobe (saída 1) e diz como consertar');
 }
 
 console.log('\nO server.js de verdade: cofre por chave de API');
 {
-  const p = await subir({ DGCLAW_PANEL_PASSWORD_HASH: hash, DGCLAW_PANEL_USER: 'dono' }, 'normal');
+  const p = await subir({ IACLAW_PANEL_PASSWORD_HASH: hash, IACLAW_PANEL_USER: 'dono' }, 'normal');
   const pagina = await (await fetch(`${p.url}/login.html`)).text();
-  ok(pagina.includes('data-modo="usuario"'), 'com DGCLAW_PANEL_USER a tela pede usuário');
+  ok(pagina.includes('data-modo="usuario"'), 'com IACLAW_PANEL_USER a tela pede usuário');
   ok(!cookieDe(await fetch(`${p.url}/login`, formulario(CERTA))), 'senha certa sem usuário não entra');
   const cookie = cookieDe(await fetch(`${p.url}/login`, formulario(CERTA, 'dono')));
   ok(cookie.startsWith('dash_token=v1.'), 'usuário e senha certos entram');
@@ -361,7 +361,7 @@ console.log('\nO server.js de verdade: cofre por chave de API');
   const lista = await (await fetch(`${p.url}/api/chaves-api`, { headers: { Cookie: cookie } })).json();
   const textoLista = JSON.stringify(lista);
   ok(lista.chaves.length === 1 && !textoLista.includes(nova.token) && !/hash/.test(textoLista), 'a lista não traz token nem hash');
-  const arquivoChaves = path.join(p.pasta, '.dgclaw', 'panel', 'chaves-api.json');
+  const arquivoChaves = path.join(p.pasta, '.iaclaw', 'panel', 'chaves-api.json');
   ok(!fs.readFileSync(arquivoChaves, 'utf8').includes(nova.token), 'o arquivo guarda só o hash, nunca o token');
   ok((fs.statSync(arquivoChaves).mode & 0o777) === 0o600, 'o arquivo das chaves é modo 600');
 

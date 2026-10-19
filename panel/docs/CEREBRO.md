@@ -81,7 +81,7 @@ no sistema.
 ## As travas da gravação
 
 1. **Lista de permissão e o sanitizador da leitura.** Nada fora do agentDir,
-   nada em pasta começada por ponto (`.dgclaw/`, `.claude/`...), nada em pasta de
+   nada em pasta começada por ponto (`.iaclaw/`, `.claude/`...), nada em pasta de
    segredo (`cofre`, `creds`, `segredos`, `secrets`), nada com extensão de chave
    (`.chave`, `.key`, `.pem`, `.enc`...), nada dos `blockedFiles` do config, e
    link simbólico resolvido (`realpath`) antes de decidir.
@@ -96,12 +96,12 @@ no sistema.
    as permissões do original antes do `rename`, senão o agente perderia o direito
    de escrever na própria memória.
 5. **Cópia de antes e registro.** A versão anterior vai para
-   `<agentDir>/.dgclaw/backups/memoria/<caminho com / trocado por __>.<carimbo>`
+   `<agentDir>/.iaclaw/backups/memoria/<caminho com / trocado por __>.<carimbo>`
    (as 20 últimas de cada arquivo), e cada edição é anotada em
-   `<agentDir>/.dgclaw/logs/edicoes-memoria.jsonl` (`ts`, `path`, bytes, versões,
+   `<agentDir>/.iaclaw/logs/edicoes-memoria.jsonl` (`ts`, `path`, bytes, versões,
    onde ficou a cópia; nunca o conteúdo).
 
-Para desfazer uma edição à mão: copiar a cópia de `.dgclaw/backups/memoria/` por
+Para desfazer uma edição à mão: copiar a cópia de `.iaclaw/backups/memoria/` por
 cima do arquivo (é texto puro).
 
 ### Proteção dos arquivos privados
@@ -131,7 +131,7 @@ leitor mostra esse aviso em cima do arquivo.
 ## A aba "Como funciona"
 
 Renderiza o `docs/RADIOGRAFIA.md` do plugin (procurado primeiro em
-`<agentDir>/.dgclaw/plugin/docs/RADIOGRAFIA.md`, depois em `../docs/` ao lado do
+`<agentDir>/.iaclaw/plugin/docs/RADIOGRAFIA.md`, depois em `../docs/` ao lado do
 painel). Ausente, a tela diz que o texto chega com a próxima atualização do
 plugin.
 

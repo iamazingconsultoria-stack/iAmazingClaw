@@ -105,7 +105,7 @@ async function criarRunnerFalso() {
 // ---------------------------------------------------------------------------
 async function ambiente({ registrado = true, lista = [DONO], modo = 'servico', extra = {}, abrir = true, falso: falsoDado = null } = {}) {
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-')));
-  const dir = path.join(home, '.dgclaw', 'whatsapp');
+  const dir = path.join(home, '.iaclaw', 'whatsapp');
   fs.mkdirSync(path.join(dir, 'sessao'), { recursive: true });
   if (registrado) {
     fs.writeFileSync(path.join(dir, 'sessao', 'creds.json'),
@@ -137,7 +137,7 @@ async function ambiente({ registrado = true, lista = [DONO], modo = 'servico', e
     home, dir, runner, falso, linhas, ponte, tokenFile,
     sockPath: path.join(dir, 'ponte.sock'),
     get sock() { return falso.socks.at(-1); },
-    log: () => fs.readFileSync(path.join(home, '.dgclaw', 'logs', 'whatsapp.log'), 'utf8'),
+    log: () => fs.readFileSync(path.join(home, '.iaclaw', 'logs', 'whatsapp.log'), 'utf8'),
     async fim() {
       ponte.encerrar();
       await ponte.concluido;
@@ -430,7 +430,7 @@ test('lista: ausente recusa tudo e loga o motivo uma vez so', async () => {
   assert.equal(a.runner.reqs.length, 0);
   const motivos = a.log().split('\n').filter((l) => l.includes('lista de permitidos'));
   assert.equal(motivos.length, 1);
-  assert.match(motivos[0], /dgclaw-agente canal whatsapp permitir <numero>/);
+  assert.match(motivos[0], /iaclaw-agente canal whatsapp permitir <numero>/);
   assert.equal(a.log().split('\n').filter((l) => l.includes('recusado')).length, 2);
   await a.fim();
 });
@@ -598,7 +598,7 @@ test('socket: as raizes liberadas vem da opcao raizesArquivo', async () => {
 
 test('socket: um ponte.sock velho e substituido, e o socket some ao encerrar', async () => {
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-')));
-  const dir = path.join(home, '.dgclaw', 'whatsapp');
+  const dir = path.join(home, '.iaclaw', 'whatsapp');
   fs.mkdirSync(path.join(dir, 'sessao'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'sessao', 'creds.json'), JSON.stringify({ registered: true }));
   const velho = net.createServer().listen(path.join(dir, 'ponte.sock'));
@@ -623,7 +623,7 @@ test('socket: um ponte.sock velho e substituido, e o socket some ao encerrar', a
 
 test('socket: um ponte.sock que nao e socket nao e apagado; a ponte para com o motivo', async () => {
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-')));
-  const dir = path.join(home, '.dgclaw', 'whatsapp');
+  const dir = path.join(home, '.iaclaw', 'whatsapp');
   fs.mkdirSync(path.join(dir, 'sessao'), { recursive: true });
   fs.writeFileSync(path.join(dir, 'sessao', 'creds.json'), JSON.stringify({ registered: true }));
   fs.writeFileSync(path.join(dir, 'ponte.sock'), 'arquivo de verdade');
@@ -642,12 +642,12 @@ test('socket: um ponte.sock que nao e socket nao e apagado; a ponte para com o m
 test('servico: permissoes 700 nas pastas e 600 nos arquivos', async () => {
   const a = await ambiente();
   await receber(a, mensagem('oi'));
-  assert.equal(modo(path.join(a.home, '.dgclaw', 'whatsapp')), 0o700);
-  assert.equal(modo(path.join(a.home, '.dgclaw', 'logs')), 0o700);
+  assert.equal(modo(path.join(a.home, '.iaclaw', 'whatsapp')), 0o700);
+  assert.equal(modo(path.join(a.home, '.iaclaw', 'logs')), 0o700);
   assert.equal(modo(path.join(a.dir, 'sessao')), 0o700);
   assert.equal(modo(path.join(a.dir, 'estado.json')), 0o600);
   assert.equal(modo(path.join(a.dir, 'ultimo.json')), 0o600);
-  assert.equal(modo(path.join(a.home, '.dgclaw', 'logs', 'whatsapp.log')), 0o600);
+  assert.equal(modo(path.join(a.home, '.iaclaw', 'logs', 'whatsapp.log')), 0o600);
   assert.equal(modo(a.sockPath), 0o600);
   assert.equal(modo(path.join(a.dir, 'sessao', 'creds.json')), 0o600);
   assert.ok(a.linhas.every((l) => l.startsWith('whatsapp: ')));
@@ -824,7 +824,7 @@ test('logout: sem sessao nao conecta e sai com 0', async () => {
 test('credenciais: concluido so resolve depois de o saveCreds lento terminar', async () => {
   const falso = criarBaileysFalso();
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-')));
-  const dirSessao = path.join(home, '.dgclaw', 'whatsapp', 'sessao');
+  const dirSessao = path.join(home, '.iaclaw', 'whatsapp', 'sessao');
   fs.mkdirSync(dirSessao, { recursive: true });
   fs.writeFileSync(path.join(dirSessao, 'creds.json'), JSON.stringify({ registered: true }));
   falso.baileys.useMultiFileAuthState = async () => ({
@@ -846,7 +846,7 @@ test('credenciais: concluido so resolve depois de o saveCreds lento terminar', a
 test('credenciais: gravacao que passa do teto e logada e nao trava a saida', async () => {
   const falso = criarBaileysFalso();
   const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'wa-')));
-  const dirSessao = path.join(home, '.dgclaw', 'whatsapp', 'sessao');
+  const dirSessao = path.join(home, '.iaclaw', 'whatsapp', 'sessao');
   fs.mkdirSync(dirSessao, { recursive: true });
   falso.baileys.useMultiFileAuthState = async () => ({
     state: { creds: { registered: true }, keys: {} },
@@ -877,12 +877,12 @@ test('arquivo: raiz que e atalho para fora recusa, e atalho dentro da raiz para 
   assert.match(r.erro, /atalho/);
   assert.equal(a.sock.enviados.length, 0);
   await a.fim();
-  // /tmp/dgclaw-whatsapp nao e mais raiz padrao
+  // /tmp/iaclaw-whatsapp nao e mais raiz padrao
   const b = await ambiente();
-  fs.mkdirSync('/tmp/dgclaw-whatsapp', { recursive: true });
-  fs.writeFileSync('/tmp/dgclaw-whatsapp/teste-ponte.pdf', 'pdf');
-  r = await pedir(b.sockPath, { acao: 'arquivo', para: DONO, caminho: '/tmp/dgclaw-whatsapp/teste-ponte.pdf' });
-  fs.rmSync('/tmp/dgclaw-whatsapp/teste-ponte.pdf', { force: true });
+  fs.mkdirSync('/tmp/iaclaw-whatsapp', { recursive: true });
+  fs.writeFileSync('/tmp/iaclaw-whatsapp/teste-ponte.pdf', 'pdf');
+  r = await pedir(b.sockPath, { acao: 'arquivo', para: DONO, caminho: '/tmp/iaclaw-whatsapp/teste-ponte.pdf' });
+  fs.rmSync('/tmp/iaclaw-whatsapp/teste-ponte.pdf', { force: true });
   assert.equal(r.codigo, 'ARQUIVO');
   await b.fim();
   fs.rmSync(fora, { recursive: true, force: true });

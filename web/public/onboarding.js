@@ -14,8 +14,8 @@
   function iniciar({ agente, enviar, refazer }) {
     if (agente.tipo !== 'admin') {
       try {
-        if (sessionStorage.getItem('dgclaw-agente-novo') === agente.id) {
-          sessionStorage.removeItem('dgclaw-agente-novo');
+        if (sessionStorage.getItem('iaclaw-agente-novo') === agente.id) {
+          sessionStorage.removeItem('iaclaw-agente-novo');
           setTimeout(() => window.DGTour?.inicia({ passos: [{ alvo:'#btnMenu', titulo:'Seu agente está no menu', oque:'Agora é só selecionar e falar com ele.', como:'Toque no menu à esquerda e escolha o nome do agente.', porque:'Você pode voltar ao Admin ou conversar com seus agentes por aqui.' }] }), 500);
         }
       } catch (_) { /* A conversa funciona mesmo sem armazenamento local. */ }
@@ -48,7 +48,7 @@
     // Ids dispensados nesta sessão: o polling não pode trazer de volta um cartão cuja gravação no servidor ainda está a caminho.
     const dispensados = new Set();
     let animando = null, esperaVisivel = false;
-    const chaveVista = i => 'dgclaw-anim-vista:' + i;
+    const chaveVista = i => 'iaclaw-anim-vista:' + i;
     function vistaLocal(i) { try { return localStorage.getItem(chaveVista(i)) === '1'; } catch (_) { return false; } }
     async function marcarVista(i) {
       try { localStorage.setItem(chaveVista(i), '1'); } catch (_) { /* o servidor é a fonte principal */ }
@@ -377,7 +377,7 @@
       // a cada atualização fazia a conversa pular para cima. O fim é seguido por quem já estava no fim.
       if (pronto) {
         document.body.classList.remove('admin-primeiro-acesso');
-        host.querySelector('.nas-badge').addEventListener('click', () => { try { sessionStorage.setItem('dgclaw-agente-novo', d.conversa.split('/').pop()); } catch (_) {} });
+        host.querySelector('.nas-badge').addEventListener('click', () => { try { sessionStorage.setItem('iaclaw-agente-novo', d.conversa.split('/').pop()); } catch (_) {} });
         animando = d.id; finalDe = d; marcarVista(d.id);
         host.querySelector('.nas-badge').setAttribute('aria-label', 'Oi, eu sou '+d.nome+'. Clique aqui pra gente começar a conversar');
       }

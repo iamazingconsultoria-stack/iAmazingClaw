@@ -1,7 +1,7 @@
 // Prefixo do painel quando ele vive atrás de uma fachada (ex.: /agente/ana/painel).
-// index.html grava window.DGCLAW_BASE ANTES deste script carregar; vazio = raiz, igual
+// index.html grava window.IACLAW_BASE ANTES deste script carregar; vazio = raiz, igual
 // a sempre. Toda URL chamada por este arquivo precisa passar por aqui.
-const BASE = window.DGCLAW_BASE || '';
+const BASE = window.IACLAW_BASE || '';
 
 /**
  * Avisa a tela que uma leitura falhou, com o motivo que o servidor mandou.
@@ -16,13 +16,13 @@ const BASE = window.DGCLAW_BASE || '';
  */
 function avisarErroApi(url, status, corpo) {
   try {
-    window.dispatchEvent(new CustomEvent('dgclaw:erro-api', {
+    window.dispatchEvent(new CustomEvent('iaclaw:erro-api', {
       detail: { url, status, error: (corpo && (corpo.error || corpo.erro)) || null, howToFix: (corpo && corpo.howToFix) || null },
     }));
   } catch { /* navegador sem CustomEvent: o erro só não aparece na faixa */ }
 }
 function avisarOkApi(url) {
-  try { window.dispatchEvent(new CustomEvent('dgclaw:ok-api', { detail: { url } })); } catch { /* idem */ }
+  try { window.dispatchEvent(new CustomEvent('iaclaw:ok-api', { detail: { url } })); } catch { /* idem */ }
 }
 
 // API wrapper - all fetch calls

@@ -2,7 +2,7 @@
 """pulso-status.py (IAClaw) — calcula o ESTADO de cada componente esperado hoje.
 
 Combina pulso-discover.py (o que deveria rodar) com 3 camadas de sinal:
-  1. ledger  (preciso)  — DGCLAW_PULSO_DIR/<data>.jsonl (carimbo do pulso_auto)
+  1. ledger  (preciso)  — IACLAW_PULSO_DIR/<data>.jsonl (carimbo do pulso_auto)
   2. log     (fallback) — mtime do log do componente na janela + grep de erro
   3. systemd            — is-active (pro servico principal e timers travados)
 
@@ -18,8 +18,8 @@ pct = ok / (ok + erro + faltou)  -> % do que ja venceu e passou.
 Saida: tabela CLI (default) ou --json (painel/report).
 
 Env (parametrizado, ZERO hardcode):
-  DGCLAW_PULSO_DIR  ledger (default <ws>/.dgclaw/logs/pulso).
-  DGCLAW_WORKSPACE  base p/ derivar ledger e os logs <ws>/.dgclaw/logs/<id>.log.
+  IACLAW_PULSO_DIR  ledger (default <ws>/.iaclaw/logs/pulso).
+  IACLAW_WORKSPACE  base p/ derivar ledger e os logs <ws>/.iaclaw/logs/<id>.log.
 """
 import json
 import os
@@ -37,16 +37,16 @@ DUE = ("ok", "erro", "faltou")   # estados que contam no denominador do pct
 
 
 def _ledger_dir() -> str:
-    d = os.environ.get("DGCLAW_PULSO_DIR")
+    d = os.environ.get("IACLAW_PULSO_DIR")
     if d:
         return d
-    ws = os.environ.get("DGCLAW_WORKSPACE", os.getcwd())
-    return os.path.join(ws, ".dgclaw", "logs", "pulso")
+    ws = os.environ.get("IACLAW_WORKSPACE", os.getcwd())
+    return os.path.join(ws, ".iaclaw", "logs", "pulso")
 
 
 def _logs_dir() -> str:
-    ws = os.environ.get("DGCLAW_WORKSPACE", os.getcwd())
-    return os.path.join(ws, ".dgclaw", "logs")
+    ws = os.environ.get("IACLAW_WORKSPACE", os.getcwd())
+    return os.path.join(ws, ".iaclaw", "logs")
 
 
 def load_discover(date):
@@ -88,7 +88,7 @@ def load_ledger(date):
 
 
 def _log_path_for(comp):
-    """Convencao do plugin: <ws>/.dgclaw/logs/<id>.log."""
+    """Convencao do plugin: <ws>/.iaclaw/logs/<id>.log."""
     return os.path.join(_logs_dir(), f"{comp['id']}.log")
 
 

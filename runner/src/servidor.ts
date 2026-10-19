@@ -3,7 +3,7 @@
 // Falar o MESMO protocolo é a decisão central deste trabalho. Quem consome um
 // agente hoje (o `agents-server` pelo `bunker-client.ts`, o painel do IAClaw
 // pelo `bunkerUrl` do `config.json`, e o `inject.py` das rotinas pelo
-// `DGCLAW_BUNKER_URL`) continua falando exatamente o que já fala: muda o
+// `IACLAW_BUNKER_URL`) continua falando exatamente o que já fala: muda o
 // endereço, não o vocabulário. A alternativa (protocolo novo) obrigaria a mexer
 // nos três ao mesmo tempo, e cada um deles é um jeito diferente de deixar um
 // cliente sem agente no meio do caminho.
@@ -193,7 +193,7 @@ export function criarServidor(gerente: GerenteDeSessoes): http.Server {
             error:
               "Este runner serve UM agente, que já existe. Criar agente é papel de quem provisiona " +
               "(o agents-server, ou o instalador do IAClaw na máquina do cliente): ele escreve o " +
-              "descritor e sobe a unidade dgclaw-agent-<slug>.",
+              "descritor e sobe a unidade iaclaw-agent-<slug>.",
             code: "RUNNER_DE_UM_AGENTE",
           },
           405,
@@ -429,7 +429,7 @@ export function criarServidor(gerente: GerenteDeSessoes): http.Server {
             aviso:
               "O terminal foi encerrado. A casa do agente, o descritor e a conversa continuam no disco, " +
               "e a unidade systemd continua instalada: para desligar de vez, " +
-              `systemctl disable --now dgclaw-agent-${slug}`,
+              `systemctl disable --now iaclaw-agent-${slug}`,
           });
           return;
         }

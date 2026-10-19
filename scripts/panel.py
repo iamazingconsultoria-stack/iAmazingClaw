@@ -6,13 +6,13 @@ notas em memory/*.md em caixas de texto editaveis. Salvar grava DIRETO no
 arquivo original. Sem boneco, sem firula — so a memoria.
 
 Env:
-  DGCLAW_WORKSPACE   diretorio do assistente (obrigatorio)
-  DGCLAW_NAME        nome exibido no topo (opcional)
-  DGCLAW_PANEL_PORT  porta (default 8200)
-  DGCLAW_PANEL_TOKEN token de acesso (?t=TOKEN). Se vazio, libera sem token
+  IACLAW_WORKSPACE   diretorio do assistente (obrigatorio)
+  IACLAW_NAME        nome exibido no topo (opcional)
+  IACLAW_PANEL_PORT  porta (default 8200)
+  IACLAW_PANEL_TOKEN token de acesso (?t=TOKEN). Se vazio, libera sem token
                      (use so atras de firewall/rede confiavel).
 
-Uso:  DGCLAW_WORKSPACE=~/dgclaw/ana DGCLAW_PANEL_TOKEN=abc python3 panel.py
+Uso:  IACLAW_WORKSPACE=~/iaclaw/ana IACLAW_PANEL_TOKEN=abc python3 panel.py
 Abrir: http://SEU_IP:8200/?t=abc
 """
 import html
@@ -23,10 +23,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-WS = Path(os.environ.get("DGCLAW_WORKSPACE", ".")).expanduser().resolve()
-NAME = os.environ.get("DGCLAW_NAME", "IAClaw")
-PORT = int(os.environ.get("DGCLAW_PANEL_PORT", "8200"))
-TOKEN = os.environ.get("DGCLAW_PANEL_TOKEN", "")
+WS = Path(os.environ.get("IACLAW_WORKSPACE", ".")).expanduser().resolve()
+NAME = os.environ.get("IACLAW_NAME", "IAClaw")
+PORT = int(os.environ.get("IACLAW_PANEL_PORT", "8200"))
+TOKEN = os.environ.get("IACLAW_PANEL_TOKEN", "")
 
 
 def editable_files():

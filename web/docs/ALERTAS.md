@@ -40,7 +40,7 @@ em até 10 segundos enquanto a página está aberta. Falha na fonte aparece em
 
 ## Estado e distribuição
 
-O estado mora em `<DGCLAW_WEB_DATA>/alertas/<slug>.json`, escrito por substituição
+O estado mora em `<IACLAW_WEB_DATA>/alertas/<slug>.json`, escrito por substituição
 atômica com modo 0600. Preserve-o em backups e atualizações. Arquivo inválido gera
 erro explícito; nunca é silenciosamente substituído por uma lista vazia.
 O transcript continua como fonte da conversa. Somente as mensagens marcadas têm

@@ -13,7 +13,7 @@ Heuristica:
 
 Entrada (stdin):  {"input": "texto da msg"}
 Saida (stdout):   {"fired": bool, "trigger": "...", "recall": "...|null"}
-Workspace via env DGCLAW_WORKSPACE (default: cwd).
+Workspace via env IACLAW_WORKSPACE (default: cwd).
 """
 import json
 import os
@@ -69,7 +69,7 @@ def run(text: str) -> dict:
     toks = tokens(text[:MAX_INPUT])
     if not toks:
         return out
-    ws = Path(os.environ.get("DGCLAW_WORKSPACE", ".")).expanduser()
+    ws = Path(os.environ.get("IACLAW_WORKSPACE", ".")).expanduser()
     hits = []
     seen_lines = set()
     for p in sources(ws):

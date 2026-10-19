@@ -158,7 +158,7 @@ test('POST /api/provedor sem chave segue para o painel com o corpo intacto; assi
     assert.equal(s.painel.visto.length, 1);
     assert.equal(s.painel.visto[0].corpo, exato);
     assert.equal(s.painel.visto[0].headers['content-length'], String(Buffer.byteLength(exato)));
-    assert.equal(s.painel.visto[0].headers['x-dgclaw-proxy'], 'segredo-do-proxy');
+    assert.equal(s.painel.visto[0].headers['x-iaclaw-proxy'], 'segredo-do-proxy');
     const r2 = await s.t.c.post('/p/ana/api/provedor', { json: { provedor: 'claude', auth: 'assinatura', modelo: '', chave: CHAVE } });
     assert.equal(r2.status, 200);
     assert.equal(s.painel.visto.length, 2);

@@ -13,12 +13,12 @@ const NOBODY = 65534;
 const TOKEN = '123456789:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw_x9';
 const FINAL = TOKEN.slice(-4);
 
-/** Gravador falso: grava de verdade em <home>/.dgclaw/telegram/.env e registra o que recebeu. */
+/** Gravador falso: grava de verdade em <home>/.iaclaw/telegram/.env e registra o que recebeu. */
 function gravadorFalso() {
   const chamadas = [];
   const grava = async ({ token, home, uid, gid }) => {
     chamadas.push({ home, uid, gid, conteudo: `TELEGRAM_BOT_TOKEN=${token}\n` });
-    const d = path.join(home, '.dgclaw', 'telegram'); fs.mkdirSync(d, { recursive: true });
+    const d = path.join(home, '.iaclaw', 'telegram'); fs.mkdirSync(d, { recursive: true });
     fs.writeFileSync(path.join(d, '.env'), `TELEGRAM_BOT_TOKEN=${token}\n`, { mode: 0o600 });
   };
   return { grava, chamadas };
@@ -57,7 +57,7 @@ async function subir(opcoes) {
   const agentesPath = path.join(dir, 'agentes.json');
   fs.writeFileSync(agentesPath, JSON.stringify({ versao: 1, agentes: c.agentes }));
   const cap = capturaLog();
-  const opcoesWeb = { env: { DGCLAW_PANEL_USER: 'dono', DGCLAW_PANEL_PASSWORD_HASH: gerarHash('senha-certa-123') }, agentesPath, dataDir: path.join(dir, 'dados'), publicDir: publico, log: cap.log, tz: 'America/Sao_Paulo', tickSseMs: 80 };
+  const opcoesWeb = { env: { IACLAW_PANEL_USER: 'dono', IACLAW_PANEL_PASSWORD_HASH: gerarHash('senha-certa-123') }, agentesPath, dataDir: path.join(dir, 'dados'), publicDir: publico, log: cap.log, tz: 'America/Sao_Paulo', tickSseMs: 80 };
   if (!(opcoes && opcoes.gravadorReal)) opcoesWeb.gravaToken = c.g.grava;
   const web = criarServidor(opcoesWeb);
   const addr = await web.ouvir(0, '127.0.0.1');
@@ -195,13 +195,13 @@ const pulaReal = ROOT ? false : 'precisa rodar como root para trocar de usuário
 
 test('gravador real: .env 600, pastas 700, tudo do agente, outras linhas preservadas', { skip: pulaReal }, async () => {
   const home = casaDeAgente('real');
-  fs.mkdirSync(path.join(home, '.dgclaw', 'telegram'), { recursive: true, mode: 0o755 });
-  fs.chownSync(path.join(home, '.dgclaw'), NOBODY, NOBODY); fs.chownSync(path.join(home, '.dgclaw', 'telegram'), NOBODY, NOBODY);
-  const env = path.join(home, '.dgclaw', 'telegram', '.env');
+  fs.mkdirSync(path.join(home, '.iaclaw', 'telegram'), { recursive: true, mode: 0o755 });
+  fs.chownSync(path.join(home, '.iaclaw'), NOBODY, NOBODY); fs.chownSync(path.join(home, '.iaclaw', 'telegram'), NOBODY, NOBODY);
+  const env = path.join(home, '.iaclaw', 'telegram', '.env');
   fs.writeFileSync(env, 'OUTRA=1\nTELEGRAM_BOT_TOKEN=velho\nMAIS=2\n'); fs.chownSync(env, NOBODY, NOBODY);
   await gravaComoAgente({ token: TOKEN, home, uid: NOBODY, gid: NOBODY });
   assert.equal(fs.readFileSync(env, 'utf8'), `TELEGRAM_BOT_TOKEN=${TOKEN}\nOUTRA=1\nMAIS=2\n`);
-  for (const [f, modo] of [[env, 0o600], [path.dirname(env), 0o700], [path.join(home, '.dgclaw'), 0o700]]) {
+  for (const [f, modo] of [[env, 0o600], [path.dirname(env), 0o700], [path.join(home, '.iaclaw'), 0o700]]) {
     const st = fs.statSync(f);
     assert.equal(st.mode & 0o777, modo, f); assert.equal(st.uid, NOBODY); assert.equal(st.gid, NOBODY);
   }
@@ -211,26 +211,26 @@ test('gravador real: .env 600, pastas 700, tudo do agente, outras linhas preserv
 test('gravador real: cria as pastas que faltam, 700, do agente', { skip: pulaReal }, async () => {
   const home = casaDeAgente('real2');
   await gravaComoAgente({ token: TOKEN, home, uid: NOBODY, gid: NOBODY });
-  const env = path.join(home, '.dgclaw', 'telegram', '.env');
+  const env = path.join(home, '.iaclaw', 'telegram', '.env');
   assert.equal(fs.readFileSync(env, 'utf8'), `TELEGRAM_BOT_TOKEN=${TOKEN}\n`);
   assert.equal(fs.statSync(env).uid, NOBODY); assert.equal(fs.statSync(env).mode & 0o777, 0o600);
   assert.equal(fs.statSync(path.dirname(env)).mode & 0o777, 0o700);
-  assert.equal(fs.statSync(path.join(home, '.dgclaw')).mode & 0o777, 0o700);
+  assert.equal(fs.statSync(path.join(home, '.iaclaw')).mode & 0o777, 0o700);
 });
 
 test('gravador real: telegram é atalho para pasta do root, falha e nada aparece lá', { skip: pulaReal }, async () => {
   const home = casaDeAgente('real3');
   const alvo = pastaTemp('alvo-root'); fs.chmodSync(alvo, 0o700);
-  fs.mkdirSync(path.join(home, '.dgclaw'), { mode: 0o700 }); fs.chownSync(path.join(home, '.dgclaw'), NOBODY, NOBODY);
-  fs.symlinkSync(alvo, path.join(home, '.dgclaw', 'telegram'));
+  fs.mkdirSync(path.join(home, '.iaclaw'), { mode: 0o700 }); fs.chownSync(path.join(home, '.iaclaw'), NOBODY, NOBODY);
+  fs.symlinkSync(alvo, path.join(home, '.iaclaw', 'telegram'));
   await assert.rejects(() => gravaComoAgente({ token: TOKEN, home, uid: NOBODY, gid: NOBODY }), (e) => {
     assert.ok(!e.message.includes(TOKEN));
     return true;
   });
   assert.deepEqual(fs.readdirSync(alvo), []);
-  // o mesmo vale para .dgclaw como atalho
+  // o mesmo vale para .iaclaw como atalho
   const home2 = casaDeAgente('real4');
-  fs.symlinkSync(alvo, path.join(home2, '.dgclaw'));
+  fs.symlinkSync(alvo, path.join(home2, '.iaclaw'));
   await assert.rejects(() => gravaComoAgente({ token: TOKEN, home: home2, uid: NOBODY, gid: NOBODY }));
   assert.deepEqual(fs.readdirSync(alvo), []);
 });
@@ -240,7 +240,7 @@ test('rota com gravador real: casa de agente comum recebe o .env e o runner só 
   try {
     const r = await s.cli.post('/api/v1/agents/ana/send', { json: { text: TOKEN } });
     assert.equal(r.status, 200, r.texto);
-    const env = path.join(s.home, '.dgclaw', 'telegram', '.env');
+    const env = path.join(s.home, '.iaclaw', 'telegram', '.env');
     assert.equal(fs.readFileSync(env, 'utf8'), `TELEGRAM_BOT_TOKEN=${TOKEN}\n`);
     assert.equal(fs.statSync(env).uid, NOBODY);
     assert.ok(!todosCorpos(s.rAna).includes(TOKEN));

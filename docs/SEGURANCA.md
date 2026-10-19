@@ -43,7 +43,7 @@ comprometido ainda consegue mandar dados para a internet (ver "Pendências").
 
 ## Login do painel
 
-- A senha fica guardada como hash scrypt (`DGCLAW_PANEL_PASSWORD_HASH`), gerado por
+- A senha fica guardada como hash scrypt (`IACLAW_PANEL_PASSWORD_HASH`), gerado por
   `node panel/bin/senha-hash.js`, que lê a senha pelo teclado sem mostrar e exige no mínimo 12
   caracteres. Senha `admin` ou ausente deixa o painel **trancado**: ninguém entra pela senha, e o
   log diz o que configurar.
@@ -106,11 +106,11 @@ sem tela.
 
 O IAClaw Web faz o login do dono e repassa as requisições para o painel do agente em
 `/p/<slug>/`. Para o painel acreditar que a requisição veio do Web, ela traz o cabeçalho
-`X-DGClaw-Proxy` com um segredo por agente.
+`X-IAClaw-Proxy` com um segredo por agente.
 
-- O segredo fica num arquivo 600 do root no host, indicado por `DGCLAW_PANEL_PROXY_SECRET_FILE`.
+- O segredo fica num arquivo 600 do root no host, indicado por `IACLAW_PANEL_PROXY_SECRET_FILE`.
   Ele nunca vai para o cofre.
-- O Web confere o `Origin` e **sobrescreve** o `X-DGClaw-Proxy` que vier do navegador, então
+- O Web confere o `Origin` e **sobrescreve** o `X-IAClaw-Proxy` que vier do navegador, então
   ninguém de fora consegue forjar o cabeçalho.
 
 ## Runner
@@ -158,8 +158,8 @@ aí a máscara não o reconhece.
 - **O limite desta trava:** as regras ficam em `.claude/settings.local.json`, que pertence ao
   agente, porque é ele quem libera o envio quando o dono pede. Ela segura engano e texto
   malicioso lido num e-mail, mas não segura um agente decidido a tirá-la. Para esse caso a
-  defesa é o aviso ao dono a cada liberação e o registro em `.dgclaw/logs/permissoes.log`. O
-  `dgclaw agente criar` grava a trava só na primeira vez; repetir o comando não desfaz uma
+  defesa é o aviso ao dono a cada liberação e o registro em `.iaclaw/logs/permissoes.log`. O
+  `iaclaw agente criar` grava a trava só na primeira vez; repetir o comando não desfaz uma
   liberação que o dono já deu.
 
 ## Conta da assinatura

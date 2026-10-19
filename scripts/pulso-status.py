@@ -4,14 +4,14 @@
 Descobre DINAMICAMENTE os componentes a monitorar (NADA hardcoded com nome de
 persona):
 
-  1. powers.json (DGCLAW_WORKSPACE/.dgclaw/powers.json): para cada poder
+  1. powers.json (IACLAW_WORKSPACE/.iaclaw/powers.json): para cada poder
      `enabled`, pega os `cron_timers` e/ou `service` que ele declara.
-  2. Timers de vida: unidades systemd `dgclaw-<slug>-*.timer`.
-  3. Servicos do runtime: `dgclaw-<slug>.service` (canal), `dgclaw-panel-<slug>.service`
-     (painel) e `dgclaw-<slug>-channel-watchdog.timer` (watchdog), se existirem.
+  2. Timers de vida: unidades systemd `iaclaw-<slug>-*.timer`.
+  3. Servicos do runtime: `iaclaw-<slug>.service` (canal), `iaclaw-panel-<slug>.service`
+     (painel) e `iaclaw-<slug>-channel-watchdog.timer` (watchdog), se existirem.
 
 O estado de cada componente vem de DUAS fontes, na ordem:
-  a) ledger de pulso (DGCLAW_PULSO_DIR/*.jsonl) — linhas
+  a) ledger de pulso (IACLAW_PULSO_DIR/*.jsonl) — linhas
      {timestamp, component, status, detail?} gravadas pelos crons de vida.
   b) introspeccao systemd (`systemctl show`) — fallback quando nao ha ledger.
 
@@ -33,9 +33,9 @@ Uso:
   pulso-status.py            # saida humana (terminal)
 
 Parametros por ambiente (todos opcionais, com defaults):
-  DGCLAW_WORKSPACE   raiz do workspace do agente (default: cwd)
-  DGCLAW_SLUG        slug do agente (default: basename do workspace)
-  DGCLAW_PULSO_DIR   dir do ledger (default: <ws>/.dgclaw/logs/pulso)
+  IACLAW_WORKSPACE   raiz do workspace do agente (default: cwd)
+  IACLAW_SLUG        slug do agente (default: basename do workspace)
+  IACLAW_PULSO_DIR   dir do ledger (default: <ws>/.iaclaw/logs/pulso)
 """
 
 import json
@@ -45,13 +45,13 @@ import sys
 from datetime import datetime, timezone, timedelta
 
 # ─── Config por env (zero dado pessoal) ──────────────────────────────────────
-WS = os.environ.get("DGCLAW_WORKSPACE") or os.getcwd()
-SLUG = os.environ.get("DGCLAW_SLUG") or os.path.basename(os.path.abspath(WS)) or "agente"
-PULSO_DIR = os.environ.get("DGCLAW_PULSO_DIR") or os.path.join(WS, ".dgclaw", "logs", "pulso")
-POWERS_FILE = os.path.join(WS, ".dgclaw", "powers.json")
+WS = os.environ.get("IACLAW_WORKSPACE") or os.getcwd()
+SLUG = os.environ.get("IACLAW_SLUG") or os.path.basename(os.path.abspath(WS)) or "agente"
+PULSO_DIR = os.environ.get("IACLAW_PULSO_DIR") or os.path.join(WS, ".iaclaw", "logs", "pulso")
+POWERS_FILE = os.path.join(WS, ".iaclaw", "powers.json")
 
 try:
-    TZ_OFFSET = int(os.environ.get("DGCLAW_TZ_OFFSET_HOURS", "-3"))
+    TZ_OFFSET = int(os.environ.get("IACLAW_TZ_OFFSET_HOURS", "-3"))
 except ValueError:
     TZ_OFFSET = -3
 TZ = timezone(timedelta(hours=TZ_OFFSET))
@@ -454,19 +454,19 @@ def discover_components():
 
     # 1. Runtime do IAClaw (por convencao de nome + slug, com uma excecao declarada)
     #
-    # Quem hospeda a sessao viva nem sempre e o dgclaw-<slug>.service: num agente de
-    # runner proprio e o dgclaw-agent-<slug>.service, e e ele que o config.sh declara
-    # em DGCLAW_SERVICE. Sem ler essa env, o pulso do cliente abria com "unidade
+    # Quem hospeda a sessao viva nem sempre e o iaclaw-<slug>.service: num agente de
+    # runner proprio e o iaclaw-agent-<slug>.service, e e ele que o config.sh declara
+    # em IACLAW_SERVICE. Sem ler essa env, o pulso do cliente abria com "unidade
     # ausente" no componente mais importante da tela, enquanto o agente ia bem.
     add("canal (runtime)", "runtime", "servico",
-        os.environ.get("DGCLAW_SERVICE") or f"dgclaw-{SLUG}.service", crit="alta")
+        os.environ.get("IACLAW_SERVICE") or f"iaclaw-{SLUG}.service", crit="alta")
     # O watchdog de canal so existe em agente com bot de Telegram. Onde ele nunca foi
     # instalado, anuncia-lo seria inventar um defeito: "sem sinal" quer dizer que
     # alguma coisa parou de responder, e nao que ela nunca existiu.
-    unit_cw = f"dgclaw-{SLUG}-channel-watchdog.timer"
+    unit_cw = f"iaclaw-{SLUG}-channel-watchdog.timer"
     if list_unit_files(unit_cw):
         add("watchdog do canal", "runtime", "timer", unit_cw, crit="alta")
-    add("painel", "runtime", "servico", f"dgclaw-panel-{SLUG}.service", crit="baixa")
+    add("painel", "runtime", "servico", f"iaclaw-panel-{SLUG}.service", crit="baixa")
 
     # 2. Poderes habilitados → seus timers/servicos declarados
     for p in load_powers():
@@ -482,9 +482,9 @@ def discover_components():
             unit = svc if str(svc).endswith(".service") else f"{svc}.service"
             add(f"{pname}", pid, "servico", unit, crit="media")
 
-    # 3. Timers de vida (dgclaw-<slug>-*.timer), descobertos via systemd
-    for unit in list_unit_files(f"dgclaw-{SLUG}-*.timer"):
-        suffix = unit[len(f"dgclaw-{SLUG}-"):-len(".timer")]
+    # 3. Timers de vida (iaclaw-<slug>-*.timer), descobertos via systemd
+    for unit in list_unit_files(f"iaclaw-{SLUG}-*.timer"):
+        suffix = unit[len(f"iaclaw-{SLUG}-"):-len(".timer")]
         add(suffix, "vida", "timer", unit, crit="media")
 
     return comps
@@ -505,7 +505,7 @@ def discover_components():
 # lida do systemd ao vivo, em cadencia_do_timer(). Escrever o horario aqui
 # criaria duas verdades, e a errada seria justamente a que aparece na tela.
 #
-# A chave e o sufixo da unidade (dgclaw-<slug>-<sufixo>.timer). O que nao estiver
+# A chave e o sufixo da unidade (iaclaw-<slug>-<sufixo>.timer). O que nao estiver
 # aqui aparece sem explicacao, e isso e melhor do que inventar uma: um texto
 # generico do tipo "rotina do agente" ocuparia o lugar e ninguem nunca mais
 # escreveria a explicacao de verdade.

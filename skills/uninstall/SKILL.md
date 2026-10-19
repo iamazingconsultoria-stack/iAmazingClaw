@@ -1,13 +1,13 @@
 ---
 name: uninstall
-description: Tira um assistente IAClaw do ar no servidor, desligando o servico, as rotinas e o painel, e guardando tudo num backup datado. Use quando o usuario pedir "desinstalar o IAClaw", "tirar o agente do ar", "remover o assistente da VPS", "parar tudo dele", "apagar o agente", ou rodar /dgclaw:uninstall. Por padrao preserva identidade, memoria e credenciais; com --purge move tambem os dados pro backup, sempre com confirmacao.
+description: Tira um assistente IAClaw do ar no servidor, desligando o servico, as rotinas e o painel, e guardando tudo num backup datado. Use quando o usuario pedir "desinstalar o IAClaw", "tirar o agente do ar", "remover o assistente da VPS", "parar tudo dele", "apagar o agente", ou rodar /iaclaw:uninstall. Por padrao preserva identidade, memoria e credenciais; com --purge move tambem os dados pro backup, sempre com confirmacao.
 user-invocable: true
 ---
 
-# /dgclaw:uninstall: tirar o assistente do ar
+# /iaclaw:uninstall: tirar o assistente do ar
 
 Nada e apagado aqui. Tudo o que sai do lugar vai pra uma pasta de backup datada
-dentro do workspace (`.dgclaw-desinstalado-<data>/`), pra que qualquer
+dentro do workspace (`.iaclaw-desinstalado-<data>/`), pra que qualquer
 desinstalacao tenha volta. Diga isso ao dono logo no comeco: tira o peso da
 decisao.
 
@@ -27,7 +27,7 @@ desfeito. Sem a ferramenta de tarefas, re-imprima o checklist.
 ## Passo 1 e 2: achar e combinar
 
 ```bash
-bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-dgclaw.sh"
+bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-iaclaw.sh"
 ```
 
 Se houver mais de um agente, pergunte qual. Depois pergunte qual dos dois modos:
@@ -36,18 +36,18 @@ Se houver mais de um agente, pergunte qual. Depois pergunte qual dos dois modos:
   memoria, diarios, credenciais e arquivos das extensoes ficam onde estao.
   Reinstalar por cima devolve o agente com tudo o que ele sabia.
 - **`--purge`:** alem disso, tira do workspace a identidade, a memoria, a persona,
-  o planning e o `.dgclaw` inteiro, movendo tudo pro backup. O agente some da vista,
+  o planning e o `.iaclaw` inteiro, movendo tudo pro backup. O agente some da vista,
   mas os arquivos continuam la pra ele conferir.
 
 Diga tambem o que **nao** e mexido em nenhum dos casos: o usuario do sistema
-(`dgclaw-<slug>`) continua existindo, e o bot no Telegram continua existindo (quem
+(`iaclaw-<slug>`) continua existindo, e o bot no Telegram continua existindo (quem
 apaga bot e o dono, no @BotFather).
 
 ## Passo 3 e 4: executar
 
 ```bash
 WS="<workspace>"
-PLUGIN="$WS/.dgclaw/plugin"; [ -d "$PLUGIN/scripts" ] || PLUGIN="${CLAUDE_PLUGIN_ROOT}"
+PLUGIN="$WS/.iaclaw/plugin"; [ -d "$PLUGIN/scripts" ] || PLUGIN="${CLAUDE_PLUGIN_ROOT}"
 
 sudo bash "$PLUGIN/scripts/uninstall.sh" "$WS"            # conservador (pergunta antes)
 # ou
@@ -63,6 +63,6 @@ purge a confirmacao digitada continua valendo mesmo assim).
 
 Feche com: o que foi desligado, onde ficou o backup (caminho completo), o que
 continua no lugar, e como trazer de volta. No modo conservador, trazer de volta e
-rodar `/dgclaw:setup` apontando pro mesmo workspace: ele volta com a memoria e a
+rodar `/iaclaw:setup` apontando pro mesmo workspace: ele volta com a memoria e a
 personalidade que tinha. Lembre tambem que a pasta de backup ocupa espaco e pode
 ser apagada por ele quando tiver certeza.

@@ -13,7 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 
-/** Pastas onde procurar: a do agente e as extras de DGCLAW_PANEL_SKILLS_DIR (separadas por virgula). */
+/** Pastas onde procurar: a do agente e as extras de IACLAW_PANEL_SKILLS_DIR (separadas por virgula). */
 function pastasDeSkills(agentDir, extras) {
   const lista = [path.join(agentDir, '.claude', 'skills')];
   for (const e of String(extras || '').split(',')) {

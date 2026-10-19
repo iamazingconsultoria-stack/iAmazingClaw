@@ -274,7 +274,7 @@ class TestDiagnostico(unittest.TestCase):
 
     def test_cli_json(self):
         p = self.escreve([dono(0), resposta(1), dono(2)] + recusa(3))
-        env = dict(os.environ, DGCLAW_WORKSPACE=str(p.parent), DGCLAW_SAUDE_CHECAR_LOGIN="off")
+        env = dict(os.environ, IACLAW_WORKSPACE=str(p.parent), IACLAW_SAUDE_CHECAR_LOGIN="off")
         r = subprocess.run([sys.executable, str(AQUI / "saude_sessao.py"), "--json", "--jsonl", str(p),
                             "--sem-checar-vida", "--agora", ts(30)], capture_output=True, text=True, env=env)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -295,8 +295,8 @@ class TestDiagnostico(unittest.TestCase):
         p = self.escreve([dono(0), resposta(1)])
         velho = dict(os.environ)
         try:
-            os.environ["DGCLAW_CLAUDE_BIN"] = str(fake)
-            os.environ["DGCLAW_WORKSPACE"] = d
+            os.environ["IACLAW_CLAUDE_BIN"] = str(fake)
+            os.environ["IACLAW_WORKSPACE"] = d
             pub, interno = ss.diagnosticar("teste", str(p), agora=T0 + timedelta(minutes=5),
                                            vivo=True, checar_login=True)
         finally:
@@ -312,7 +312,7 @@ class TestAceiteProducao(unittest.TestCase):
     que dar inativo/login nos dois (vistoria de 01/10/2026, P0-1). Em outra maquina, pula."""
 
     def caso(self, agente):
-        d = Path(f"/opt/dgclaw/agentes/{agente}/.claude/projects/-home-agente")
+        d = Path(f"/opt/iaclaw/agentes/{agente}/.claude/projects/-home-agente")
         if not d.is_dir():
             self.skipTest(f"sem os transcripts de {agente} nesta maquina")
         try:

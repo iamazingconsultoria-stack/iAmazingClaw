@@ -12,8 +12,8 @@ serve para a pessoa e para o agente que vai operar a aba (também em `GET /api/s
 
 | Modo | Quando | Quem guarda os cards |
 | --- | --- | --- |
-| `local` (padrão) | sempre que `DGCLAW_PANEL_SESSOES_URL` (ou `sessoes.url` no `config.json`) não está definida | o **runner do próprio agente** (sessões paralelas) |
-| `proxy` | `DGCLAW_PANEL_SESSOES_URL` definida (instalação do Danilo) | o DG Telegram / Bunker, via `lib/sessoes-proxy.js` |
+| `local` (padrão) | sempre que `IACLAW_PANEL_SESSOES_URL` (ou `sessoes.url` no `config.json`) não está definida | o **runner do próprio agente** (sessões paralelas) |
+| `proxy` | `IACLAW_PANEL_SESSOES_URL` definida (instalação do Danilo) | o DG Telegram / Bunker, via `lib/sessoes-proxy.js` |
 
 A escolha é feita quando o painel sobe. A tela (`public/js/sessoes.js`) é a mesma nos dois
 modos e esconde o que a fonte não sabe fazer, olhando `fonte.recursos`. O modo local fala o
@@ -59,12 +59,12 @@ por essa conferência, porque navegador nenhum a manda sozinho.
 
 O painel roda dentro do container do agente e já conhece o runner (`bunkerUrl`, por padrão
 `http://127.0.0.1:4300`, e o token no arquivo `RUNNER_TOKEN_FILE`). **Um card é uma sessão
-paralela do runner.** O agente cria cards pelo mesmo runner com o comando `dgclaw-card` (skill
+paralela do runner.** O agente cria cards pelo mesmo runner com o comando `iaclaw-card` (skill
 `cards`), então o que ele abre aparece na tela, e o que a pessoa abre na tela o agente enxerga.
-O `--titulo` do `dgclaw-card` vira o nome do card.
+O `--titulo` do `iaclaw-card` vira o nome do card.
 
 O runner não guarda nome escolhido na tela, estrela, arquivado, quem criou nem pasta. Isso fica
-em `<casa do agente>/.dgclaw/panel/sessoes-local.json` (permissão 600, escrita atômica):
+em `<casa do agente>/.iaclaw/panel/sessoes-local.json` (permissão 600, escrita atômica):
 `{ "<id>": { nome, favorito, arquivado: {quando, por} | null, criado_em, criado_por, pasta } }`.
 `criado_por` é `tela` ou `chave:<nome da chave>`. Sessão sem registro usa o título do runner como
 nome. Registro de sessão que o runner não tem mais é limpo quando o painel sobe.
@@ -138,7 +138,7 @@ linha começando com `▶️`, um bloco de código com o prompt, última linha c
 
 ## Modo só leitura
 
-Com `DGCLAW_PANEL_SESSOES_SO_LEITURA=1` (ou `sessoes.soLeitura: true` no `config.json`) toda
+Com `IACLAW_PANEL_SESSOES_SO_LEITURA=1` (ou `sessoes.soLeitura: true` no `config.json`) toda
 escrita responde 403 e a tela esconde os botões. Vale nos dois modos. Serve para painel sem
 proteção de login na frente.
 
@@ -167,4 +167,4 @@ resposta nem em log.
   A escolha está em `server.js`.
 - Testes: `node test-sessoes-local.mjs` (contra um runner falso) e `node test-sessoes.mjs` (modo
   proxy, contra um DG Telegram falso), na pasta `panel`.
-- Para mudar o limite de sessões: `RUNNER_MAX_SESSOES_EXTRAS` em `container/units/dgclaw-runner.service`.
+- Para mudar o limite de sessões: `RUNNER_MAX_SESSOES_EXTRAS` em `container/units/iaclaw-runner.service`.

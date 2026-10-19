@@ -37,7 +37,7 @@ const FIXOS = {
 // Marco seguinte de cada fase fixa (a imagem e a criação calculam o seu pelo passo).
 const PROXIMOS = { enviando: FIXOS.solicitado[0], solicitado: FAIXA_IMAGEM[1], login: FIXOS.testando[0], testando: FIXOS.pronto[0], pronto: 100 };
 const ETAPA_IMAGEM = 'Preparando a imagem dos agentes (só na primeira vez, pode levar de 5 a 15 minutos)';
-// Ordem e títulos de `dgclaw agente criar` (bin/dgclaw). O texto do log vem sem acento.
+// Ordem e títulos de `iaclaw agente criar` (bin/iaclaw). O texto do log vem sem acento.
 const ETAPAS = [
   [/^Reservando a faixa/i, 'Reservando um espaço para o agente'],
   [/^Montando a casa/i, 'Preparando a casa do agente'],
@@ -61,7 +61,7 @@ function limpar(texto, max = 300) {
     .replace(/\bsk-[A-Za-z0-9_-]{6,}/g, '[oculto]')
     .replace(/\b(Bearer|Basic)\s+\S+/gi, '$1 [oculto]')
     .replace(/\b(token|senha|secret|segredo|password|passwd|api[_-]?key|chave)(\s*[:=]\s*)\S+/gi, '$1$2[oculto]')
-    .replace(/\S*\/etc\/dgclaw\S*/g, '[caminho oculto]')
+    .replace(/\S*\/etc\/iaclaw\S*/g, '[caminho oculto]')
     .replace(/\S*\/\S*(segredo|secret|\.env|credenc)\S*/gi, '[caminho oculto]')
     .replace(/\b[A-Za-z0-9_-]{32,}\b/g, '[oculto]')
     .replace(/\s+/g, ' ').trim().slice(0, max);
@@ -151,8 +151,8 @@ function loja(dataDir) {
 function criarOnboarding({ config, registro, conversa, midia, log = () => {}, imagem = {} }) {
   const db = loja(config.dataDir);
   let ocupado = false;
-  const unidade = imagem.unidade || 'dgclaw-imagem.service';
-  const logImagem = imagem.log || path.join(process.env.DGCLAW_RAIZ || '', 'var/log/dgclaw/imagem.log');
+  const unidade = imagem.unidade || 'iaclaw-imagem.service';
+  const logImagem = imagem.log || path.join(process.env.IACLAW_RAIZ || '', 'var/log/iaclaw/imagem.log');
   const consultarImagem = imagem.estado || (() => estadoSystemd(unidade, log));
   const ttlImagem = imagem.ttlMs ?? 3000;
   let cacheImagem = { t: 0, estado: 'desconhecido' }, voo = null;
@@ -187,7 +187,7 @@ function criarOnboarding({ config, registro, conversa, midia, log = () => {}, im
       } else if (falhou && fase === 'solicitado') {
         const im = lerImagem(lerFim(logImagem, log));
         [pct, etapa] = FIXOS.solicitado;
-        erroImg = { motivo: 'A construção da imagem dos agentes falhou.' + (im.uteis.length ? ' Últimas linhas do registro: ' + im.uteis.join(' | ') : ''), oQueFazer: 'Peça ao Admin para rodar dgclaw imagem construir de novo.' };
+        erroImg = { motivo: 'A construção da imagem dos agentes falhou.' + (im.uteis.length ? ' Últimas linhas do registro: ' + im.uteis.join(' | ') : ''), oQueFazer: 'Peça ao Admin para rodar iaclaw imagem construir de novo.' };
       } else [pct, etapa] = FIXOS.solicitado;
     } else [pct, etapa] = FIXOS[fase] || FIXOS.solicitado;
     pct = Math.max(pct, maximos.get(p.id) || 0);

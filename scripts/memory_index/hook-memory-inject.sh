@@ -4,14 +4,14 @@
 # Numa DM da pessoa virtual (sessao --channels viva), ANTES de ela responder, este hook
 # roda a busca semantica na memoria DA PROPRIA persona e, se algo do passado bater com a
 # mensagem, injeta um "eco do passado" como additionalContext pra ela (ela usa so se fizer
-# sentido). E o backport, generalizado e PARAMETRIZADO por env DGCLAW_*, do hook de
+# sentido). E o backport, generalizado e PARAMETRIZADO por env IACLAW_*, do hook de
 # memoria por sessao viva — sem nada hardcoded (sem vault externo,
 # sem paths de workspace fixos, sem slug fixo).
 #
 # Pipeline:
 #   1. GATES (qualquer um falha -> exit 0, nada injetado):
-#        - DGCLAW_MEMORY_HOOK=1            (opt-in; default OFF)
-#        - DGCLAW_PRIVATE_CONTEXT=1        (so contexto privado do dono)
+#        - IACLAW_MEMORY_HOOK=1            (opt-in; default OFF)
+#        - IACLAW_PRIVATE_CONTEXT=1        (so contexto privado do dono)
 #        - memoria semantica ligada OU indice ja existente (embedder.py: modelo local
 #          EmbeddingGemma ou GEMINI_API_KEY; com indice e sem provedor, vale o termo exato)
 #        - scripts de busca existem          (no indice ou, desde 05/10/2026, no proprio plugin)
@@ -25,44 +25,44 @@
 # A DM precisa continuar mesmo que o hook de memoria falhe.
 #
 # Registro do hook: ver docs/MEMORY-HOOK.md (opt-in, default OFF). O hook so faz algo se o
-# dono setar DGCLAW_MEMORY_HOOK=1 e DGCLAW_PRIVATE_CONTEXT=1 no launch da sessao viva.
+# dono setar IACLAW_MEMORY_HOOK=1 e IACLAW_PRIVATE_CONTEXT=1 no launch da sessao viva.
 #
 # Uso (chamado pelo Claude Code como command de UserPromptSubmit; hookInput via stdin):
 #   bash hook-memory-inject.sh
-# Opcional: bash hook-memory-inject.sh <.dgclaw/config.sh>  (carrega os DGCLAW_* do config)
+# Opcional: bash hook-memory-inject.sh <.iaclaw/config.sh>  (carrega os IACLAW_* do config)
 
 set +e
 
-# ─── Carrega config (opcional): 1o arg, ou DGCLAW_CONFIG ─────────────────────
-# Permite registrar o hook como `bash .../hook-memory-inject.sh "$DGCLAW_CONFIG"`,
-# herdando DGCLAW_WORKSPACE/SLUG/GEMINI_API_KEY/etc. Se nao vier, usa o ambiente atual.
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
+# ─── Carrega config (opcional): 1o arg, ou IACLAW_CONFIG ─────────────────────
+# Permite registrar o hook como `bash .../hook-memory-inject.sh "$IACLAW_CONFIG"`,
+# herdando IACLAW_WORKSPACE/SLUG/GEMINI_API_KEY/etc. Se nao vier, usa o ambiente atual.
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
 if [ -n "$CONFIG" ] && [ -f "$CONFIG" ]; then
     # shellcheck disable=SC1090
     source "$CONFIG" 2>/dev/null
 fi
 
 # ─── Resolve paths/logs (best-effort; nunca aborta) ────────────────────────────
-WS="${DGCLAW_WORKSPACE:-}"
-SLUG="${DGCLAW_SLUG:-persona}"
-INDEX_DIR="${DGCLAW_MEMORY_INDEX_DIR:-${WS:+$WS/.dgclaw/memory_index}}"
-LOG_DIR="${WS:+$WS/.dgclaw/logs}"
+WS="${IACLAW_WORKSPACE:-}"
+SLUG="${IACLAW_SLUG:-persona}"
+INDEX_DIR="${IACLAW_MEMORY_INDEX_DIR:-${WS:+$WS/.iaclaw/memory_index}}"
+LOG_DIR="${WS:+$WS/.iaclaw/logs}"
 LOG="${LOG_DIR:-/tmp}/hook-memory-inject.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null
 
 _log() { echo "[$(date '+%H:%M:%S')] $*" >> "$LOG" 2>/dev/null; }
 
 # ─── GATE 1: opt-in (default OFF) ──────────────────────────────────────────────
-if [ "${DGCLAW_MEMORY_HOOK:-0}" != "1" ]; then
+if [ "${IACLAW_MEMORY_HOOK:-0}" != "1" ]; then
     # silencioso: hook desligado por padrao. Nem loga em nivel normal pra nao poluir.
     exit 0
 fi
 
 # ─── GATE 2: contexto privado do dono ──────────────────────────────────────────
 # So injeta memoria pessoal em sessao PRIVADA (DM do dono). Qualquer outro spawn
-# (publico/ronda/post) nao seta DGCLAW_PRIVATE_CONTEXT=1 -> nao injeta nada.
-if [ "${DGCLAW_PRIVATE_CONTEXT:-0}" != "1" ]; then
-    _log "skip: contexto nao-privado (DGCLAW_PRIVATE_CONTEXT!=1)"
+# (publico/ronda/post) nao seta IACLAW_PRIVATE_CONTEXT=1 -> nao injeta nada.
+if [ "${IACLAW_PRIVATE_CONTEXT:-0}" != "1" ]; then
+    _log "skip: contexto nao-privado (IACLAW_PRIVATE_CONTEXT!=1)"
     exit 0
 fi
 
@@ -114,7 +114,7 @@ fi
 # Com o modelo local o llama-server sobe na hora (~2 s numa KVM 1), entao o teto padrao
 # e 5 s. A palavra rara achada escrita nem sobe o modelo e volta em milissegundos.
 case "$EMB_MOTIVO" in *"local"*) _TETO=5 ;; *) _TETO=3 ;; esac
-TIMEOUT_S="${DGCLAW_MEMORY_HOOK_TIMEOUT:-$_TETO}"
+TIMEOUT_S="${IACLAW_MEMORY_HOOK_TIMEOUT:-$_TETO}"
 RESULT=$(
     printf '%s' "$USER_TEXT" | python3 -c "
 import json, sys

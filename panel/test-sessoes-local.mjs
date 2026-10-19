@@ -30,7 +30,7 @@ const ok = (cond, oQue) => {
 const RAIZ = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'sessoes-local-')));
 const arquivoToken = path.join(RAIZ, 'runner.token');
 fs.writeFileSync(arquivoToken, `${SEGREDO_DO_RUNNER}\n`, { mode: 0o600 });
-const REGISTRO = path.join(RAIZ, '.dgclaw', 'panel', 'sessoes-local.json');
+const REGISTRO = path.join(RAIZ, '.iaclaw', 'panel', 'sessoes-local.json');
 
 function portaLivre() {
   return new Promise((resolve) => {
@@ -132,8 +132,8 @@ async function subirPainel(portaRunner, envExtra = {}, cfgExtra = {}) {
     agentName: 'Teste', agentSlug: 'luna', agentDir: RAIZ, authSalt: 'sal-de-teste',
     bunkerUrl: `http://127.0.0.1:${portaRunner}`, runnerTokenFile: arquivoToken, ...cfgExtra,
   }));
-  const env = { ...process.env, DGCLAW_PANEL_CONFIG: cfgPath, DGCLAW_PANEL_PORT: String(porta), DGCLAW_PANEL_PASSWORD: 'senha-teste', DGCLAW_PANEL_HOST: '127.0.0.1' };
-  for (const k of Object.keys(env)) if (k.startsWith('DGCLAW_PANEL_SESSOES') || k === 'RUNNER_TOKEN_FILE' || k === 'DGCLAW_BUNKER_URL') delete env[k];
+  const env = { ...process.env, IACLAW_PANEL_CONFIG: cfgPath, IACLAW_PANEL_PORT: String(porta), IACLAW_PANEL_PASSWORD: 'senha-teste', IACLAW_PANEL_HOST: '127.0.0.1' };
+  for (const k of Object.keys(env)) if (k.startsWith('IACLAW_PANEL_SESSOES') || k === 'RUNNER_TOKEN_FILE' || k === 'IACLAW_BUNKER_URL') delete env[k];
   Object.assign(env, envExtra);
   const proc = spawn(process.execPath, [path.join(AQUI, 'server.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let saida = '';
@@ -462,7 +462,7 @@ try {
 
   console.log('\n14. Modo só leitura vale no local');
   {
-    const ro = await subirPainel(portaRunner, { DGCLAW_PANEL_SESSOES_SO_LEITURA: '1' });
+    const ro = await subirPainel(portaRunner, { IACLAW_PANEL_SESSOES_SO_LEITURA: '1' });
     servidores.push(ro);
     const c = await lerJson(await ro.pedir('/api/sessoes-config'));
     ok(c.json.soLeitura === true && c.json.modo === 'local', 'config diz soLeitura:true');
@@ -497,9 +497,9 @@ try {
     ok(/falhou/.test(p.saida()), 'a falha ficou no log do painel');
   }
 
-  console.log('\n16. Com DGCLAW_PANEL_SESSOES_URL o proxy continua sendo escolhido');
+  console.log('\n16. Com IACLAW_PANEL_SESSOES_URL o proxy continua sendo escolhido');
   {
-    const px = await subirPainel(portaRunner, { DGCLAW_PANEL_SESSOES_URL: 'http://127.0.0.1:9' });
+    const px = await subirPainel(portaRunner, { IACLAW_PANEL_SESSOES_URL: 'http://127.0.0.1:9' });
     servidores.push(px);
     const c = await lerJson(await px.pedir('/api/sessoes-config'));
     ok(c.json.modo === undefined && c.json.ligado === false && /chave/.test(c.json.motivo), 'config é a do proxy (sem modo local; falta a chave)');

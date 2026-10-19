@@ -13,9 +13,9 @@ const PW = 'uma-frase-bem-longa-1';
 async function cenario() {
   const dir = pastaTemp('pa');
   const webEnv = path.join(dir, 'web.env');
-  fs.writeFileSync(webEnv, "DGCLAW_PANEL_USER=maria\nDGCLAW_PANEL_PASSWORD_HASH=''\nOUTRA=valor\n", { mode: 0o600 });
+  fs.writeFileSync(webEnv, "IACLAW_PANEL_USER=maria\nIACLAW_PANEL_PASSWORD_HASH=''\nOUTRA=valor\n", { mode: 0o600 });
   let agora = 1_800_000_000_000;
-  const t = await subirWeb({ agentes: AG, semHash: true, env: { DGCLAW_PANEL_USER: 'maria', DGCLAW_WEB_ENV: webEnv }, opcoesServidor: { agora: () => agora } });
+  const t = await subirWeb({ agentes: AG, semHash: true, env: { IACLAW_PANEL_USER: 'maria', IACLAW_WEB_ENV: webEnv }, opcoesServidor: { agora: () => agora } });
   fs.writeFileSync(path.join(t.publico, 'primeiro-acesso.html'), '<html>primeiro acesso de teste</html>');
   const token = crypto.randomBytes(32).toString('base64url');
   const arq = path.join(dir, 'primeiro-acesso.json');
@@ -32,15 +32,15 @@ test('primeiro acesso: token valido cadastra a senha, grava o scrypt no web.env 
   try {
     const est = await x.t.c.get('/api/login-estado');
     assert.equal(est.json.sem_senha, true); assert.equal(est.json.usuario, 'maria');
-    assert.match(est.json.mensagem, /sudo dgclaw primeiro-acesso/);
+    assert.match(est.json.mensagem, /sudo iaclaw primeiro-acesso/);
     assert.equal((await x.t.c.get('/primeiro-acesso')).status, 200);
 
     const r = await x.post({ token: x.token, senha: PW, confirmacao: PW });
     assert.equal(r.status, 200); assert.deepEqual(r.json, { ok: true, destino: '/a/admin' });
-    assert.match(r.headers['set-cookie'][0], /^dgclaw_sessao=/);
+    assert.match(r.headers['set-cookie'][0], /^iaclaw_sessao=/);
     const env = fs.readFileSync(x.webEnv, 'utf8');
-    assert.match(env, /^DGCLAW_PANEL_PASSWORD_HASH='scrypt\$16384\$8\$1\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+'$/m);
-    assert.match(env, /OUTRA=valor/); assert.match(env, /DGCLAW_PANEL_USER=maria/);
+    assert.match(env, /^IACLAW_PANEL_PASSWORD_HASH='scrypt\$16384\$8\$1\$[A-Za-z0-9_-]+\$[A-Za-z0-9_-]+'$/m);
+    assert.match(env, /OUTRA=valor/); assert.match(env, /IACLAW_PANEL_USER=maria/);
     assert.equal(fs.statSync(x.webEnv).mode & 0o777, 0o600);
     assert.notEqual(JSON.parse(fs.readFileSync(x.arq, 'utf8')).usado_em, null);
     assert.equal((await x.t.c.get('/a/admin')).status, 200);
@@ -90,7 +90,7 @@ test('primeiro acesso: token errado 403, incompleto 400, arquivo ausente 404', a
   try {
     const errado = crypto.randomBytes(32).toString('base64url');
     let r = await x.post({ token: errado, senha: PW, confirmacao: PW });
-    assert.equal(r.status, 403); assert.match(r.json.erro, /Gere outro com: sudo dgclaw primeiro-acesso/);
+    assert.equal(r.status, 403); assert.match(r.json.erro, /Gere outro com: sudo iaclaw primeiro-acesso/);
     r = await x.post({ token: x.token.slice(0, 20), senha: PW, confirmacao: PW });
     assert.equal(r.status, 400); assert.match(r.json.erro, /incompleto/);
     fs.unlinkSync(x.arq);

@@ -24,7 +24,7 @@ test('transcrever com Groq: URL, modelo, idioma, Authorization e User-Agent pró
     assert.equal(chamadas.length, 1);
     assert.equal(chamadas[0].url, 'https://api.groq.com/openai/v1/audio/transcriptions');
     assert.equal(chamadas[0].init.headers.Authorization, 'Bearer gsk_teste');
-    assert.equal(chamadas[0].init.headers['User-Agent'], 'DGClaw/1.0');
+    assert.equal(chamadas[0].init.headers['User-Agent'], 'IAClaw/1.0');
     assert.equal(chamadas[0].init.body.get('model'), 'whisper-large-v3-turbo');
     assert.equal(chamadas[0].init.body.get('language'), 'pt');
   } finally { global.fetch = original; }

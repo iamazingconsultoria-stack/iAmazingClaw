@@ -92,7 +92,7 @@ confere("a conversa vem inteira, na ordem em que aconteceu",
 
 print("\n4. o que NÃO pode entrar na conversa")
 p = escrever([
-    user("leia /tmp/dgclaw-poke-ana-heartbeat-20260810-120000.txt e execute"),
+    user("leia /tmp/iaclaw-poke-ana-heartbeat-20260810-120000.txt e execute"),
     tool("mcp__dgchat__reply", {"chat": "c_ana", "text": "terminei a ronda"}),
     user("Stop hook feedback: você não respondeu"),
     user("[Request interrupted by user]"),
@@ -127,14 +127,14 @@ confere("o escape é desfeito na leitura",
 print("\n7. arquivo entregue vira mensagem com legenda")
 p = escrever([
     user('<dgchat from="Marta" chat="c_ana" msg="1" ts="x">manda o relatório</dgchat>'),
-    tool("mcp__dgchat__send_file", {"chat": "c_ana", "path": "/opt/dgclaw/ana/arquivos/r.pdf",
+    tool("mcp__dgchat__send_file", {"chat": "c_ana", "path": "/opt/iaclaw/ana/arquivos/r.pdf",
                                     "caption": "o relatório de agosto"}),
-    tool("mcp__dgchat__send_file", {"chat": "c_ana", "path": "/opt/dgclaw/ana/arquivos/s.pdf"}),
+    tool("mcp__dgchat__send_file", {"chat": "c_ana", "path": "/opt/iaclaw/ana/arquivos/s.pdf"}),
 ])
 eventos = [e for e in tl.build_thread_log(p) if e.get("tipo") == "arquivo"]
 confere("com legenda, mostra a legenda", eventos[0]["text"], "o relatório de agosto")
 confere("sem legenda, mostra o nome do arquivo", eventos[1]["text"], "[arquivo: s.pdf]")
-confere("o caminho do arquivo vem junto", eventos[0]["arquivo"], "/opt/dgclaw/ana/arquivos/r.pdf")
+confere("o caminho do arquivo vem junto", eventos[0]["arquivo"], "/opt/iaclaw/ana/arquivos/r.pdf")
 
 print("\n8. o filtro por conversa")
 p = escrever([

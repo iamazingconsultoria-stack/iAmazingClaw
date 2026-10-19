@@ -13,15 +13,15 @@ const path = require('path');
 /**
  * Onde procurar agente nesta maquina.
  *
- * Os dois jeitos historicos de instalar o IAClaw servidor sao a pasta `dgclaw/<slug>/` do
- * usuario root e um usuario dedicado `dgclaw-<slug>` (veja RAIZES_DE_SEMPRE). Enquanto
+ * Os dois jeitos historicos de instalar o IAClaw servidor sao a pasta `iaclaw/<slug>/` do
+ * usuario root e um usuario dedicado `iaclaw-<slug>` (veja RAIZES_DE_SEMPRE). Enquanto
  * foram os dois unicos, a lista podia ser fixa; deixou de poder em 10/08/2026, quando o
  * primeiro agente entregue pela plataforma nasceu em `/opt/agentes/ana` e ficou INVISIVEL para o seletor. O sintoma
  * e traicoeiro: nada quebra, nada loga, o agente simplesmente nao existe na lista.
  *
- * `DGCLAW_ROOTS` e uma lista separada por dois-pontos, no molde do PATH. Cada item pode
+ * `IACLAW_ROOTS` e uma lista separada por dois-pontos, no molde do PATH. Cada item pode
  * ser uma pasta cujos filhos sao workspaces (`/opt/agentes`), ou vir com um filtro de
- * prefixo depois de uma virgula (`/home,dgclaw-`), que e como se descreve o caso do
+ * prefixo depois de uma virgula (`/home,iaclaw-`), que e como se descreve o caso do
  * `/home` sem varrer a casa de todo mundo.
  *
  * Os dois caminhos historicos continuam valendo SEMPRE, somados ao que vier no env: uma
@@ -29,12 +29,12 @@ const path = require('path');
  * porque alguem definiu a lista pensando em outro servidor.
  */
 const RAIZES_DE_SEMPRE = [
-  { base: '/root/dgclaw', prefixo: null },
-  { base: '/home', prefixo: 'dgclaw-' },
+  { base: '/root/iaclaw', prefixo: null },
+  { base: '/home', prefixo: 'iaclaw-' },
 ];
 
 function raizes() {
-  const extras = (process.env.DGCLAW_ROOTS || '')
+  const extras = (process.env.IACLAW_ROOTS || '')
     .split(':')
     .map((item) => item.trim())
     .filter(Boolean)
@@ -65,7 +65,7 @@ function candidatos() {
       if (!e.isDirectory() || (prefixo && !e.name.startsWith(prefixo))) continue;
       const ws = path.join(base, e.name);
       if (jaVistos.has(ws)) continue;
-      const cfg = path.join(ws, '.dgclaw', 'config.sh');
+      const cfg = path.join(ws, '.iaclaw', 'config.sh');
       if (fs.existsSync(cfg)) {
         jaVistos.add(ws);
         achados.push({ ws, cfg });
@@ -85,8 +85,8 @@ function lerVar(texto, nome) {
 // A porta do painel de cada agente esta no proprio unit dele.
 function portaDoPainel(slug) {
   try {
-    const unit = fs.readFileSync(`/etc/systemd/system/dgclaw-panel-${slug}.service`, 'utf-8');
-    const m = unit.match(/DGCLAW_PANEL_PORT=(\d+)/);
+    const unit = fs.readFileSync(`/etc/systemd/system/iaclaw-panel-${slug}.service`, 'utf-8');
+    const m = unit.match(/IACLAW_PANEL_PORT=(\d+)/);
     if (m) return Number(m[1]);
   } catch { /* sem unit: o painel dele pode nem estar instalado */ }
   return null;
@@ -112,17 +112,17 @@ function listar(slugAtual, hostname, opcoes = {}) {
   for (const { ws, cfg } of candidatos()) {
     let texto;
     try { texto = fs.readFileSync(cfg, 'utf-8'); } catch { continue; }
-    const slug = lerVar(texto, 'DGCLAW_SLUG');
+    const slug = lerVar(texto, 'IACLAW_SLUG');
     if (!slug) continue;
     if (soOAtual && slug !== slugAtual) continue;
     const porta = portaDoPainel(slug);
     const atual = slug === slugAtual;
     saida.push({
       slug,
-      nome: lerVar(texto, 'DGCLAW_NAME') || slug,
+      nome: lerVar(texto, 'IACLAW_NAME') || slug,
       atual,
-      emocoes: fs.existsSync(path.join(ws, '.dgclaw', 'ext', 'alive', 'ext.json')),
-      servico: fs.existsSync(`/etc/systemd/system/dgclaw-${slug}.service`) ? 'instalado' : 'sem serviço',
+      emocoes: fs.existsSync(path.join(ws, '.iaclaw', 'ext', 'alive', 'ext.json')),
+      servico: fs.existsSync(`/etc/systemd/system/iaclaw-${slug}.service`) ? 'instalado' : 'sem serviço',
       // Sem porta conhecida nao da pra oferecer link: o painel dele nao esta instalado.
       url: !atual && porta && hostname ? `http://${hostname}:${porta}/` : null,
     });

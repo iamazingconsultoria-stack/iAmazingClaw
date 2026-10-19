@@ -3,7 +3,7 @@
 
 Rodar:  python3 scripts/_lib/test_install_ig_timers.py
 
-O script grava units e chama systemctl. Aqui as units vao para uma pasta tmp (DGCLAW_SYSTEMD_DIR)
+O script grava units e chama systemctl. Aqui as units vao para uma pasta tmp (IACLAW_SYSTEMD_DIR)
 e um `systemctl` falso no PATH registra as chamadas.
 """
 import os
@@ -23,7 +23,7 @@ class InstallIgTimers(unittest.TestCase):
         self.tmp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, self.tmp, ignore_errors=True)
         self.ws = self.tmp / "ana"
-        (self.ws / ".dgclaw").mkdir(parents=True)
+        (self.ws / ".iaclaw").mkdir(parents=True)
         self.units = self.tmp / "units"
         self.units.mkdir()
         self.bin = self.tmp / "bin"
@@ -33,37 +33,37 @@ class InstallIgTimers(unittest.TestCase):
         falso.write_text(f'#!/bin/bash\necho "$*" >> "{self.chamadas}"\n')
         falso.chmod(falso.stat().st_mode | stat.S_IEXEC)
         # catalogo minimo: o powers.py recusa poder que nao conhece
-        (self.ws / ".dgclaw" / "powers.json").write_text(
+        (self.ws / ".iaclaw" / "powers.json").write_text(
             '{"schema": 1, "powers": [{"id": "instagram", "enabled": false}]}')
-        self.cfg = self.ws / ".dgclaw" / "config.sh"
-        self.cfg.write_text(f'DGCLAW_SLUG=ana\nDGCLAW_WORKSPACE="{self.ws}"\n')
+        self.cfg = self.ws / ".iaclaw" / "config.sh"
+        self.cfg.write_text(f'IACLAW_SLUG=ana\nIACLAW_WORKSPACE="{self.ws}"\n')
 
     def rodar(self, *args, usuario=None):
         env = dict(os.environ, PATH=f"{self.bin}:{os.environ['PATH']}", HOME="/root",
-                   DGCLAW_SYSTEMD_DIR=str(self.units), DGCLAW_PLUGIN_ROOT=str(SCRIPTS.parent))
-        env.pop("DGCLAW_ROTINA_USUARIO", None)
+                   IACLAW_SYSTEMD_DIR=str(self.units), IACLAW_PLUGIN_ROOT=str(SCRIPTS.parent))
+        env.pop("IACLAW_ROTINA_USUARIO", None)
         if usuario:
-            env["DGCLAW_ROTINA_USUARIO"] = usuario
+            env["IACLAW_ROTINA_USUARIO"] = usuario
         return subprocess.run(["bash", str(SCRIPT), str(self.cfg), *args],
                               capture_output=True, text=True, env=env)
 
     def test_units_usam_o_usuario_do_ajudante(self):
         r = self.rodar(usuario="nobody")
         self.assertEqual(r.returncode, 0, r.stderr)
-        for nome in ("dgclaw-ana-post-8h.service", "dgclaw-ana-comments.service"):
+        for nome in ("iaclaw-ana-post-8h.service", "iaclaw-ana-comments.service"):
             svc = (self.units / nome).read_text()
             self.assertIn("User=nobody\n", svc)
             self.assertNotIn("User=root", svc)
             self.assertNotIn("HOME=/root", svc)
-        self.assertIn("enable --now dgclaw-ana-comments.timer", self.chamadas.read_text())
-        self.assertIn('"enabled": true', (self.ws / ".dgclaw" / "powers.json").read_text())
+        self.assertIn("enable --now iaclaw-ana-comments.timer", self.chamadas.read_text())
+        self.assertIn('"enabled": true', (self.ws / ".iaclaw" / "powers.json").read_text())
 
     def test_sem_variavel_segue_o_dono_da_pasta(self):
         r = self.rodar()
         self.assertEqual(r.returncode, 0, r.stderr)
         import pwd
         eu = pwd.getpwuid(self.ws.stat().st_uid)
-        svc = (self.units / "dgclaw-ana-comments.service").read_text()
+        svc = (self.units / "iaclaw-ana-comments.service").read_text()
         self.assertIn(f"User={eu.pw_name}\n", svc)
         self.assertIn(f"Environment=HOME={eu.pw_dir}\n", svc)
 

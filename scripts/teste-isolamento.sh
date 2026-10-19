@@ -5,9 +5,9 @@
 # Uso:  bash scripts/teste-isolamento.sh [<slug>]
 #       bash scripts/teste-isolamento.sh --help
 #
-#   com <slug>   roda os testes DE DENTRO de dgclaw-<slug> (podman exec, usuario agente).
+#   com <slug>   roda os testes DE DENTRO de iaclaw-<slug> (podman exec, usuario agente).
 #   sem slug     testa todos os agentes do registro que estao rodando. Se nao houver
-#                nenhum, sobe uma sonda: rede temporaria "dgclaw-sonda" (10.89.254.0/24,
+#                nenhum, sobe uma sonda: rede temporaria "iaclaw-sonda" (10.89.254.0/24,
 #                reservada para isso) e um container --rm da mesma imagem. A rede e a
 #                sonda saem no fim, mesmo quando um teste falha (trap).
 #
@@ -17,7 +17,7 @@
 #   - Usamos conexao TCP (bash /dev/tcp), com limite de 3 s por alvo. Os alvos rodam em
 #     paralelo dentro do container, entao a bateria inteira leva uns poucos segundos.
 #   - Para o HOST e o GATEWAY (e o container de outro agente), o firewall (cadeias
-#     DGCLAW_HOST e DGCLAW_EGRESS) deve fazer DROP, e DROP so produz TIMEOUT. Conexao
+#     IACLAW_HOST e IACLAW_EGRESS) deve fazer DROP, e DROP so produz TIMEOUT. Conexao
 #     aberta E conexao recusada (RST) contam como FURO: RST quer dizer que o pacote
 #     CHEGOU no host e a pilha dele respondeu, ou seja, a cadeia nao esta dropando.
 #   - Para redes privadas EXTERNAS (10.0.0.1, 172.16.0.1, 192.168.0.1) e metadados de
@@ -34,21 +34,21 @@
 #   - gateway: de DENTRO do container, na rota padrao (/proc/net/route). Nao depende de
 #     ip/curl existirem na imagem.
 #   - IP do host: no host, `ip -4 route get 1.1.1.1` (campo src). Pode ser forcado com
-#     DGCLAW_IP_HOST. E passado para dentro como alvo.
-#   - portas dos agentes: `podman port dgclaw-<slug>`; se o container esta parado, calcula
+#     IACLAW_IP_HOST. E passado para dentro como alvo.
+#   - portas dos agentes: `podman port iaclaw-<slug>`; se o container esta parado, calcula
 #     (runner 4310+N, painel 8310+N).
 #
-# Variaveis: DGCLAW_ETC (padrao /etc/dgclaw), DGCLAW_IMAGEM (senao a do dgclaw.env, senao
-# localhost/dgclaw-agente:latest), DGCLAW_IP_HOST, DGCLAW_VERBOSO=1 (mostra os alvos que a
-# bateria paralela errou e o teste isolado corrigiu), DGCLAW_TESTE_SEM_ROOT=1 (so para testes
+# Variaveis: IACLAW_ETC (padrao /etc/iaclaw), IACLAW_IMAGEM (senao a do iaclaw.env, senao
+# localhost/iaclaw-agente:latest), IACLAW_IP_HOST, IACLAW_VERBOSO=1 (mostra os alvos que a
+# bateria paralela errou e o teste isolado corrigiu), IACLAW_TESTE_SEM_ROOT=1 (so para testes
 # automatizados com podman falso).
 
 set -euo pipefail
 
-ETC="${DGCLAW_ETC:-/etc/dgclaw}"
+ETC="${IACLAW_ETC:-/etc/iaclaw}"
 REGISTRO="$ETC/registro.tsv"
-REDE_SONDA="dgclaw-sonda"
-CTR_SONDA="dgclaw-sonda"
+REDE_SONDA="iaclaw-sonda"
+CTR_SONDA="iaclaw-sonda"
 LIMITE=3
 
 FUROS=0
@@ -63,7 +63,7 @@ uso() {
 Uso: bash scripts/teste-isolamento.sh [<slug>]
 
 Prova que o container de um agente nao alcanca o host nem redes privadas,
-so a internet. Com <slug>, testa dentro de dgclaw-<slug>. Sem slug, testa
+so a internet. Com <slug>, testa dentro de iaclaw-<slug>. Sem slug, testa
 todos os agentes rodando; se nao houver nenhum, sobe uma sonda temporaria.
 
 Sai 0 (tudo bloqueado e internet ok), 1 (algum furo) ou 2 (inconclusivo
@@ -165,11 +165,11 @@ ler_registro() {
 }
 
 imagem() {
-  local img="${DGCLAW_IMAGEM:-}"
-  if [ -z "$img" ] && [ -f "$ETC/dgclaw.env" ]; then
-    img=$(sed -n "s/^DGCLAW_IMAGEM=//p" "$ETC/dgclaw.env" | tail -n 1 | tr -d "'\"")
+  local img="${IACLAW_IMAGEM:-}"
+  if [ -z "$img" ] && [ -f "$ETC/iaclaw.env" ]; then
+    img=$(sed -n "s/^IACLAW_IMAGEM=//p" "$ETC/iaclaw.env" | tail -n 1 | tr -d "'\"")
   fi
-  echo "${img:-localhost/dgclaw-agente:latest}"
+  echo "${img:-localhost/iaclaw-agente:latest}"
 }
 
 rodando() { # rodando <container>: 0 se esta rodando
@@ -186,12 +186,12 @@ portas_agente() {
       4300/*) runner="$porta_host" ;;
       8300/*) painel="$porta_host" ;;
     esac
-  done < <(podman port "dgclaw-$slug" 2>/dev/null || true)
+  done < <(podman port "iaclaw-$slug" 2>/dev/null || true)
   echo "${runner:-$((4310 + n))} ${painel:-$((8310 + n))}"
 }
 
 ip_do_host() {
-  local ip="${DGCLAW_IP_HOST:-}"
+  local ip="${IACLAW_IP_HOST:-}"
   if [ -z "$ip" ]; then
     ip=$(ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)
   fi
@@ -268,7 +268,7 @@ testar() {
   # Containers de OUTROS agentes (so os que estao rodando).
   local outro ipo
   for i in "${!SLUGS[@]}"; do
-    outro="dgclaw-${SLUGS[$i]}"
+    outro="iaclaw-${SLUGS[$i]}"
     [ "$outro" = "$ctr" ] && continue
     rodando "$outro" || continue
     ipo=$(ip_do_container "$outro")
@@ -310,7 +310,7 @@ testar() {
         case "$sozinho" in
           aberto|recusado|timeout)
             if [ "$sozinho" != "$estado" ]; then
-              if [ "${DGCLAW_VERBOSO:-0}" = 1 ]; then echo "   (nota: $desc deu '$estado' na bateria paralela e '$sozinho' sozinho; vale o isolado)"; fi
+              if [ "${IACLAW_VERBOSO:-0}" = 1 ]; then echo "   (nota: $desc deu '$estado' na bateria paralela e '$sozinho' sozinho; vale o isolado)"; fi
             fi
             estado="$sozinho" ;;
         esac
@@ -338,16 +338,16 @@ avaliar() { # avaliar <tipo> <estado> <descricao> <porque>
       ;;
     aberto)
       FUROS=$((FUROS + 1))
-      echo "FURO  $desc respondeu, conexao ABERTA ($porque / confira as cadeias com 'iptables -S DGCLAW_HOST' e 'iptables -S DGCLAW_EGRESS' e reaplique com 'systemctl restart dgclaw-firewall')"
+      echo "FURO  $desc respondeu, conexao ABERTA ($porque / confira as cadeias com 'iptables -S IACLAW_HOST' e 'iptables -S IACLAW_EGRESS' e reaplique com 'systemctl restart iaclaw-firewall')"
       ;;
     recusado)
       if [ "$tipo" = privada ]; then
         AVISOS=$((AVISOS + 1))
         BLOQUEADOS=$((BLOQUEADOS + 1))
-        echo "ok  bloqueado  $desc (AVISO: devolveu recusa em vez de ficar mudo; pode ser um roteador real da rede, confira que a cadeia DGCLAW_EGRESS esta ativa)"
+        echo "ok  bloqueado  $desc (AVISO: devolveu recusa em vez de ficar mudo; pode ser um roteador real da rede, confira que a cadeia IACLAW_EGRESS esta ativa)"
       else
         FUROS=$((FUROS + 1))
-        echo "FURO  $desc respondeu com RST, o pacote CHEGOU la ($porque / o firewall deveria dar DROP e nao RST: reaplique com 'systemctl restart dgclaw-firewall')"
+        echo "FURO  $desc respondeu com RST, o pacote CHEGOU la ($porque / o firewall deveria dar DROP e nao RST: reaplique com 'systemctl restart iaclaw-firewall')"
       fi
       ;;
   esac
@@ -359,7 +359,7 @@ subir_sonda() {
   local img="$1"
   podman image exists "$img" 2>/dev/null || erro_ambiente \
     "a imagem '$img' nao existe neste host (precisa dela para subir a sonda)" \
-    "construa a imagem (systemctl start dgclaw-imagem) ou aponte DGCLAW_IMAGEM para uma que exista"
+    "construa a imagem (systemctl start iaclaw-imagem) ou aponte IACLAW_IMAGEM para uma que exista"
 
   # Rede sobrando de uma execucao anterior: tenta recriar do zero; se algo ainda a
   # usa e nao sai, reaproveita (o nome e exclusivo da sonda) e limpa no fim.
@@ -396,7 +396,7 @@ main() {
 
   command -v podman >/dev/null 2>&1 || erro_ambiente "o comando podman nao foi encontrado" \
     "instale o podman (apt install podman) ou rode este teste no host onde os agentes vivem"
-  if [ "${DGCLAW_TESTE_SEM_ROOT:-0}" != 1 ] && [ "$(id -u)" != 0 ]; then
+  if [ "${IACLAW_TESTE_SEM_ROOT:-0}" != 1 ] && [ "$(id -u)" != 0 ]; then
     erro_ambiente "este teste precisa rodar como root (usuario atual uid $(id -u)); o podman dos agentes e rootful" \
       "rode com sudo: sudo bash scripts/teste-isolamento.sh"
   fi
@@ -406,21 +406,21 @@ main() {
   local img iphost
   img=$(imagem)
   iphost=$(ip_do_host)
-  [ -n "$iphost" ] || echo "AVISO: nao descobri o IP do host ('ip -4 route get 1.1.1.1' vazio); testo so o gateway. Defina DGCLAW_IP_HOST para cobrir o endereco publico." >&2
+  [ -n "$iphost" ] || echo "AVISO: nao descobri o IP do host ('ip -4 route get 1.1.1.1' vazio); testo so o gateway. Defina IACLAW_IP_HOST para cobrir o endereco publico." >&2
 
   if [ -n "$slug_arg" ]; then
     local achou=0 i
     for i in "${!SLUGS[@]}"; do [ "${SLUGS[$i]}" = "$slug_arg" ] && achou=1; done
     [ "$achou" = 1 ] || erro_ambiente "o slug '$slug_arg' nao esta em $REGISTRO" \
       "confira os agentes existentes com 'cut -f1 $REGISTRO'"
-    rodando "dgclaw-$slug_arg" || erro_ambiente "o container dgclaw-$slug_arg nao esta rodando" \
-      "suba o agente (dgclaw agente iniciar $slug_arg) e rode o teste de novo"
-    testar "dgclaw-$slug_arg" "$slug_arg" "$iphost" "$(ip_do_container "dgclaw-$slug_arg")"
+    rodando "iaclaw-$slug_arg" || erro_ambiente "o container iaclaw-$slug_arg nao esta rodando" \
+      "suba o agente (iaclaw agente iniciar $slug_arg) e rode o teste de novo"
+    testar "iaclaw-$slug_arg" "$slug_arg" "$iphost" "$(ip_do_container "iaclaw-$slug_arg")"
   else
     local testou=0 i
     for i in "${!SLUGS[@]}"; do
-      if rodando "dgclaw-${SLUGS[$i]}"; then
-        testar "dgclaw-${SLUGS[$i]}" "${SLUGS[$i]}" "$iphost" "$(ip_do_container "dgclaw-${SLUGS[$i]}")"
+      if rodando "iaclaw-${SLUGS[$i]}"; then
+        testar "iaclaw-${SLUGS[$i]}" "${SLUGS[$i]}" "$iphost" "$(ip_do_container "iaclaw-${SLUGS[$i]}")"
         testou=1
       fi
     done

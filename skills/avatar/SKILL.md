@@ -1,10 +1,10 @@
 ---
 name: avatar
-description: Gera ou troca o AVATAR do assistente IAClaw, a figura que aparece no painel. Use quando o usuario pedir "gerar o avatar", "criar a carinha dele", "mudar o mascote do painel", "trocar a foto do assistente", "fazer a imagem dele", ou rodar /dgclaw:avatar. Explica os tres caminhos (usar o que ja vem, gerar a partir da aparencia descrita, ou subir a propria imagem) e onde os arquivos ficam. As expressoes que mudam com o humor sao da extensao DG Alive.
+description: Gera ou troca o AVATAR do assistente IAClaw, a figura que aparece no painel. Use quando o usuario pedir "gerar o avatar", "criar a carinha dele", "mudar o mascote do painel", "trocar a foto do assistente", "fazer a imagem dele", ou rodar /iaclaw:avatar. Explica os tres caminhos (usar o que ja vem, gerar a partir da aparencia descrita, ou subir a propria imagem) e onde os arquivos ficam. As expressoes que mudam com o humor sao da extensao DG Alive.
 user-invocable: true
 ---
 
-# /dgclaw:avatar: a cara do assistente no painel
+# /iaclaw:avatar: a cara do assistente no painel
 
 O painel mostra uma figura do assistente no cabecalho. No IAClaw ela e **fixa**:
 uma so imagem, sempre a mesma, porque o nucleo nao tem estado emocional.
@@ -17,7 +17,7 @@ dono perguntar por que a carinha nao muda.
 Os arquivos ficam em:
 
 ```
-<workspace>/.dgclaw/panel/public/assets/sprites/
+<workspace>/.iaclaw/panel/public/assets/sprites/
   avatar.jpg     rosto no cabecalho (o que o IAClaw usa)
   default.gif    figura parada, usada quando nao ha humor definido
 ```
@@ -50,9 +50,9 @@ O dono manda a imagem e voce copia pra pasta acima com o nome `avatar.jpg`.
 ## Ao final
 
 ```bash
-systemctl restart "dgclaw-panel-<slug>.service"
+systemctl restart "iaclaw-panel-<slug>.service"
 ```
 
-Atualize tambem o campo `avatar.path` em `<ws>/.dgclaw/agent.json` e peca pra ele
+Atualize tambem o campo `avatar.path` em `<ws>/.iaclaw/agent.json` e peca pra ele
 recarregar a pagina. Se ele quiser a figura reagindo ao humor, e ai que entra o DG
 Alive: a extensao instala o jogo completo de expressoes.

@@ -37,8 +37,8 @@
  *    PERDERIA a permissão de escrever na própria memória. O temporário recebe o
  *    dono e as permissões do original antes do rename.
  * 5. CÓPIA DO QUE HAVIA ANTES. A versão anterior vai para
- *    .dgclaw/backups/memoria/<arquivo>.<carimbo>, as 20 últimas de cada arquivo,
- *    e cada edição fica anotada em .dgclaw/logs/edicoes-memoria.jsonl (o quê e
+ *    .iaclaw/backups/memoria/<arquivo>.<carimbo>, as 20 últimas de cada arquivo,
+ *    e cada edição fica anotada em .iaclaw/logs/edicoes-memoria.jsonl (o quê e
  *    quando, nunca o conteúdo). Errar uma edição à mão não pode custar a memória.
  *
  * COMO O AGENTE FICA SABENDO DA EDIÇÃO: ele lê working-memory.md e MEMORY.md no
@@ -148,8 +148,8 @@ function previa(texto, teto) {
 function buildMemoria(config) {
   const AGENT_DIR = config.agentDir;
   const { explicarRecusa } = buildSanitizer(config);
-  const BACKUP_DIR = path.join(AGENT_DIR, '.dgclaw', 'backups', 'memoria');
-  const LOG_EDICOES = path.join(AGENT_DIR, '.dgclaw', 'logs', 'edicoes-memoria.jsonl');
+  const BACKUP_DIR = path.join(AGENT_DIR, '.iaclaw', 'backups', 'memoria');
+  const LOG_EDICOES = path.join(AGENT_DIR, '.iaclaw', 'logs', 'edicoes-memoria.jsonl');
 
   /** Caminho relativo normalizado (com "/"), ou null se não dá para normalizar. */
   function relativo(pedido) {

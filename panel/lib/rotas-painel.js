@@ -94,7 +94,7 @@ function registrar(router, { CONFIG, pulso, serverDir, diagnostico }) {
    */
   router.get('/api/radiografia', (req, res) => {
     const candidatos = [
-      path.join(CONFIG.agentDir, '.dgclaw', 'plugin', 'docs', 'RADIOGRAFIA.md'),
+      path.join(CONFIG.agentDir, '.iaclaw', 'plugin', 'docs', 'RADIOGRAFIA.md'),
       serverDir && path.join(serverDir, '..', 'docs', 'RADIOGRAFIA.md'),
     ].filter(Boolean);
     for (const c of candidatos) {

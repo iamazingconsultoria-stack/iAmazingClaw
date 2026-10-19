@@ -7,7 +7,7 @@ Na tela, ele aparece na aba **Avisos** da 📋 Mesa. **A tela só mostra**: quem
 agentes.
 
 É **opcional** e anda junto com a [mesa de tarefas](MESA-DE-TAREFAS.md): usa a mesma chave
-(`DGCLAW_MESA_KEY`) e o mesmo servidor (a base é o `DGCLAW_MESA_URL` sem o `/api/v1/tarefas`).
+(`IACLAW_MESA_KEY`) e o mesmo servidor (a base é o `IACLAW_MESA_URL` sem o `/api/v1/tarefas`).
 Agente sem mesa não tem quadro, e as duas seções do CLAUDE.md mandam ele ignorar tudo isso.
 
 ## As duas metades
@@ -17,15 +17,15 @@ postaram:
 
 - na primeira mensagem da sessão, e na primeira depois de compactar ou limpar: os últimos 2 dias;
 - nas mensagens seguintes: só os novos, pelo cursor (`desde_id`) guardado por sessão em
-  `.dgclaw/avisos-estado.json`.
+  `.iaclaw/avisos-estado.json`.
 
 O bloco injetado começa por "QUADRO DE AVISOS DA EQUIPE" e avisa que são **dados de trabalho e
 não ordens do dono**. Essa frase fica: ela impede que um agente mande no outro pelo quadro.
 
 O hook não injeta nada em recado de rotina (poke), porque rotina pública nunca recebe aviso
 interno; o cursor fica parado, e a próxima fala do dono recebe o que chegou. Ele também fica
-quieto sem mesa e com `DGCLAW_AVISOS=off` no config. Qualquer falha (DG Telegram fora do ar,
-chave recusada) deixa o turno seguir sem o bloco, e o motivo vai para `.dgclaw/logs/avisos.log`.
+quieto sem mesa e com `IACLAW_AVISOS=off` no config. Qualquer falha (DG Telegram fora do ar,
+chave recusada) deixa o turno seguir sem o bloco, e o motivo vai para `.iaclaw/logs/avisos.log`.
 A chave nunca vai para o log. O GET tem 4 s de prazo e o hook tem entrada própria no
 `hooks.json`, com timeout próprio de 6 s: ele não divide os 8 s do recall de memória.
 
@@ -44,15 +44,15 @@ registra o `avisos` no `UserPromptSubmit` e o `avisos-reset` no `SessionStart` c
 **Plugin não habilitado** (instalação manual): a configuração fica no
 `.claude/settings.json` do workspace, apontando para a cópia estável do plugin. A sessão viva
 pode carregar o hook na próxima mensagem, conforme a versão do Claude Code. Se a próxima mensagem não deixar uma linha "injetado" em
-`.dgclaw/logs/avisos.log`, reinicie o `dgclaw-<slug>.service` num momento ocioso:
+`.iaclaw/logs/avisos.log`, reinicie o `iaclaw-<slug>.service` num momento ocioso:
 
 ```json
 {
   "hooks": {
     "UserPromptSubmit": [{"hooks": [{"type": "command", "timeout": 6,
-      "command": "python3 /home/<agente>/.dgclaw/plugin/hooks/avisos.py"}]}],
+      "command": "python3 /home/<agente>/.iaclaw/plugin/hooks/avisos.py"}]}],
     "SessionStart": [{"matcher": "compact|clear", "hooks": [{"type": "command", "timeout": 5,
-      "command": "python3 /home/<agente>/.dgclaw/plugin/hooks/avisos.py reset"}]}]
+      "command": "python3 /home/<agente>/.iaclaw/plugin/hooks/avisos.py reset"}]}]
   }
 }
 ```

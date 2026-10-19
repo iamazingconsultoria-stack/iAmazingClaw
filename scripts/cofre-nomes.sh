@@ -8,14 +8,14 @@
 # como root no ExecStartPre=+ da unidade e escreve uma linha "NOME=" por chave, sem valor.
 #
 # Uso:   cofre-nomes.sh [<cofre.env>] [<saida>]
-#        padrao: /run/dgclaw/cofre/cofre.env  ->  /run/dgclaw-cofre-nomes
+#        padrao: /run/iaclaw/cofre/cofre.env  ->  /run/iaclaw-cofre-nomes
 # Saida: 0 sempre que conseguiu escrever a saida (cofre ausente vira saida vazia).
 #        1 quando nao conseguiu ler o cofre que existe ou escrever a saida; a mensagem
 #        diz o caminho e o que fazer. A unidade usa "+-" para o agente subir mesmo assim.
 set -u
 
-COFRE="${1:-/run/dgclaw/cofre/cofre.env}"
-SAIDA="${2:-/run/dgclaw-cofre-nomes}"
+COFRE="${1:-/run/iaclaw/cofre/cofre.env}"
+SAIDA="${2:-/run/iaclaw-cofre-nomes}"
 
 nomes=""
 if [ -e "$COFRE" ]; then

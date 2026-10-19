@@ -17,8 +17,8 @@
 #   roda a busca rapida da memoria semantica (memory_search_fast.py: primeiro o termo
 #   escrito, depois o modelo local EmbeddingGemma ou o Gemini). Custa ~2 s na KVM 1 so
 #   nesse caso, com teto duro pra caber nos 8 s do hook. Sem indice semantico, nao roda.
-#   DGCLAW_SEMANTIC_RECALL=off desliga; com o hook-memory-inject.sh ligado
-#   (DGCLAW_MEMORY_HOOK=1) tambem nao roda, pra nao buscar duas vezes.
+#   IACLAW_SEMANTIC_RECALL=off desliga; com o hook-memory-inject.sh ligado
+#   (IACLAW_MEMORY_HOOK=1) tambem nao roda, pra nao buscar duas vezes.
 #
 # ORCAMENTO DE CONTEXTO: no maximo 3 trechos curtos (~220 caracteres) por mensagem, e so
 # quando o casamento e bom (duas palavras da mensagem no mesmo trecho, ou uma palavra rara).
@@ -26,17 +26,17 @@
 # gastar contexto a toa, uma rotina publica nunca pode receber trecho de conversa privada.
 #
 # A conversa precisa continuar mesmo se isto quebrar: o hook sempre sai 0. Mas erro nao e
-# engolido: vai para .dgclaw/logs/memory-recall.log, com o que falhou.
+# engolido: vai para .iaclaw/logs/memory-recall.log, com o que falhou.
 
 set +e
-WORKSPACE="${DGCLAW_WORKSPACE:-$PWD}"
+WORKSPACE="${IACLAW_WORKSPACE:-$PWD}"
 SCRIPTS="${CLAUDE_PLUGIN_ROOT:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}/scripts/memory_index"
 RECALL_LOCAL="$SCRIPTS/memory_recall_local.py"
 FTS="$SCRIPTS/conversas_fts.py"
-FTS_DB="${DGCLAW_CONVERSAS_DB:-$WORKSPACE/.dgclaw/memory_index/conversas.db}"
-TAIL="$WORKSPACE/.dgclaw/chat-tail.md"
-CNT="$WORKSPACE/.dgclaw/turns.count"
-LOGF="$WORKSPACE/.dgclaw/logs/memory-recall.log"
+FTS_DB="${IACLAW_CONVERSAS_DB:-$WORKSPACE/.iaclaw/memory_index/conversas.db}"
+TAIL="$WORKSPACE/.iaclaw/chat-tail.md"
+CNT="$WORKSPACE/.iaclaw/turns.count"
+LOGF="$WORKSPACE/.iaclaw/logs/memory-recall.log"
 COMPACT_AT=40   # avisa a partir de ~40 trocas desde a ultima compactacao
 mkdir -p "$(dirname "$TAIL")" "$(dirname "$LOGF")" 2>/dev/null
 
@@ -56,7 +56,7 @@ except Exception as e:
 
 # Recado de rotina (poke) nao e fala do dono: nao entra no fio nem dispara recall.
 case "$PROMPT_RAW" in
-    *"/tmp/dgclaw-poke-"*|*"<plataforma "*) exit 0 ;;
+    *"/tmp/iaclaw-poke-"*|*"<plataforma "*) exit 0 ;;
 esac
 
 USER_TEXT=$(printf '%s' "$PROMPT_RAW" | python3 -c "
@@ -94,7 +94,7 @@ RC=""
 if [ -f "$FTS" ] && [ -f "$FTS_DB" ]; then
     # o codigo de saida do timeout precisa sair de dentro da substituicao de comando
     SAIDA=$(printf '%s' "$PROMPT_RAW" | python3 -c "import json,sys; print(json.dumps({'input': sys.stdin.read()}))" \
-        | DGCLAW_WORKSPACE="$WORKSPACE" timeout 4 python3 "$FTS" --workspace "$WORKSPACE" recall 2>>"$LOGF"
+        | IACLAW_WORKSPACE="$WORKSPACE" timeout 4 python3 "$FTS" --workspace "$WORKSPACE" recall 2>>"$LOGF"
         echo "__rc=${PIPESTATUS[2]}")
     RC="${SAIDA##*__rc=}"
     [ "$RC" = "124" ] && logerr "a busca em conversas passou de 4s e foi abandonada nesta mensagem (indice grande demais ou travado por outro processo?)"
@@ -102,15 +102,15 @@ if [ -f "$FTS" ] && [ -f "$FTS_DB" ]; then
     RECALL_TEXT=$(printf '%s' "${SAIDA%__rc=*}" | python3 -c "$extrai_recall" 2>>"$LOGF")
 else
     RECALL_TEXT=$(printf '%s' "$USER_TEXT" | python3 -c "import json,sys; print(json.dumps({'input': sys.stdin.read()}))" \
-        | DGCLAW_WORKSPACE="$WORKSPACE" timeout 5 python3 "$RECALL_LOCAL" 2>>"$LOGF" \
+        | IACLAW_WORKSPACE="$WORKSPACE" timeout 5 python3 "$RECALL_LOCAL" 2>>"$LOGF" \
         | python3 -c "$extrai_recall" 2>>"$LOGF")
 fi
 
 # --- complemento semantico: so quando a busca em conversas voltou vazia ---
 FAST="$SCRIPTS/memory_search_fast.py"
-IDX="${DGCLAW_MEMORY_INDEX_DIR:-$WORKSPACE/.dgclaw/memory_index}"
-if [ -z "$RECALL_TEXT" ] && [ "$RC" != "124" ] && [ "${DGCLAW_SEMANTIC_RECALL:-on}" != "off" ] \
-   && [ "${DGCLAW_MEMORY_HOOK:-0}" != "1" ] && [ -f "$FAST" ] \
+IDX="${IACLAW_MEMORY_INDEX_DIR:-$WORKSPACE/.iaclaw/memory_index}"
+if [ -z "$RECALL_TEXT" ] && [ "$RC" != "124" ] && [ "${IACLAW_SEMANTIC_RECALL:-on}" != "off" ] \
+   && [ "${IACLAW_MEMORY_HOOK:-0}" != "1" ] && [ -f "$FAST" ] \
    && [ -f "$IDX/chunks.db" ] && [ -f "$IDX/baseline-vocab.json" ]; then
     # o hook inteiro tem 8 s (hooks.json); a busca semantica fica com o que sobrar ate 6,5 s,
     # no maximo 3 s. Menos de 1,5 s nao da nem pra subir o modelo: nem tenta.
@@ -118,7 +118,7 @@ if [ -z "$RECALL_TEXT" ] && [ "$RC" != "124" ] && [ "${DGCLAW_SEMANTIC_RECALL:-o
     [ "$SOBRA_MS" -gt 3000 ] && SOBRA_MS=3000
     if [ "$SOBRA_MS" -ge 1500 ]; then
         SEM=$(printf '%s' "$USER_TEXT" | python3 -c "import json,sys; print(json.dumps({'input': sys.stdin.read()}))" \
-            | DGCLAW_WORKSPACE="$WORKSPACE" timeout "$((SOBRA_MS / 1000)).$((SOBRA_MS % 1000 / 100))" \
+            | IACLAW_WORKSPACE="$WORKSPACE" timeout "$((SOBRA_MS / 1000)).$((SOBRA_MS % 1000 / 100))" \
               nice -n 5 python3 "$FAST" 2>>"$LOGF"
             echo "__rc=${PIPESTATUS[2]}")
         SRC="${SEM##*__rc=}"
@@ -132,7 +132,7 @@ fi
 # --- quarentena do modo de seguranca: a mensagem que travou o agente nao volta pelo recall ---
 # As duas buscas leem as conversas antigas, inclusive a que fez ele travar. Ver _lib/quarentena.py.
 QUAR="$SCRIPTS/../_lib/quarentena.py"
-if [ -n "$RECALL_TEXT" ] && [ -f "$QUAR" ] && { [ -d "$WORKSPACE/.dgclaw/quarentena" ] || [ -f "$WORKSPACE/.dgclaw/modo-seguro.json" ]; }; then
+if [ -n "$RECALL_TEXT" ] && [ -f "$QUAR" ] && { [ -d "$WORKSPACE/.iaclaw/quarentena" ] || [ -f "$WORKSPACE/.iaclaw/modo-seguro.json" ]; }; then
     RECALL_TEXT=$(printf '%s' "$RECALL_TEXT" | timeout 3 python3 "$QUAR" filtrar-linhas --workspace "$WORKSPACE" 2>>"$LOGF") \
         || { logerr "o filtro da quarentena falhou nesta mensagem; por seguranca o recall nao entrou"; RECALL_TEXT=""; }
 fi

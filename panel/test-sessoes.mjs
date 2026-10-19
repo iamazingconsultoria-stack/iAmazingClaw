@@ -82,8 +82,8 @@ async function subirOrigem() {
 // ─── o painel ────────────────────────────────────────────────────────────────
 async function subirPainel(envExtra) {
   const porta = await portaLivre();
-  const env = { ...process.env, DGCLAW_PANEL_CONFIG: cfgPath, DGCLAW_PANEL_PORT: String(porta), DGCLAW_PANEL_PASSWORD: 'senha-teste', DGCLAW_PANEL_HOST: '127.0.0.1' };
-  for (const k of Object.keys(env)) if (k.startsWith('DGCLAW_PANEL_SESSOES')) delete env[k];
+  const env = { ...process.env, IACLAW_PANEL_CONFIG: cfgPath, IACLAW_PANEL_PORT: String(porta), IACLAW_PANEL_PASSWORD: 'senha-teste', IACLAW_PANEL_HOST: '127.0.0.1' };
+  for (const k of Object.keys(env)) if (k.startsWith('IACLAW_PANEL_SESSOES')) delete env[k];
   Object.assign(env, envExtra);
   const proc = spawn(process.execPath, [path.join(AQUI, 'server.js')], { env, stdio: ['ignore', 'pipe', 'pipe'] });
   let saida = '';
@@ -92,7 +92,7 @@ async function subirPainel(envExtra) {
   for (let i = 0; i < 80 && !/rodando/.test(saida); i++) await new Promise((r) => setTimeout(r, 100));
   if (!/rodando/.test(saida)) throw new Error(`o painel não subiu: ${saida}`);
   const base = `http://127.0.0.1:${porta}`;
-  const prefixo = envExtra.DGCLAW_PANEL_BASE || '';
+  const prefixo = envExtra.IACLAW_PANEL_BASE || '';
   const login = await fetch(`${base}${prefixo}/login`, { method: 'POST', body: 'password=senha-teste', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, redirect: 'manual' });
   const cookie = (login.headers.get('set-cookie') || '').split(';')[0];
   return {
@@ -128,22 +128,22 @@ try {
   // ─── 1. desligada ──────────────────────────────────────────────────────────
   console.log('\n1. Sem URL cai no modo local; com URL e sem chave, o proxy diz o que falta');
   {
-    // Sem DGCLAW_PANEL_SESSOES_URL a aba é do modo local (lib/sessoes-local.js, coberto em test-sessoes-local.mjs).
+    // Sem IACLAW_PANEL_SESSOES_URL a aba é do modo local (lib/sessoes-local.js, coberto em test-sessoes-local.mjs).
     const sem = await subirPainel({});
     servidores.push(sem);
     const cfg = await ler(await sem.pedir('/api/sessoes-config'));
     ok(cfg.status === 200 && cfg.json.ligado === true && cfg.json.modo === 'local', 'sem URL: /api/sessoes-config é a do modo local (ligado, modo local)');
     sem.parar();
 
-    const soUrl = await subirPainel({ DGCLAW_PANEL_SESSOES_URL: URL_ORIGEM });
+    const soUrl = await subirPainel({ IACLAW_PANEL_SESSOES_URL: URL_ORIGEM });
     servidores.push(soUrl);
     const cfg2 = await ler(await soUrl.pedir('/api/sessoes-config'));
     ok(cfg2.json.ligado === false && /falta a chave/.test(cfg2.json.motivo) && cfg2.json.modo === undefined, 'só a URL: continua sendo o proxy e o motivo diz que falta a chave');
     const r2 = await ler(await soUrl.pedir('/api/sessoes'));
-    ok(r2.status === 501 && /falta a chave/.test(r2.json.erro) && !/falta DGCLAW_PANEL_SESSOES_URL/.test(r2.json.erro), 'só a URL: a frase diz que falta a chave');
+    ok(r2.status === 501 && /falta a chave/.test(r2.json.erro) && !/falta IACLAW_PANEL_SESSOES_URL/.test(r2.json.erro), 'só a URL: a frase diz que falta a chave');
     soUrl.parar();
 
-    const soChave = await subirPainel({ DGCLAW_PANEL_SESSOES_KEY: CHAVE });
+    const soChave = await subirPainel({ IACLAW_PANEL_SESSOES_KEY: CHAVE });
     servidores.push(soChave);
     const r3 = await ler(await soChave.pedir('/api/sessoes-config'));
     ok(r3.json.modo === 'local' && !r3.buf.toString().includes(CHAVE), 'só a chave (sem URL): modo local, e a resposta não mostra o valor da chave');
@@ -154,9 +154,9 @@ try {
   const arquivoChave = path.join(RAIZ, 'chave.txt');
   fs.writeFileSync(arquivoChave, `  ${CHAVE}\n`);
   const p = await subirPainel({
-    DGCLAW_PANEL_SESSOES_URL: URL_ORIGEM, DGCLAW_PANEL_SESSOES_KEY_FILE: arquivoChave,
-    DGCLAW_PANEL_SESSOES_AGENTE: 'luna', DGCLAW_PANEL_SESSOES_APP_URL: `${APP_URL}/`,
-    DGCLAW_PANEL_SESSOES_TIMEOUT_MS: '700',
+    IACLAW_PANEL_SESSOES_URL: URL_ORIGEM, IACLAW_PANEL_SESSOES_KEY_FILE: arquivoChave,
+    IACLAW_PANEL_SESSOES_AGENTE: 'luna', IACLAW_PANEL_SESSOES_APP_URL: `${APP_URL}/`,
+    IACLAW_PANEL_SESSOES_TIMEOUT_MS: '700',
   });
   servidores.push(p);
 
@@ -253,7 +253,7 @@ try {
 
   console.log('\n7. DG Telegram fora do ar');
   {
-    const morto = await subirPainel({ DGCLAW_PANEL_SESSOES_URL: `http://127.0.0.1:${portaMorta}`, DGCLAW_PANEL_SESSOES_KEY: CHAVE });
+    const morto = await subirPainel({ IACLAW_PANEL_SESSOES_URL: `http://127.0.0.1:${portaMorta}`, IACLAW_PANEL_SESSOES_KEY: CHAVE });
     servidores.push(morto);
     const r = await ler(await morto.pedir('/api/sessoes'));
     ok(r.status === 502 && r.json.ok === false && /ECONNREFUSED/.test(r.json.erro) && r.json.erro.includes(`127.0.0.1:${portaMorta}`), '502 com a causa (ECONNREFUSED) e o endereço');
@@ -324,11 +324,11 @@ try {
     ok(!/caminho=/.test(p.saida()), 'o log não traz a query de documentos/conteudo');
   }
 
-  console.log('\n10b. Modo só leitura (DGCLAW_PANEL_SESSOES_SO_LEITURA=1)');
+  console.log('\n10b. Modo só leitura (IACLAW_PANEL_SESSOES_SO_LEITURA=1)');
   {
     const l = await subirPainel({
-      DGCLAW_PANEL_SESSOES_URL: URL_ORIGEM, DGCLAW_PANEL_SESSOES_KEY: CHAVE,
-      DGCLAW_PANEL_SESSOES_AGENTE: 'isa', DGCLAW_PANEL_SESSOES_APP_URL: APP_URL, DGCLAW_PANEL_SESSOES_SO_LEITURA: '1',
+      IACLAW_PANEL_SESSOES_URL: URL_ORIGEM, IACLAW_PANEL_SESSOES_KEY: CHAVE,
+      IACLAW_PANEL_SESSOES_AGENTE: 'isa', IACLAW_PANEL_SESSOES_APP_URL: APP_URL, IACLAW_PANEL_SESSOES_SO_LEITURA: '1',
     });
     servidores.push(l);
     const cfgL = await ler(await l.pedir('/api/sessoes-config'));
@@ -357,10 +357,10 @@ try {
     ok(/painel em modo só leitura/.test(l.saida()) && !l.saida().includes(CHAVE), 'o log registra a recusa, sem a chave');
   }
 
-  console.log('\n10. Painel atrás de um prefixo (DGCLAW_PANEL_BASE): o corpo chega em stream');
+  console.log('\n10. Painel atrás de um prefixo (IACLAW_PANEL_BASE): o corpo chega em stream');
   {
     const b = await subirPainel({
-      DGCLAW_PANEL_BASE: '/agente/luna/painel', DGCLAW_PANEL_SESSOES_URL: URL_ORIGEM, DGCLAW_PANEL_SESSOES_KEY: CHAVE,
+      IACLAW_PANEL_BASE: '/agente/luna/painel', IACLAW_PANEL_SESSOES_URL: URL_ORIGEM, IACLAW_PANEL_SESSOES_KEY: CHAVE,
     });
     servidores.push(b);
     const corpo = JSON.stringify({ nome: 'x', prompt: 'y', permissao: 'auto' });

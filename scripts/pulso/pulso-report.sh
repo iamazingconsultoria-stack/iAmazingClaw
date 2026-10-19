@@ -10,22 +10,22 @@
 # Notificacao SEMPRE via notify-owner.sh do plugin (nunca um notificador hardcoded de outro agente).
 # ZERO dado pessoal: so o slug do agente, contagens e ids de componente.
 #
-# Uso:  bash pulso-report.sh <.dgclaw/config.sh> [report|alert]
+# Uso:  bash pulso-report.sh <.iaclaw/config.sh> [report|alert]
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
-export DGCLAW_WORKSPACE DGCLAW_SLUG DGCLAW_PULSO_DIR DGCLAW_POWERS_FILE
-export TELEGRAM_STATE_DIR DGCLAW_OWNER_TELEGRAM_ID
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
+export IACLAW_WORKSPACE IACLAW_SLUG IACLAW_PULSO_DIR IACLAW_POWERS_FILE
+export TELEGRAM_STATE_DIR IACLAW_OWNER_TELEGRAM_ID
 
 MODE="${2:-report}"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$DGCLAW_WORKSPACE/.dgclaw/plugin}"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$IACLAW_WORKSPACE/.iaclaw/plugin}"
 NOTIFY="$PLUGIN/scripts/notify-owner.sh"
 [ -f "$NOTIFY" ] || NOTIFY="$HERE/../notify-owner.sh"
 

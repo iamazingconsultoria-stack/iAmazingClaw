@@ -22,7 +22,7 @@
 // Sem dependências de propósito: só builtins do node. Assim ele roda em
 // qualquer VPS de aluna, sem `npm install` e sem bun.
 //
-// Como a sessão recebe isto: `--mcp-config <ws>/.dgclaw/dgchat.mcp.json`,
+// Como a sessão recebe isto: `--mcp-config <ws>/.iaclaw/dgchat.mcp.json`,
 // escrito pelo `scripts/launch.sh`. NUNCA usar `--strict-mcp-config`: derrubaria
 // os MCPs globais, inclusive o do Telegram. Fora do `bypassPermissions`, as duas
 // tools precisam estar em `permissions.allow`, senão o agente para em
@@ -31,7 +31,7 @@
 // Ambiente:
 //   DGCHAT_AGENT     slug do agente (aparece no registro de entrega)
 //   DGCHAT_OUTBOUND  caminho do outbound.jsonl (default ao lado do workspace)
-//   DGCLAW_WHATSAPP_SOCK  socket da ponte do WhatsApp (padrão ~/.dgclaw/whatsapp/ponte.sock)
+//   IACLAW_WHATSAPP_SOCK  socket da ponte do WhatsApp (padrão ~/.iaclaw/whatsapp/ponte.sock)
 //   DGCHAT_SESSAO_ID presente e não vazio = sessão paralela (não fala pelo WhatsApp)
 //   DGCHAT_URL       base do agents-server. AUSENTE É O NORMAL AQUI: quer dizer
 //                    IAClaw rodando sozinho, sem plataforma. Presente só quando
@@ -44,7 +44,7 @@ import { connect } from "node:net";
 const AGENTE = process.env.DGCHAT_AGENT || "";
 const BASE_URL = (process.env.DGCHAT_URL || "").replace(/\/+$/, "");
 const OUTBOUND =
-  process.env.DGCHAT_OUTBOUND || resolve(process.cwd(), ".dgclaw", "dgchat", "outbound.jsonl");
+  process.env.DGCHAT_OUTBOUND || resolve(process.cwd(), ".iaclaw", "dgchat", "outbound.jsonl");
 
 /**
  * O modo. É a única diferença de comportamento em relação à plataforma, e ela
@@ -227,7 +227,7 @@ async function concluir({ reg, rota, corpo, oQue }) {
 }
 
 const SOCK_WHATSAPP =
-  process.env.DGCLAW_WHATSAPP_SOCK || resolve(process.env.HOME || "/", ".dgclaw", "whatsapp", "ponte.sock");
+  process.env.IACLAW_WHATSAPP_SOCK || resolve(process.env.HOME || "/", ".iaclaw", "whatsapp", "ponte.sock");
 
 /**
  * Uma conversa com a ponte do WhatsApp: manda uma linha JSON, lê uma linha de volta.

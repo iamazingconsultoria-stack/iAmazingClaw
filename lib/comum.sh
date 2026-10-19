@@ -1,34 +1,34 @@
 #!/usr/bin/env bash
-# lib/comum.sh: o vocabulario comum do instalador (install.sh) e da CLI (bin/dgclaw).
+# lib/comum.sh: o vocabulario comum do instalador (install.sh) e da CLI (bin/iaclaw).
 #
 # Carregado com `source`, nunca executado. Concentra tres coisas que precisam ser
 # iguais nos dois lados, senao um escreve de um jeito e o outro le de outro:
-#   1. os caminhos do sistema, todos atras de $R (DGCLAW_RAIZ), para os testes
+#   1. os caminhos do sistema, todos atras de $R (IACLAW_RAIZ), para os testes
 #      rodarem numa raiz falsa sem encostar no /etc de verdade;
 #   2. o modo ensaio (--ensaio), em que nada muda e tudo e anunciado;
 #   3. as mensagens para gente: o que esta acontecendo e, na falha, o que falhou,
 #      com que entrada e o que fazer.
 
 # Guarda contra carregar duas vezes (o install.sh e a CLI podem se chamar).
-if [ -n "${_DGCLAW_COMUM_CARREGADO:-}" ]; then return 0; fi
-_DGCLAW_COMUM_CARREGADO=1
+if [ -n "${_IACLAW_COMUM_CARREGADO:-}" ]; then return 0; fi
+_IACLAW_COMUM_CARREGADO=1
 
 # --- caminhos ----------------------------------------------------------------
 # Vazio em producao. Nos testes aponta para uma pasta temporaria, e todo caminho
 # de sistema passa a morar dentro dela.
-R="${DGCLAW_RAIZ:-}"
-DG_ETC="$R/etc/dgclaw"
-DG_OPT="$R/opt/dgclaw"
+R="${IACLAW_RAIZ:-}"
+DG_ETC="$R/etc/iaclaw"
+DG_OPT="$R/opt/iaclaw"
 DG_APP="$DG_OPT/app"
 DG_ADMIN="$DG_OPT/admin"
-DG_LIB="$R/var/lib/dgclaw"
-DG_LOG="$R/var/log/dgclaw"
+DG_LIB="$R/var/lib/iaclaw"
+DG_LOG="$R/var/log/iaclaw"
 DG_UNITS="$R/etc/systemd/system"
 DG_BIN="$R/usr/local/bin"
 DG_AGENTES_JSON="$DG_ETC/agentes.json"
 DG_REGISTRO="$DG_ETC/registro.tsv"
 DG_TRAVA="$DG_ETC/.agentes.lock"
-DG_IMAGEM_PADRAO="localhost/dgclaw-agente:latest"
+DG_IMAGEM_PADRAO="localhost/iaclaw-agente:latest"
 export R DG_ETC DG_OPT DG_APP DG_ADMIN DG_LIB DG_LOG DG_UNITS DG_BIN DG_AGENTES_JSON DG_REGISTRO DG_TRAVA
 
 ENSAIO="${ENSAIO:-0}"
@@ -88,10 +88,10 @@ escrever_arquivo() {
     mv -f "$tmp" "$alvo"
 }
 
-# agora_ms: epoch em milissegundos. Nos testes (DGCLAW_RAIZ definida), DGCLAW_AGORA_MS fixa o relogio.
+# agora_ms: epoch em milissegundos. Nos testes (IACLAW_RAIZ definida), IACLAW_AGORA_MS fixa o relogio.
 agora_ms() {
-    if [ -n "$R" ] && [ -n "${DGCLAW_AGORA_MS:-}" ]; then
-        printf '%s' "$DGCLAW_AGORA_MS"
+    if [ -n "$R" ] && [ -n "${IACLAW_AGORA_MS:-}" ]; then
+        printf '%s' "$IACLAW_AGORA_MS"
     else
         printf '%s' "$(( $(date +%s) * 1000 ))"
     fi
@@ -197,16 +197,16 @@ com_trava() {
     ) 9>"$DG_TRAVA"
 }
 
-# carregar_env_dgclaw: le o /etc/dgclaw/dgclaw.env se existir (dominio, imagem...).
-carregar_env_dgclaw() {
-    if [ -f "$DG_ETC/dgclaw.env" ]; then
+# carregar_env_iaclaw: le o /etc/iaclaw/iaclaw.env se existir (dominio, imagem...).
+carregar_env_iaclaw() {
+    if [ -f "$DG_ETC/iaclaw.env" ]; then
         # shellcheck disable=SC1091
-        . "$DG_ETC/dgclaw.env"
+        . "$DG_ETC/iaclaw.env"
     fi
-    DGCLAW_IMAGEM="${DGCLAW_IMAGEM:-$DG_IMAGEM_PADRAO}"
+    IACLAW_IMAGEM="${IACLAW_IMAGEM:-$DG_IMAGEM_PADRAO}"
 }
 
-# --- dominio e Caddy (usados pelo install.sh e por `dgclaw dominio`) ------------------
+# --- dominio e Caddy (usados pelo install.sh e por `iaclaw dominio`) ------------------
 # ip_publico: o IP publico desta maquina (imprime so ele); falha se nenhum servico responder.
 ip_publico() {
     local url ip
@@ -248,9 +248,9 @@ bloco_caddy() {
 }
 
 # escrever_site_caddy <dominio>: grava o site do IAClaw no Caddyfile proprio (quando e dele ou
-# padrao) ou em conf.d/dgclaw.caddy (quando o Caddyfile tem sites de outros). Nao valida nem recarrega.
+# padrao) ou em conf.d/iaclaw.caddy (quando o Caddyfile tem sites de outros). Nao valida nem recarrega.
 escrever_site_caddy() {
-    local dominio="$1" cf="$R/etc/caddy/Caddyfile" confd="$R/etc/caddy/conf.d/dgclaw.caddy"
+    local dominio="$1" cf="$R/etc/caddy/Caddyfile" confd="$R/etc/caddy/conf.d/iaclaw.caddy"
     if [ ! -f "$cf" ] || grep -q '^# IAClaw' "$cf" || caddyfile_e_padrao "$cf"; then
         bloco_caddy "$dominio" | escrever_arquivo "$cf" 644
     else

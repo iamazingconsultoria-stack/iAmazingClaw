@@ -10,13 +10,13 @@ detectar "palavra estranha" (= termo FORA do baseline -> dispara busca semantica
 Sem hardcode de persona/paths. Tudo via env do contrato IAClaw.
 
 Env:
-  DGCLAW_WORKSPACE        (obrigatorio na pratica) — raiz do workspace da persona
-  DGCLAW_SLUG             (opcional)               — slug (so p/ logs)
-  DGCLAW_SESSION_DIR      (opcional)               — dir dos transcripts .jsonl.
+  IACLAW_WORKSPACE        (obrigatorio na pratica) — raiz do workspace da persona
+  IACLAW_SLUG             (opcional)               — slug (so p/ logs)
+  IACLAW_SESSION_DIR      (opcional)               — dir dos transcripts .jsonl.
                               Default: ~/.claude/projects/<encoded-workspace>, onde
                               <encoded-workspace> e o path absoluto do workspace com
                               cada '/' substituido por '-' (convencao do Claude Code).
-  DGCLAW_MEMORY_INDEX_DIR (opcional)               — default <ws>/.dgclaw/memory_index
+  IACLAW_MEMORY_INDEX_DIR (opcional)               — default <ws>/.iaclaw/memory_index
                               (baseline-vocab.json vai aqui, ao lado do chunks.db)
 
 Sem gate de chave (05/10/2026): roda sempre, e local.
@@ -64,21 +64,21 @@ def env(name, default=""):
 
 
 def resolve_workspace() -> Path:
-    return Path(env("DGCLAW_WORKSPACE") or os.getcwd()).resolve()
+    return Path(env("IACLAW_WORKSPACE") or os.getcwd()).resolve()
 
 
 def resolve_index_dir(workspace: Path) -> Path:
-    override = env("DGCLAW_MEMORY_INDEX_DIR")
+    override = env("IACLAW_MEMORY_INDEX_DIR")
     if override:
         return Path(override).resolve()
-    return workspace / ".dgclaw" / "memory_index"
+    return workspace / ".iaclaw" / "memory_index"
 
 
 def resolve_session_dir(workspace: Path) -> Path:
     """Dir dos transcripts .jsonl da sessao. Default = convencao do Claude Code:
     ~/.claude/projects/<abs-workspace-com-barras-viradas-em-tracos>.
     """
-    override = env("DGCLAW_SESSION_DIR")
+    override = env("IACLAW_SESSION_DIR")
     if override:
         return Path(override).resolve()
     encoded = str(workspace).replace("/", "-")
@@ -136,7 +136,7 @@ def main():
     # 05/10/2026 ele exigia GEMINI_API_KEY e, sem ela, o caminho rapido da busca nunca
     # tinha baseline para achar a palavra estranha.
 
-    slug = env("DGCLAW_SLUG") or "persona"
+    slug = env("IACLAW_SLUG") or "persona"
     workspace = resolve_workspace()
     sessions_dir = resolve_session_dir(workspace)
     index_dir = resolve_index_dir(workspace)

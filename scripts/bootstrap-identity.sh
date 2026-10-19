@@ -9,7 +9,7 @@
 # dono escreveu em AGENT.md, mais as regras fixas do canal Telegram.
 
 _WORKSPACE="${1:?Uso: source bootstrap-identity.sh <workspace>}"
-IDENTITY_FILE=$(mktemp /tmp/dgclaw-identity-XXXXXX.txt)
+IDENTITY_FILE=$(mktemp /tmp/iaclaw-identity-XXXXXX.txt)
 
 # Dir dos scripts do plugin (este arquivo mora nele). Usado pra dizer ao
 # assistente o caminho absoluto do transcribe.py. Como este script e SOURCED,
@@ -25,8 +25,8 @@ fi
 # --- O canal do PAINEL (DG Chat) --------------------------------------------
 # Sempre entra: o painel e o canal padrao do agente, e nao depende de plugar nada.
 # O Telegram, logo abaixo, e o plugue opcional. Ver docs/CANAL-DG-CHAT.md.
-_DONO="${DGCLAW_OWNER:-o dono}"
-_CHAT="${DGCLAW_CHAT_ID:-c_${DGCLAW_SLUG:-agente}}"
+_DONO="${IACLAW_OWNER:-o dono}"
+_CHAT="${IACLAW_CHAT_ID:-c_${IACLAW_SLUG:-agente}}"
 
 cat >> "$IDENTITY_FILE" <<EOF
 # === REGRA ZERO DO CANAL DG CHAT (o painel) ===
@@ -71,7 +71,7 @@ EOF
 # --- O canal do TELEGRAM (plugue opcional) -----------------------------------
 # So entra quando o dono plugou um bot. Sem isto, um agente sem Telegram leria
 # uma regra sobre uma tool que ele nao tem, e passaria o turno procurando por ela.
-_TELEGRAM_LIGADO="${DGCLAW_TELEGRAM_LIGADO:-}"
+_TELEGRAM_LIGADO="${IACLAW_TELEGRAM_LIGADO:-}"
 if [ -z "$_TELEGRAM_LIGADO" ]; then
     [ -n "${TELEGRAM_STATE_DIR:-}" ] && _TELEGRAM_LIGADO=1 || _TELEGRAM_LIGADO=0
 fi
@@ -99,7 +99,7 @@ fi
 # Telegram esta plugado. Todo o bloco fala de `download_attachment` e da meta
 # <channel ...>, que sao do plugin do Telegram: num agente que so tem o painel
 # isso seria uma receita para uma tool que nao existe.
-if [ -n "${DGCLAW_TRANSCRIBE_PROVIDER:-}" ] && [ "$_TELEGRAM_LIGADO" = "1" ]; then
+if [ -n "${IACLAW_TRANSCRIBE_PROVIDER:-}" ] && [ "$_TELEGRAM_LIGADO" = "1" ]; then
     cat >> "$IDENTITY_FILE" <<EOF
 
 # === AUDIO E IMAGEM NO TELEGRAM ===

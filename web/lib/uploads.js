@@ -1,6 +1,6 @@
 'use strict';
 // Upload multipart sem dependências. O corpo é lido em memória até o limite configurado
-// (DGCLAW_WEB_MAX_UPLOAD_MB, padrão 50) e gravado em <home_host>/uploads/AAAA-MM-DD/.
+// (IACLAW_WEB_MAX_UPLOAD_MB, padrão 50) e gravado em <home_host>/uploads/AAAA-MM-DD/.
 
 const fs = require('node:fs');
 const path = require('node:path');

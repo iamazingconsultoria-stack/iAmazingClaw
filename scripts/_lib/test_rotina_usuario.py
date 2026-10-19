@@ -67,12 +67,12 @@ class Base(unittest.TestCase):
         self.addCleanup(shutil.rmtree, self.units, ignore_errors=True)
         self.c = {"slug": "ana", "ws": self.tmp, "plugin": "/opt/plugin", "config": "",
                   "tz": "America/Sao_Paulo", "unit_dir": self.units,
-                  "dgdir": Path(self.tmp) / ".dgclaw", "manifest": Path(self.tmp) / ".dgclaw" / "self-crons.json",
-                  "backup_dir": Path(self.tmp) / ".dgclaw" / "backups" / "self-crons", "n_backups": 5}
+                  "dgdir": Path(self.tmp) / ".iaclaw", "manifest": Path(self.tmp) / ".iaclaw" / "self-crons.json",
+                  "backup_dir": Path(self.tmp) / ".iaclaw" / "backups" / "self-crons", "n_backups": 5}
         p = [mock.patch.object(self.mod.dono_agente.pwd, "getpwuid", side_effect=_getpwuid),
              mock.patch.object(self.mod.dono_agente.pwd, "getpwnam", side_effect=_getpwnam),
              mock.patch.dict(os.environ, {"HOME": "/root"})]
-        os.environ.pop("DGCLAW_ROTINA_USUARIO", None)
+        os.environ.pop("IACLAW_ROTINA_USUARIO", None)
         for x in p:
             x.start()
             self.addCleanup(x.stop)
@@ -86,7 +86,7 @@ class Base(unittest.TestCase):
     def _svc(self):
         with mock.patch.object(self.mod, "run"):
             self.mod.install_units(self.c, "lembrete", "*-*-* 08:00:00", None, "lembre a dona Marta do pao", "x")
-        return (Path(self.units) / "dgclaw-ana-self-lembrete.service").read_text()
+        return (Path(self.units) / "iaclaw-ana-self-lembrete.service").read_text()
 
 
 class QuemRoda(Base):
@@ -104,13 +104,13 @@ class QuemRoda(Base):
         self.assertNotIn("HOME=/root", svc)
 
     def test_variavel_manda_sobre_o_dono(self):
-        with self.dono(1001), mock.patch.dict(os.environ, {"DGCLAW_ROTINA_USUARIO": "root"}):
+        with self.dono(1001), mock.patch.dict(os.environ, {"IACLAW_ROTINA_USUARIO": "root"}):
             svc = self._svc()
         self.assertIn("User=root\n", svc)
         self.assertIn("Environment=HOME=/root\n", svc)
 
     def test_variavel_com_usuario_inexistente_falha(self):
-        with self.dono(1001), mock.patch.dict(os.environ, {"DGCLAW_ROTINA_USUARIO": "fantasma"}):
+        with self.dono(1001), mock.patch.dict(os.environ, {"IACLAW_ROTINA_USUARIO": "fantasma"}):
             with self.assertRaises(SystemExit):
                 self.mod.usuario_da_rotina(self.c)
 
@@ -120,14 +120,14 @@ class QuemRoda(Base):
                 self.mod.usuario_da_rotina(self.c)
         msg = log.call_args[0][0]
         self.assertIn("4242", msg)
-        self.assertIn("DGCLAW_ROTINA_USUARIO", msg)
+        self.assertIn("IACLAW_ROTINA_USUARIO", msg)
 
 
 class Elevacao(Base):
     def setUp(self):
         super().setUp()
         self.c["unit_dir"] = "/etc/systemd/system"
-        self.env = mock.patch.dict(os.environ, {"DGCLAW_SLUG": "ana", "RUNNER_TOKEN_FILE": "/tmp/t"})
+        self.env = mock.patch.dict(os.environ, {"IACLAW_SLUG": "ana", "RUNNER_TOKEN_FILE": "/tmp/t"})
         self.env.start()
         self.addCleanup(self.env.stop)
         os.environ.pop(self.mod.VARS_ELEVADO, None)
@@ -144,7 +144,7 @@ class Elevacao(Base):
         cmd = ex.call_args[0][1]
         self.assertEqual(cmd[:2], ["sudo", "-n"])
         self.assertTrue(cmd[2].startswith("--preserve-env="))
-        for nome in ("DGCLAW_SLUG", "RUNNER_TOKEN_FILE", self.mod.VARS_ELEVADO):
+        for nome in ("IACLAW_SLUG", "RUNNER_TOKEN_FILE", self.mod.VARS_ELEVADO):
             self.assertIn(nome, cmd[2])
 
     def test_sem_sudo_falha_com_a_mensagem(self):

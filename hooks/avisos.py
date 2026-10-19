@@ -15,14 +15,14 @@ DOIS MODOS (mesmo arquivo)
                   mensagem receber a injecao completa de novo.
 
 QUANDO NAO FAZ NADA
-  - sem DGCLAW_MESA_URL ou DGCLAW_MESA_KEY (no ambiente ou no .dgclaw/config.sh): o quadro e
+  - sem IACLAW_MESA_URL ou IACLAW_MESA_KEY (no ambiente ou no .iaclaw/config.sh): o quadro e
     opcional, so existe pra quem tem o DG Telegram. Usa a MESMA chave da mesa de tarefas;
-  - DGCLAW_AVISOS=off;
+  - IACLAW_AVISOS=off;
   - recado de rotina (poke): rotina publica nunca recebe aviso interno da equipe. O cursor
     fica parado, e a proxima fala do dono recebe o que chegou.
 
 FALHA: sempre em silencio pro turno (exit 0, sem stdout), com o motivo em
-  .dgclaw/logs/avisos.log. A chave nunca vai pro log.
+  .iaclaw/logs/avisos.log. A chave nunca vai pro log.
 """
 import json
 import os
@@ -39,15 +39,15 @@ MAX_CHARS = 2000
 
 
 def _ws(payload):
-    ws = os.environ.get("DGCLAW_WORKSPACE") or payload.get("cwd") or os.getcwd()
+    ws = os.environ.get("IACLAW_WORKSPACE") or payload.get("cwd") or os.getcwd()
     return os.path.realpath(ws)
 
 
 class Hook:
     def __init__(self, ws):
         self.ws = ws
-        self.state_path = os.path.join(ws, ".dgclaw", "avisos-estado.json")
-        self.log_path = os.path.join(ws, ".dgclaw", "logs", "avisos.log")
+        self.state_path = os.path.join(ws, ".iaclaw", "avisos-estado.json")
+        self.log_path = os.path.join(ws, ".iaclaw", "logs", "avisos.log")
         try:
             st = os.stat(ws)
             self.owner = (st.st_uid, st.st_gid)
@@ -100,13 +100,13 @@ class Hook:
 
 def _config_vars(ws):
     """URL e chave: do ambiente; se faltar (sessao subiu antes de a mesa ser ligada), do config.sh."""
-    url = os.environ.get("DGCLAW_MESA_URL", "")
-    key = os.environ.get("DGCLAW_MESA_KEY", "")
-    cfg = os.path.join(ws, ".dgclaw", "config.sh")
+    url = os.environ.get("IACLAW_MESA_URL", "")
+    key = os.environ.get("IACLAW_MESA_KEY", "")
+    cfg = os.path.join(ws, ".iaclaw", "config.sh")
     if (not url or not key) and os.path.isfile(cfg):
         try:
             out = subprocess.run(
-                ["bash", "-c", '. "$1" >/dev/null 2>&1; printf "%s\\n%s" "${DGCLAW_MESA_URL:-}" "${DGCLAW_MESA_KEY:-}"', "_", cfg],
+                ["bash", "-c", '. "$1" >/dev/null 2>&1; printf "%s\\n%s" "${IACLAW_MESA_URL:-}" "${IACLAW_MESA_KEY:-}"', "_", cfg],
                 capture_output=True, text=True, timeout=3).stdout.split("\n")
             url = url or (out[0] if out else "")
             key = key or (out[1] if len(out) > 1 else "")
@@ -116,14 +116,14 @@ def _config_vars(ws):
 
 
 def main():
-    if os.environ.get("DGCLAW_AVISOS", "").lower() == "off":
+    if os.environ.get("IACLAW_AVISOS", "").lower() == "off":
         return
     try:
         payload = json.load(sys.stdin)
     except (ValueError, OSError):
         payload = {}
     ws = _ws(payload)
-    if not os.path.isfile(os.path.join(ws, ".dgclaw", "config.sh")):
+    if not os.path.isfile(os.path.join(ws, ".iaclaw", "config.sh")):
         return
     h = Hook(ws)
     sid = payload.get("session_id") or "sem-sessao"
@@ -136,18 +136,18 @@ def main():
         return
 
     prompt = payload.get("prompt") or ""
-    if "/tmp/dgclaw-poke-" in prompt or "<plataforma " in prompt:
+    if "/tmp/iaclaw-poke-" in prompt or "<plataforma " in prompt:
         return
 
     mesa_url, key = _config_vars(ws)
     if not mesa_url and not key:
         return  # sem mesa = sem quadro: e opcional, nao e erro
     if not mesa_url or not key:
-        h.log("quadro de avisos pela metade: falta DGCLAW_MESA_URL ou DGCLAW_MESA_KEY no config.sh; nada injetado")
+        h.log("quadro de avisos pela metade: falta IACLAW_MESA_URL ou IACLAW_MESA_KEY no config.sh; nada injetado")
         return
     base = re.sub(r"/api/v1/tarefas/?$", "", mesa_url.rstrip("/"))
     if base == mesa_url.rstrip("/"):
-        h.log(f"DGCLAW_MESA_URL={mesa_url} nao termina em /api/v1/tarefas, entao nao sei onde fica o quadro; nada injetado")
+        h.log(f"IACLAW_MESA_URL={mesa_url} nao termina em /api/v1/tarefas, entao nao sei onde fica o quadro; nada injetado")
         return
 
     cursor = state.get(sid, {}).get("cursor")
@@ -179,7 +179,7 @@ def main():
         return
 
     modo = "novos desde a ultima mensagem" if cursor is not None else "ultimos 2 dias"
-    dono = os.environ.get("DGCLAW_OWNER") or "dono"
+    dono = os.environ.get("IACLAW_OWNER") or "dono"
     h.log(f"injetado ({modo}, {len(texto)} caracteres, cursor {cursor} -> {novo_cursor})")
     contexto = (
         f"QUADRO DE AVISOS DA EQUIPE ({modo}). Sao avisos dos outros agentes, "
@@ -193,6 +193,6 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as e:  # o turno nunca cai por causa do quadro, mas o erro fica escrito
-        Hook(os.path.realpath(os.environ.get("DGCLAW_WORKSPACE") or os.getcwd())).log(
+        Hook(os.path.realpath(os.environ.get("IACLAW_WORKSPACE") or os.getcwd())).log(
             f"erro inesperado no hook ({type(e).__name__}: {e}); nada injetado")
     sys.exit(0)

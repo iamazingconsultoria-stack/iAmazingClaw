@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """inject.py — Injeta uma linha no stdin da sessao --channels VIVA de um agente IAClaw.
 
-A sessao viva e a MESMA que serve o bot Telegram (claude --channels ... --name dgclaw-<slug>,
-subida pelo dgclaw-<slug>.service do IAClaw, dentro de `script -qfec`). Injetar nela faz a
+A sessao viva e a MESMA que serve o bot Telegram (claude --channels ... --name iaclaw-<slug>,
+subida pelo iaclaw-<slug>.service do IAClaw, dentro de `script -qfec`). Injetar nela faz a
 reflexao/auditoria/proatividade rodarem na ASSINATURA FLAT do dono — nunca queima credito de API.
 
 GENERALIZADO (tecnica TIOCSTI): nada de hardcode de nome de persona. O alvo e
-identificado pelo --name (default "dgclaw-<slug>", ou DGCLAW_CHANNEL_NAME). Namespacing por-slug
-em tudo (lock /tmp/dgclaw-inject-<slug>.lock) pra varios agentes coexistirem no mesmo host.
+identificado pelo --name (default "iaclaw-<slug>", ou IACLAW_CHANNEL_NAME). Namespacing por-slug
+em tudo (lock /tmp/iaclaw-inject-<slug>.lock) pra varios agentes coexistirem no mesmo host.
 
-TRES modos (env DGCLAW_INJECT_MODE; default "bunker" se DGCLAW_BUNKER_CARD estiver
+TRES modos (env IACLAW_INJECT_MODE; default "bunker" se IACLAW_BUNKER_CARD estiver
 definido, senao "tiocsti"):
   tiocsti  acha o /dev/pts da sessao pelo --name em /proc/*/cmdline e injeta char a char via
            ioctl TIOCSTI. Nesta VPS sysctl dev.tty.legacy_tiocsti=0 -> so funciona como ROOT
            (CAP_SYS_ADMIN); os crons de vida rodam root, entao OK.
-  tmux     fallback portavel (opt-in): tmux -L /tmp/dgclaw-<slug>.sock send-keys. NAO exige
+  tmux     fallback portavel (opt-in): tmux -L /tmp/iaclaw-<slug>.sock send-keys. NAO exige
            tmux instalado se voce ficar no modo default.
   bunker   a sessao nao e um `claude --channels` deste host: e um CARD do painel do Bunker,
            que e como nascem o gestor e o agente entregue. Aqui nao ha pts pra achar nem
@@ -26,7 +26,7 @@ definido, senao "tiocsti"):
            sessao `--channels`. Um card do Bunker e uma sessao viva legitima, e passa a ser
            tratada como tal.
 
-           Env: DGCLAW_BUNKER_CARD (id do card, obrigatorio) e DGCLAW_BUNKER_URL
+           Env: IACLAW_BUNKER_CARD (id do card, obrigatorio) e IACLAW_BUNKER_URL
            (default http://127.0.0.1:4001).
            ⚠️ NUNCA leia SERVER_PORT aqui. Uma sessao que roda DENTRO de um card da
            instancia de ADMINISTRACAO exporta SERVER_PORT=4201, e herdar isso em silencio
@@ -59,17 +59,17 @@ from pathlib import Path
 # ─── identificacao do alvo ────────────────────────────────────────────────────
 
 def channel_name(slug: str) -> str:
-    """O --name da sessao --channels do agente. Override por env DGCLAW_CHANNEL_NAME.
-    Default segue o contrato do IAClaw launch.sh: --name "dgclaw-<slug>"."""
-    return os.environ.get("DGCLAW_CHANNEL_NAME") or f"dgclaw-{slug}"
+    """O --name da sessao --channels do agente. Override por env IACLAW_CHANNEL_NAME.
+    Default segue o contrato do IAClaw launch.sh: --name "iaclaw-<slug>"."""
+    return os.environ.get("IACLAW_CHANNEL_NAME") or f"iaclaw-{slug}"
 
 
 def _claude_marker() -> str:
     """Trecho do path do binario claude que distingue o processo claude REAL do injetor
     (que tambem tem '--name <nome>' no argv). Generalizado: aceita override por env
-    DGCLAW_CLAUDE_BIN; senao casa por basename '/claude' (cobre ~/.local/bin/claude,
+    IACLAW_CLAUDE_BIN; senao casa por basename '/claude' (cobre ~/.local/bin/claude,
     /usr/bin/claude, etc), em vez de fixar um path absoluto."""
-    cb = os.environ.get("DGCLAW_CLAUDE_BIN") or os.environ.get("CLAUDE_BIN")
+    cb = os.environ.get("IACLAW_CLAUDE_BIN") or os.environ.get("CLAUDE_BIN")
     return cb if cb else "/claude"
 
 
@@ -93,7 +93,7 @@ def find_pts(name: str):
             continue
         # so o processo claude de verdade (exclui o injetor python, shells, `script`, etc).
         # --channels e a marca forte e portavel (so a sessao viva tem). O marker do binario
-        # (DGCLAW_CLAUDE_BIN ou basename '/claude') e uma confirmacao ADICIONAL, mas como
+        # (IACLAW_CLAUDE_BIN ou basename '/claude') e uma confirmacao ADICIONAL, mas como
         # paths variam entre hosts, '--channels' sozinho ja basta pra identificar a sessao.
         # Mas sessao sem Telegram (so painel, desde 11/08/2026) sobe SEM --channels, e ate
         # 05/10/2026 ela ficava invisivel aqui: crons, painel e watchdog achavam o agente
@@ -132,7 +132,7 @@ def _tem_canal_dgchat(slug: str) -> bool:
     ambiente, e a pasta do canal no workspace do agente."""
     if os.environ.get("DGCHAT_OUTBOUND") or os.environ.get("DGCHAT_AGENT"):
         return True
-    ws = os.environ.get("DGCLAW_WORKSPACE") or ("/home/agente" if slug else "")
+    ws = os.environ.get("IACLAW_WORKSPACE") or ("/home/agente" if slug else "")
     return bool(ws) and Path(ws, ".plataforma", "dgchat").exists()
 
 
@@ -159,19 +159,19 @@ def aplicar_envelope(texto: str, modo: str, slug: str) -> str:
 # ─── modo bunker: a sessao viva e um CARD do painel ───────────────────────────
 
 def _bunker_card() -> str:
-    return os.environ.get("DGCLAW_BUNKER_CARD", "").strip()
+    return os.environ.get("IACLAW_BUNKER_CARD", "").strip()
 
 
 def _bunker_url() -> str:
     """Base do painel. NUNCA derivada de SERVER_PORT (ver o aviso no cabecalho)."""
-    return (os.environ.get("DGCLAW_BUNKER_URL") or "http://127.0.0.1:4001").rstrip("/")
+    return (os.environ.get("IACLAW_BUNKER_URL") or "http://127.0.0.1:4001").rstrip("/")
 
 
 def resolve_mode() -> str:
-    """O modo efetivo. DGCLAW_INJECT_MODE manda; na ausencia dele, ter um card
+    """O modo efetivo. IACLAW_INJECT_MODE manda; na ausencia dele, ter um card
     configurado ja diz qual e o mundo (card do Bunker), e o default historico
     (tiocsti) fica para quem roda o IAClaw sozinho."""
-    explicito = os.environ.get("DGCLAW_INJECT_MODE", "").strip().lower()
+    explicito = os.environ.get("IACLAW_INJECT_MODE", "").strip().lower()
     if explicito:
         return explicito
     return "bunker" if _bunker_card() else "tiocsti"
@@ -187,11 +187,11 @@ def _cabecalho_runner() -> dict:
     try:
         token = Path(caminho).read_text().strip()
     except OSError as e:
-        print(f"[dgclaw-inject] nao consegui ler o token do runner em {caminho}: {e}. "
+        print(f"[iaclaw-inject] nao consegui ler o token do runner em {caminho}: {e}. "
               "Confira se o arquivo existe e se este usuario consegue le-lo.", file=sys.stderr)
         return {}
     if not token:
-        print(f"[dgclaw-inject] o arquivo do token do runner esta vazio: {caminho}", file=sys.stderr)
+        print(f"[iaclaw-inject] o arquivo do token do runner esta vazio: {caminho}", file=sys.stderr)
         return {}
     return {"Authorization": f"Bearer {token}"}
 
@@ -223,10 +223,10 @@ def _bunker_pedir(rota: str, corpo=None, timeout: int = 30):
         bruto = e.read().decode("utf-8", "replace")
         status = e.code
     except Exception as e:
-        print(f"[dgclaw-inject] nao alcancei o painel em {url}: {e}", file=sys.stderr)
+        print(f"[iaclaw-inject] nao alcancei o painel em {url}: {e}", file=sys.stderr)
         return 0, None
     if status == 401:
-        print(f"[dgclaw-inject] o runner em {url} recusou o token (401). Confira se "
+        print(f"[iaclaw-inject] o runner em {url} recusou o token (401). Confira se "
               "RUNNER_TOKEN_FILE aponta para o arquivo certo e se o token nao foi trocado.",
               file=sys.stderr)
     try:
@@ -243,7 +243,7 @@ def _bunker_estado():
         return None
     status, corpo = _bunker_pedir(f"/api/agents/{card}")
     if status == 423:
-        print("[dgclaw-inject] cofre do painel TRANCADO — trate como sessao indisponivel",
+        print("[iaclaw-inject] cofre do painel TRANCADO — trate como sessao indisponivel",
               file=sys.stderr)
         return None
     if status != 200 or not corpo or not corpo.get("success"):
@@ -284,14 +284,14 @@ def is_session_alive(slug: str, name: str = None) -> bool:
 
 def lock_key(slug: str, name: str = None) -> str:
     """Chave de namespacing do lock. Usa o slug quando ha; senao deriva do --name
-    (contrato 'dgclaw-<slug>' -> '<slug>', ou o proprio name sanitizado). Garante que
+    (contrato 'iaclaw-<slug>' -> '<slug>', ou o proprio name sanitizado). Garante que
     chamar so com --name AINDA serialize injecoes na mesma sessao (senao dois crons
     colidem keystrokes silenciosamente)."""
     if slug:
         return slug
     n = name or ""
-    if n.startswith("dgclaw-"):
-        n = n[len("dgclaw-"):]
+    if n.startswith("iaclaw-"):
+        n = n[len("iaclaw-"):]
     # sanitiza pra um nome de arquivo seguro
     safe = "".join(c if (c.isalnum() or c in "-_") else "_" for c in n)
     return safe or "default"
@@ -304,7 +304,7 @@ def acquire_lock(key: str, wait_s: int = 150):
     Namespacing por-chave deixa agentes diferentes injetarem em paralelo sem se atrapalhar.
     Retorna o fd do lock (mante-lo aberto = segurar o lock) ou None se estourar o tempo.
     O lock file e criado com perms 0600 (so o dono le/escreve)."""
-    lock_path = f"/tmp/dgclaw-inject-{key}.lock"
+    lock_path = f"/tmp/iaclaw-inject-{key}.lock"
     # O(pen com umask restritivo: o lock file nao precisa ser world-readable.
     fd = os.open(lock_path, os.O_WRONLY | os.O_CREAT, 0o600)
     fh = os.fdopen(fd, "w")
@@ -328,10 +328,10 @@ def acquire_lock(key: str, wait_s: int = 150):
 # ultimo evento). Conservadora: em duvida, considera OCUPADA e NAO injeta.
 
 def _resolve_session_dir() -> Path:
-    override = os.environ.get("DGCLAW_SESSION_DIR")
+    override = os.environ.get("IACLAW_SESSION_DIR")
     if override:
         return Path(override).resolve()
-    ws = Path(os.environ.get("DGCLAW_WORKSPACE") or os.getcwd()).resolve()
+    ws = Path(os.environ.get("IACLAW_WORKSPACE") or os.getcwd()).resolve()
     encoded = str(ws).replace("/", "-")
     return Path.home() / ".claude" / "projects" / encoded
 
@@ -377,7 +377,7 @@ def _codex_homes(codex_home=None) -> list:
         if p == casa or casa in p.parents:
             homes.append(p)
         else:
-            print(f"[dgclaw-inject] o CODEX_HOME informado pelo runner ({codex_home}) cai fora "
+            print(f"[iaclaw-inject] o CODEX_HOME informado pelo runner ({codex_home}) cai fora "
                   f"de {casa}; ignorei", file=sys.stderr)
     env = os.environ.get("CODEX_HOME")
     if env:
@@ -415,7 +415,7 @@ def find_codex_rollout(session_id: str, codex_home=None):
         if not raiz.exists():
             continue
         if not _dentro_da_casa(raiz, casa):
-            print(f"[dgclaw-inject] recusei a pasta de sessoes do Codex {raiz}: o realpath "
+            print(f"[iaclaw-inject] recusei a pasta de sessoes do Codex {raiz}: o realpath "
                   f"cai fora de {casa}; nada foi lido", file=sys.stderr)
             continue
         try:
@@ -425,7 +425,7 @@ def find_codex_rollout(session_id: str, codex_home=None):
         for f in sorted(achados, reverse=True):
             if _dentro_da_casa(f, casa):
                 return str(f.resolve())
-            print(f"[dgclaw-inject] recusei o registro Codex {f}: o atalho aponta para "
+            print(f"[iaclaw-inject] recusei o registro Codex {f}: o atalho aponta para "
                   f"{f.resolve()}, fora de {casa}; nada foi lido", file=sys.stderr)
     return None
 
@@ -446,7 +446,7 @@ def live_transcript(slug: str, name: str = None):
         sid = card.get("sessionId")
         if not sid:
             return None
-        cwd = (card.get("config") or {}).get("cwd") or os.environ.get("DGCLAW_WORKSPACE") or ""
+        cwd = (card.get("config") or {}).get("cwd") or os.environ.get("IACLAW_WORKSPACE") or ""
         if not cwd:
             return None
         encoded = str(Path(cwd).resolve()).replace("/", "-")
@@ -474,7 +474,7 @@ def session_is_idle(slug: str, name: str = None, idle_sec: int = None) -> bool:
         return bool(card) and card.get("status") in ("idle", "completed")
     if idle_sec is None:
         try:
-            idle_sec = int(os.environ.get("DGCLAW_INJECT_IDLE_SEC", "45"))
+            idle_sec = int(os.environ.get("IACLAW_INJECT_IDLE_SEC", "45"))
         except (TypeError, ValueError):
             idle_sec = 45
     name = name or channel_name(slug)
@@ -542,11 +542,11 @@ def _inject_tiocsti(pts: str, text: str):
 # ─── modo tmux send-keys (opt-in, portavel) ───────────────────────────────────
 
 def _tmux_sock(slug: str) -> str:
-    return os.environ.get("DGCLAW_TMUX_SOCK") or f"/tmp/dgclaw-{slug}.sock"
+    return os.environ.get("IACLAW_TMUX_SOCK") or f"/tmp/iaclaw-{slug}.sock"
 
 
 def _tmux_session(slug: str) -> str:
-    return os.environ.get("DGCLAW_TMUX_SESSION") or f"dgclaw-{slug}"
+    return os.environ.get("IACLAW_TMUX_SESSION") or f"iaclaw-{slug}"
 
 
 def _inject_bunker(text: str, quando_ocioso: bool):
@@ -595,8 +595,8 @@ def _inject_tmux(slug: str, text: str):
 
 def main():
     ap = argparse.ArgumentParser(description="Injeta um poke na sessao --channels viva do agente.")
-    ap.add_argument("--slug", help="DGCLAW_SLUG (= DGCLAW_SLUG). Usado p/ lock e --name default.")
-    ap.add_argument("--name", help="override do --name alvo (default: dgclaw-<slug> ou DGCLAW_CHANNEL_NAME)")
+    ap.add_argument("--slug", help="IACLAW_SLUG (= IACLAW_SLUG). Usado p/ lock e --name default.")
+    ap.add_argument("--name", help="override do --name alvo (default: iaclaw-<slug> ou IACLAW_CHANNEL_NAME)")
     ap.add_argument("--dry-run", action="store_true", help="monta tudo mas NAO injeta")
     ap.add_argument("--check", action="store_true", help="so testa se a sessao esta viva (exit 0 viva / 2 morta)")
     ap.add_argument("--transcript", action="store_true",
@@ -605,7 +605,7 @@ def main():
                     help="manda ESC na sessao (interrompe o turno em voo), sem submeter linha")
     ap.add_argument("--require-idle", action="store_true",
                     help="so injeta se a sessao estiver ociosa (nao no meio de um turno); senao exit 75 (adiar)")
-    ap.add_argument("--envelope", default=os.environ.get("DGCLAW_POKE_ENVELOPE", "none"),
+    ap.add_argument("--envelope", default=os.environ.get("IACLAW_POKE_ENVELOPE", "none"),
                     choices=["none", "auto", "plataforma"],
                     help="carimba quem esta falando: 'plataforma' embrulha o texto em "
                          "<plataforma ...> pro hook de fim de turno saber que foi a maquina, "
@@ -619,7 +619,7 @@ def main():
     a = ap.parse_args()
 
     if not a.slug and not a.name:
-        print("[dgclaw-inject] --slug ou --name obrigatorio", file=sys.stderr)
+        print("[iaclaw-inject] --slug ou --name obrigatorio", file=sys.stderr)
         sys.exit(64)
 
     slug = a.slug or ""
@@ -629,9 +629,9 @@ def main():
     # --check: so o veredito de vida (pros crons decidirem no-op)
     if a.check:
         if is_session_alive(slug, name):
-            print(f"[dgclaw-inject] sessao '{name}' VIVA (modo {mode})", file=sys.stderr)
+            print(f"[iaclaw-inject] sessao '{name}' VIVA (modo {mode})", file=sys.stderr)
             sys.exit(0)
-        print(f"[dgclaw-inject] sessao '{name}' MORTA (modo {mode})", file=sys.stderr)
+        print(f"[iaclaw-inject] sessao '{name}' MORTA (modo {mode})", file=sys.stderr)
         sys.exit(2)
 
     # --transcript: onde a conversa esta gravada. O caminho vai no STDOUT (e o valor
@@ -641,7 +641,7 @@ def main():
         if caminho:
             print(caminho)
             sys.exit(0)
-        print(f"[dgclaw-inject] nao achei o transcript da sessao '{name}' (modo {mode})",
+        print(f"[iaclaw-inject] nao achei o transcript da sessao '{name}' (modo {mode})",
               file=sys.stderr)
         sys.exit(2)
 
@@ -650,31 +650,31 @@ def main():
     if a.stop:
         if mode == "bunker":
             ok, motivo = _stop_bunker()
-            print(f"[dgclaw-inject] {motivo}", file=sys.stderr)
+            print(f"[iaclaw-inject] {motivo}", file=sys.stderr)
             sys.exit(0 if ok else 1)
         if mode == "tmux":
             if not is_session_alive(slug, name):
-                print(f"[dgclaw-inject] sessao tmux de '{slug}' nao existe", file=sys.stderr)
+                print(f"[iaclaw-inject] sessao tmux de '{slug}' nao existe", file=sys.stderr)
                 sys.exit(2)
             subprocess.run(["tmux", "-L", _tmux_sock(slug), "send-keys",
                             "-t", _tmux_session(slug), "Escape"], check=True)
-            print(f"[dgclaw-inject] ESC enviado (tmux) em {_tmux_session(slug)}", file=sys.stderr)
+            print(f"[iaclaw-inject] ESC enviado (tmux) em {_tmux_session(slug)}", file=sys.stderr)
             sys.exit(0)
         pid, pts = find_pts(name)
         if not pts:
-            print(f"[dgclaw-inject] sessao '{name}' sem pts — nao tem o que parar", file=sys.stderr)
+            print(f"[iaclaw-inject] sessao '{name}' sem pts — nao tem o que parar", file=sys.stderr)
             sys.exit(2)
         try:
             _inject_tiocsti(pts, "\x1b")
         except PermissionError:
-            print("[dgclaw-inject] PermissionError no TIOCSTI — precisa ser root "
-                  "(dev.tty.legacy_tiocsti=0) ou use DGCLAW_INJECT_MODE=tmux", file=sys.stderr)
+            print("[iaclaw-inject] PermissionError no TIOCSTI — precisa ser root "
+                  "(dev.tty.legacy_tiocsti=0) ou use IACLAW_INJECT_MODE=tmux", file=sys.stderr)
             sys.exit(3)
-        print(f"[dgclaw-inject] ESC enviado em {pts} (pid {pid})", file=sys.stderr)
+        print(f"[iaclaw-inject] ESC enviado em {pts} (pid {pid})", file=sys.stderr)
         sys.exit(0)
 
     if not a.text:
-        print("[dgclaw-inject] texto obrigatorio (a menos que --check/--transcript/--stop)",
+        print("[iaclaw-inject] texto obrigatorio (a menos que --check/--transcript/--stop)",
               file=sys.stderr)
         sys.exit(64)
 
@@ -684,7 +684,7 @@ def main():
 
     # Guarda de ociosidade (opt-in via --require-idle ou env): nao atropela um turno do dono.
     # Aplica-se ANTES de pegar o lock/injetar, nos dois modos. Exit 75 = "adiar" (turno em voo).
-    want_idle = a.require_idle or (os.environ.get("DGCLAW_INJECT_REQUIRE_IDLE", "").lower()
+    want_idle = a.require_idle or (os.environ.get("IACLAW_INJECT_REQUIRE_IDLE", "").lower()
                                    in ("1", "on", "true", "yes"))
 
     # ── modo bunker ──
@@ -694,45 +694,45 @@ def main():
     # poke que teria sido entregue dois minutos depois.
     if mode == "bunker":
         if not _bunker_card():
-            print("[dgclaw-inject] modo bunker sem DGCLAW_BUNKER_CARD — nao sei em qual card "
-                  "digitar. O que fazer: exportar DGCLAW_BUNKER_CARD no .dgclaw/config.sh do "
+            print("[iaclaw-inject] modo bunker sem IACLAW_BUNKER_CARD — nao sei em qual card "
+                  "digitar. O que fazer: exportar IACLAW_BUNKER_CARD no .iaclaw/config.sh do "
                   "agente (o id aparece em GET /api/agents do painel).", file=sys.stderr)
             sys.exit(64)
         card = _bunker_estado()
         if not _bunker_vivo(card):
             estado = (card or {}).get("status", "sem resposta do painel")
-            print(f"[dgclaw-inject] card '{_bunker_card()}' sem terminal vivo ({estado}) — "
+            print(f"[iaclaw-inject] card '{_bunker_card()}' sem terminal vivo ({estado}) — "
                   f"NAO injetei", file=sys.stderr)
             sys.exit(2)
         if a.dry_run:
-            print(f"[dgclaw-inject] DRYRUN (bunker) — injetaria em {_bunker_card()} "
+            print(f"[iaclaw-inject] DRYRUN (bunker) — injetaria em {_bunker_card()} "
                   f"(ocioso={want_idle}): {a.text!r}", file=sys.stderr)
             return
         ok, motivo = _inject_bunker(a.text, want_idle)
         if not ok:
-            print(f"[dgclaw-inject] FALHA ao injetar no card {_bunker_card()}: {motivo}",
+            print(f"[iaclaw-inject] FALHA ao injetar no card {_bunker_card()}: {motivo}",
                   file=sys.stderr)
             sys.exit(1)
-        print(f"[dgclaw-inject] injetado ({motivo}) no card {_bunker_card()}", file=sys.stderr)
+        print(f"[iaclaw-inject] injetado ({motivo}) no card {_bunker_card()}", file=sys.stderr)
         return
 
     if want_idle and not session_is_idle(slug, name):
-        print(f"[dgclaw-inject] sessao '{name}' OCUPADA (turno em voo) — NAO injetei (adiar)", file=sys.stderr)
+        print(f"[iaclaw-inject] sessao '{name}' OCUPADA (turno em voo) — NAO injetei (adiar)", file=sys.stderr)
         sys.exit(75)
 
     # ── modo tmux ──
     if mode == "tmux":
         if not is_session_alive(slug, name):
-            print(f"[dgclaw-inject] sessao tmux de '{slug}' nao existe — NAO injetei", file=sys.stderr)
+            print(f"[iaclaw-inject] sessao tmux de '{slug}' nao existe — NAO injetei", file=sys.stderr)
             sys.exit(2)
         if a.dry_run:
-            print(f"[dgclaw-inject] DRYRUN (tmux) — injetaria em {_tmux_session(slug)}: {a.text!r}", file=sys.stderr)
+            print(f"[iaclaw-inject] DRYRUN (tmux) — injetaria em {_tmux_session(slug)}: {a.text!r}", file=sys.stderr)
             return
         # serializa SEMPRE (deriva a chave do slug ou do --name) — evita colisao de keystrokes
         key = lock_key(slug, name)
         lock = acquire_lock(key)
         if lock is None:
-            print(f"[dgclaw-inject] nao consegui o lock de '{key}' em 150s — NAO injetei (evita colisao)", file=sys.stderr)
+            print(f"[iaclaw-inject] nao consegui o lock de '{key}' em 150s — NAO injetei (evita colisao)", file=sys.stderr)
             sys.exit(4)
         try:
             time.sleep(2)
@@ -741,16 +741,16 @@ def main():
         finally:
             fcntl.flock(lock, fcntl.LOCK_UN)
             lock.close()
-        print(f"[dgclaw-inject] injetado (tmux) em {_tmux_session(slug)}", file=sys.stderr)
+        print(f"[iaclaw-inject] injetado (tmux) em {_tmux_session(slug)}", file=sys.stderr)
         return
 
     # ── modo tiocsti (default) ──
     pid, pts = find_pts(name)
     if not pts:
-        print(f"[dgclaw-inject] sessao '{name}' sem pts (pid={pid}) — NAO injetei", file=sys.stderr)
+        print(f"[iaclaw-inject] sessao '{name}' sem pts (pid={pid}) — NAO injetei", file=sys.stderr)
         sys.exit(2)
     if a.dry_run:
-        print(f"[dgclaw-inject] DRYRUN (tiocsti) — injetaria em {pts} (pid {pid}): {a.text!r}", file=sys.stderr)
+        print(f"[iaclaw-inject] DRYRUN (tiocsti) — injetaria em {pts} (pid {pid}): {a.text!r}", file=sys.stderr)
         return
 
     # serializa com outros injetores na MESMA sessao (anti-colisao de keystrokes).
@@ -759,7 +759,7 @@ def main():
     key = lock_key(slug, name)
     lock = acquire_lock(key)
     if lock is None:
-        print(f"[dgclaw-inject] nao consegui o lock de '{key}' em 150s — NAO injetei (evita colisao)", file=sys.stderr)
+        print(f"[iaclaw-inject] nao consegui o lock de '{key}' em 150s — NAO injetei (evita colisao)", file=sys.stderr)
         sys.exit(4)
     try:
         time.sleep(2)            # respira: deixa um turno em voo comecar/terminar
@@ -770,15 +770,15 @@ def main():
             time.sleep(1.0)
             _inject_tiocsti(pts, "\r")
         except PermissionError:
-            print("[dgclaw-inject] PermissionError no TIOCSTI — precisa ser root "
-                  "(dev.tty.legacy_tiocsti=0) ou use DGCLAW_INJECT_MODE=tmux", file=sys.stderr)
+            print("[iaclaw-inject] PermissionError no TIOCSTI — precisa ser root "
+                  "(dev.tty.legacy_tiocsti=0) ou use IACLAW_INJECT_MODE=tmux", file=sys.stderr)
             sys.exit(3)
         time.sleep(4)            # segura o lock: o proximo injetor espera o prompt ser submetido
     finally:
         if lock is not None:
             fcntl.flock(lock, fcntl.LOCK_UN)
             lock.close()
-    print(f"[dgclaw-inject] injetado em {pts} (pid {pid})", file=sys.stderr)
+    print(f"[iaclaw-inject] injetado em {pts} (pid {pid})", file=sys.stderr)
 
 
 if __name__ == "__main__":

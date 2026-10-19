@@ -23,8 +23,8 @@ const { execFile } = require('node:child_process');
 const { gravaArquivoSeguro, ErroGravacao } = require('./grava-seguro');
 const { validarChave, linhaDeAmbiente, recusa, PROVEDORES, NOME_FORMA_OK } = require('../../panel/lib/cofre');
 
-const UNIDADE = 'dgclaw-runner';
-const ARQUIVO_VISTO_DE_DENTRO = '/run/dgclaw/cofre/cofre.env';
+const UNIDADE = 'iaclaw-runner';
+const ARQUIVO_VISTO_DE_DENTRO = '/run/iaclaw/cofre/cofre.env';
 const TIMEOUT_REINICIO_MS = 60000;
 const RX_LINHA_CHAVE = /^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=(.*)$/;
 
@@ -42,9 +42,9 @@ function limpa(texto) {
 
 function dormir(ms) { Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms); }
 
-/** Reinício padrão: `systemctl restart dgclaw-runner` dentro do container do agente. */
+/** Reinício padrão: `systemctl restart iaclaw-runner` dentro do container do agente. */
 function reiniciarPorPodman(agente) {
-  const container = agente.container || `dgclaw-${agente.slug}`;
+  const container = agente.container || `iaclaw-${agente.slug}`;
   return new Promise((resolve, reject) => {
     execFile('podman', ['exec', container, 'systemctl', 'restart', UNIDADE], { timeout: TIMEOUT_REINICIO_MS }, (err, stdout, stderr) => {
       if (err) { err.stderr = stderr; err.container = container; reject(err); return; }
@@ -62,7 +62,7 @@ function criarCofreAgente({ config, log, reiniciar }) {
     return recusa(
       `O agente ${agente.nome} não está no layout da v1 (o registro não traz "cofre_arquivo"), então o IAClaw Web não sabe onde gravar a chave dele.`,
       409,
-      'Esse agente guarda a chave de outro jeito. Se ele devia ser da v1, confira o registro de agentes (agentes.json) e crie o agente de novo pelo "dgclaw agente".',
+      'Esse agente guarda a chave de outro jeito. Se ele devia ser da v1, confira o registro de agentes (agentes.json) e crie o agente de novo pelo "iaclaw agente".',
     );
   }
 
@@ -330,7 +330,7 @@ function criarCofreAgente({ config, log, reiniciar }) {
   }
 
   function motivoDoReinicio(agente, e) {
-    const container = e.container || agente.container || `dgclaw-${agente.slug}`;
+    const container = e.container || agente.container || `iaclaw-${agente.slug}`;
     const detalhe = limpa(e.stderr);
     if (e.code === 'ENOENT') {
       return recusa('O programa "podman" não foi encontrado neste servidor, então não consegui reiniciar o agente.', 500,

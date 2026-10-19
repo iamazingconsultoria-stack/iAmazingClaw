@@ -57,7 +57,7 @@ class Base(unittest.TestCase):
         shutil.rmtree(self.ws, ignore_errors=True)
 
     def rodar(self, *args, **env):
-        e = {**os.environ, "DGCLAW_MEMORIA_GUARDA_NOTIFY": str(self.notify),
+        e = {**os.environ, "IACLAW_MEMORIA_GUARDA_NOTIFY": str(self.notify),
              **{k: str(v) for k, v in env.items()}}
         return subprocess.run([sys.executable, str(GUARDA), *args, "--ws", str(self.ws)],
                               env=e, capture_output=True, text=True)
@@ -179,12 +179,12 @@ class PokeAck(unittest.TestCase):
         try:
             ws = tmp / "ws"
             plugin = tmp / "plugin"
-            (ws / ".dgclaw").mkdir(parents=True)
+            (ws / ".iaclaw").mkdir(parents=True)
             shutil.copytree(SCRIPTS, plugin / "scripts", ignore=shutil.ignore_patterns("__pycache__", "legado"))
             notify = tmp / "notify.sh"
             notify.write_text(f'#!/bin/bash\nprintf "%s" "$1" > "{tmp}/aviso.txt"\n')
             (ws / "MEMORY.md").write_text(memoria(20))
-            env = {**os.environ, "DGCLAW_WORKSPACE": str(ws), "DGCLAW_MEMORIA_GUARDA_NOTIFY": str(notify)}
+            env = {**os.environ, "IACLAW_WORKSPACE": str(ws), "IACLAW_MEMORIA_GUARDA_NOTIFY": str(notify)}
             subprocess.run([sys.executable, str(plugin / "scripts/_lib/memoria_guarda.py"), "guardar",
                             "--ws", str(ws)], env=env, check=True, capture_output=True)
             (ws / "MEMORY.md").write_text(memoria(5))   # a "consolidacao" apagou quase tudo
@@ -192,7 +192,7 @@ class PokeAck(unittest.TestCase):
                                env=env, capture_output=True, text=True)
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual((ws / "MEMORY.md").read_text(), memoria(20))
-            log = (ws / ".dgclaw/logs/reflection.log").read_text()
+            log = (ws / ".iaclaw/logs/reflection.log").read_text()
             self.assertIn("PERDA", log)
             self.assertTrue((tmp / "aviso.txt").exists())
             # chave que nao e de reflexao nao confere nada
@@ -209,7 +209,7 @@ class ConsolidateDesligado(unittest.TestCase):
     A consolidacao de verdade e a reflexao noturna (reflection.sh), que tem a copia de
     seguranca. Se alguem religar o consolidate, este teste falha e obriga a decidir de novo."""
 
-    ALVOS = ["install.sh", "bin/dgclaw", "scripts/install-timers.sh"]
+    ALVOS = ["install.sh", "bin/iaclaw", "scripts/install-timers.sh"]
     PROIBIDO = re.compile(r"install-consolidate-timer|consolidate\.sh")
 
     def _arquivos(self):

@@ -113,11 +113,11 @@ class FechamentoNoMesmoRun(unittest.TestCase):
                     f.write(_user("<local-command-stdout>Compacted</local-command-stdout>")
                             + "\n")
 
-        with mock.patch.dict(os.environ, {"DGCLAW_COMPACT_SETTLE_WAIT_S": str(limite),
-                                          "DGCLAW_NAME": "Luna"}), \
+        with mock.patch.dict(os.environ, {"IACLAW_COMPACT_SETTLE_WAIT_S": str(limite),
+                                          "IACLAW_NAME": "Luna"}), \
              mock.patch.object(ac.time, "sleep", side_effect=sono), \
              mock.patch.object(ac, "notify_owner", side_effect=self.avisos.append):
-            ac.esperar_assentar_e_fechar(self.st, self.state, self.dir, "luna", "dgclaw-luna",
+            ac.esperar_assentar_e_fechar(self.st, self.state, self.dir, "luna", "iaclaw-luna",
                                          self.dir, 45)
 
     def test_voltei_sai_quando_o_boundary_aparece(self):

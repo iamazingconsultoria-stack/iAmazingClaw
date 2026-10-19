@@ -15,7 +15,7 @@
 O IAClaw pode injetar um **"eco do passado"** na DM do assistente: antes de responder, um hook `UserPromptSubmit` roda a busca semantica na memoria dele e, se algo do
 passado bater com a mensagem, injeta esse contexto extra (o assistente usa so se fizer sentido).
 
-E o hook de memoria por sessao viva, generalizado e parametrizado por env `DGCLAW_*`.
+E o hook de memoria por sessao viva, generalizado e parametrizado por env `IACLAW_*`.
 **Nao tem nada hardcoded** (sem vault externo, sem path de workspace fixo, sem slug fixo).
 
 Script: `scripts/memory_index/hook-memory-inject.sh`.
@@ -26,11 +26,11 @@ Script: `scripts/memory_index/hook-memory-inject.sh`.
 
 1. **Module 3 (indice semantico) instalado** no workspace: os scripts
    `memory_search_fast.py` (e/ou `memory_search.py`) e `reindex.py` em
-   `DGCLAW_MEMORY_INDEX_DIR` (default `<ws>/.dgclaw/memory_index`), com o
+   `IACLAW_MEMORY_INDEX_DIR` (default `<ws>/.iaclaw/memory_index`), com o
    `chunks.db` ja gerado por `reindex.py`. Se nao existirem, o hook degrada
    gracioso (loga "nenhum script de busca" e sai 0, nao injeta nada, nao quebra a DM).
 2. **Um provedor de embeddings**: o modelo local (padrao, sem chave) ou o `GEMINI_API_KEY`. O
-   `embedder.py` escolhe sozinho (`DGCLAW_EMBED_PROVIDER=auto`). Sem nenhum dos dois e com o
+   `embedder.py` escolhe sozinho (`IACLAW_EMBED_PROVIDER=auto`). Sem nenhum dos dois e com o
    indice pronto, a busca ainda acha o termo escrito; sem indice, o hook loga e sai 0. Para
    conferir: `python3 scripts/memory_index/embedder.py status`.
 
@@ -38,11 +38,11 @@ Script: `scripts/memory_index/hook-memory-inject.sh`.
 
 | Env | Default | Efeito |
 |-----|---------|--------|
-| `DGCLAW_MEMORY_HOOK` | `0` (OFF) | `=1` liga o hook. Default desligado. |
-| `DGCLAW_PRIVATE_CONTEXT` | `0` | `=1` so em sessao PRIVADA do dono (DM). Spawns publicos (ronda/post) nao setam -> nada injetado. |
-| `DGCLAW_EMBED_PROVIDER` | `auto` | `local`, `gemini` ou `off`. Em `auto`, o modelo local vence; o Gemini entra se nao houver modelo local e houver chave. |
-| `DGCLAW_MEMORY_INDEX_DIR` | `<ws>/.dgclaw/memory_index` | onde estao os scripts de busca + `chunks.db`. |
-| `DGCLAW_MEMORY_HOOK_TIMEOUT` | `3` | timeout duro (segundos) da busca, pra nao travar a DM. |
+| `IACLAW_MEMORY_HOOK` | `0` (OFF) | `=1` liga o hook. Default desligado. |
+| `IACLAW_PRIVATE_CONTEXT` | `0` | `=1` so em sessao PRIVADA do dono (DM). Spawns publicos (ronda/post) nao setam -> nada injetado. |
+| `IACLAW_EMBED_PROVIDER` | `auto` | `local`, `gemini` ou `off`. Em `auto`, o modelo local vence; o Gemini entra se nao houver modelo local e houver chave. |
+| `IACLAW_MEMORY_INDEX_DIR` | `<ws>/.iaclaw/memory_index` | onde estao os scripts de busca + `chunks.db`. |
+| `IACLAW_MEMORY_HOOK_TIMEOUT` | `3` | timeout duro (segundos) da busca, pra nao travar a DM. |
 
 Qualquer gate que falhe => `exit 0` sem output (DM segue normal).
 
@@ -52,16 +52,16 @@ Estas nao ligam/desligam o hook, mas sao necessarias pro plugin rodar fora da ma
 
 | Env | Default | Usada por | Efeito |
 |-----|---------|-----------|--------|
-| `DGCLAW_PLUGIN_ROOT` | (raiz do plugin IAClaw) | timers/crons (`install-life-timers.sh`, `reflection.sh`, `doctor.sh`, `install-ig-timers.sh`, ...) | caminho estavel da instalacao do plugin IAClaw. Os timers chamam os scripts por aqui. |
-| `DGCLAW_CONFIG` |, | hook e crons | aponta pro `.dgclaw/config.sh` (carrega `DGCLAW_WORKSPACE/SLUG/GEMINI...`). |
-| `DGCLAW_PLUGIN_ROOT` | (auto-detect / fallback minimo) | `uninstall.sh` | raiz do plugin IAClaw, pra restaurar o `working-memory.md` no formato original ao desinstalar. Sem ela, o uninstall tenta candidatos conhecidos e, em ultimo caso, gera um template minimo (nunca falha). |
+| `IACLAW_PLUGIN_ROOT` | (raiz do plugin IAClaw) | timers/crons (`install-life-timers.sh`, `reflection.sh`, `doctor.sh`, `install-ig-timers.sh`, ...) | caminho estavel da instalacao do plugin IAClaw. Os timers chamam os scripts por aqui. |
+| `IACLAW_CONFIG` |, | hook e crons | aponta pro `.iaclaw/config.sh` (carrega `IACLAW_WORKSPACE/SLUG/GEMINI...`). |
+| `IACLAW_PLUGIN_ROOT` | (auto-detect / fallback minimo) | `uninstall.sh` | raiz do plugin IAClaw, pra restaurar o `working-memory.md` no formato original ao desinstalar. Sem ela, o uninstall tenta candidatos conhecidos e, em ultimo caso, gera um template minimo (nunca falha). |
 
 ---
 
 ## Como LIGAR (duas opcoes: ambas opt-in)
 
 O hook nunca liga sozinho. O dono escolhe registrar e setar as envs. **Nao edite o
-dgclaw-plugin**, as duas opcoes abaixo vivem no lado IAClaw / workspace.
+iaclaw-plugin**, as duas opcoes abaixo vivem no lado IAClaw / workspace.
 
 ### Opcao A (recomendada): workspace `.claude/settings.json`
 
@@ -75,7 +75,7 @@ No `.claude/settings.json` do workspace do assistente, adicione:
         "hooks": [
           {
             "type": "command",
-            "command": "bash \"${DGCLAW_PLUGIN_ROOT}/scripts/memory_index/hook-memory-inject.sh\" \"${DGCLAW_CONFIG}\"",
+            "command": "bash \"${IACLAW_PLUGIN_ROOT}/scripts/memory_index/hook-memory-inject.sh\" \"${IACLAW_CONFIG}\"",
             "timeout": 5
           }
         ]
@@ -89,24 +89,24 @@ E no **launch da sessao viva** (o script que sobe o `claude --channels` do assis
 exporte os gates ANTES de subir o `claude`:
 
 ```sh
-export DGCLAW_MEMORY_HOOK=1
-export DGCLAW_PRIVATE_CONTEXT=1      # SO na sessao privada do dono (DM)
-# DGCLAW_CONFIG ja deve apontar pro .dgclaw/config.sh (tem WORKSPACE/SLUG/GEMINI)
+export IACLAW_MEMORY_HOOK=1
+export IACLAW_PRIVATE_CONTEXT=1      # SO na sessao privada do dono (DM)
+# IACLAW_CONFIG ja deve apontar pro .iaclaw/config.sh (tem WORKSPACE/SLUG/GEMINI)
 ```
 
-Vantagem: o registro vive no workspace (sob controle do dono), o gate `DGCLAW_MEMORY_HOOK`
-garante default-OFF, e passar `"${DGCLAW_CONFIG}"` faz o hook herdar `DGCLAW_*` e
+Vantagem: o registro vive no workspace (sob controle do dono), o gate `IACLAW_MEMORY_HOOK`
+garante default-OFF, e passar `"${IACLAW_CONFIG}"` faz o hook herdar `IACLAW_*` e
 `GEMINI_API_KEY` mesmo que o ambiente do Claude nao os tenha.
 
 ### Opcao B: `hooks/hooks.json` proprio do plugin IAClaw
 
-Um plugin Claude Code pode declarar hooks proprios (igual o dgclaw-plugin faz no
+Um plugin Claude Code pode declarar hooks proprios (igual o iaclaw-plugin faz no
 `hooks/hooks.json`). Se quiser que o registro viaje junto com o plugin IAClaw, crie
 `hooks/hooks.json` na raiz do plugin:
 
 ```json
 {
-  "description": "IAClaw, eco do passado (memoria semantica) na DM. Opt-in via DGCLAW_MEMORY_HOOK=1.",
+  "description": "IAClaw, eco do passado (memoria semantica) na DM. Opt-in via IACLAW_MEMORY_HOOK=1.",
   "hooks": {
     "UserPromptSubmit": [
       {
@@ -124,7 +124,7 @@ Um plugin Claude Code pode declarar hooks proprios (igual o dgclaw-plugin faz no
 ```
 
 > Importante: um hook declarado no plugin dispara em **toda** sessao que carregar o plugin
-> IAClaw. Por isso o gate `DGCLAW_MEMORY_HOOK=1` (default OFF) + `DGCLAW_PRIVATE_CONTEXT=1`
+> IAClaw. Por isso o gate `IACLAW_MEMORY_HOOK=1` (default OFF) + `IACLAW_PRIVATE_CONTEXT=1`
 > sao o que efetivamente liga. Sem as envs, o hook sai 0 imediatamente, inerte.
 > Como a opcao B muda o comportamento default de instalacoes existentes do plugin, ela
 > e marcada como **follow-up**: prefira a Opcao A (registro por-workspace, mais cirurgico)
@@ -135,12 +135,12 @@ Um plugin Claude Code pode declarar hooks proprios (igual o dgclaw-plugin faz no
 ## Garantias de seguranca
 
 - **Nunca quebra a DM**: todo caminho de erro/timeout/ausencia faz `exit 0` sem output.
-- **Default OFF**: sem `DGCLAW_MEMORY_HOOK=1`, nao faz nada.
-- **So privado**: sem `DGCLAW_PRIVATE_CONTEXT=1`, nao injeta memoria pessoal.
+- **Default OFF**: sem `IACLAW_MEMORY_HOOK=1`, nao faz nada.
+- **So privado**: sem `IACLAW_PRIVATE_CONTEXT=1`, nao injeta memoria pessoal.
 - **Timeout duro** (~3s) pra nao atrasar a resposta do assistente.
 - **Degrada gracioso** sem provedor de embeddings ou sem indice, apenas loga e sai 0.
 
-Log: `<ws>/.dgclaw/logs/hook-memory-inject.log`.
+Log: `<ws>/.iaclaw/logs/hook-memory-inject.log`.
 
 ---
 

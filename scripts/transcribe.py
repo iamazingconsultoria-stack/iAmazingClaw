@@ -56,7 +56,7 @@ def to_mp3(src):
 # O Cloudflare da Groq bloqueia o User-Agent default do urllib ("Python-urllib/3.x")
 # com 403 "error code: 1010" — assinatura de cliente. curl passa, urllib nao. Um UA
 # qualquer resolve. Inofensivo nos outros providers, entao vai em todo request.
-UA = "dgclaw-transcribe/1.0"
+UA = "iaclaw-transcribe/1.0"
 
 
 def _post(url, data, headers, timeout=180):
@@ -181,7 +181,7 @@ def main():
     # Parser na mao (sem argparse) pra manter a saida de erro curta e em pt.
     # Aceita: --provider X | --provider=X, em qualquer ordem vs. o arquivo.
     provider = os.environ.get("TRANSCRIBE_PROVIDER") or os.environ.get(
-        "DGCLAW_TRANSCRIBE_PROVIDER", "auto"
+        "IACLAW_TRANSCRIBE_PROVIDER", "auto"
     )
     positional = []
     argv = sys.argv[1:]

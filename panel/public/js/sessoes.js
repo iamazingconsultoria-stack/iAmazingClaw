@@ -23,7 +23,7 @@
 // o js/app.js só chama `DGSessoes.carregar()` no clique.
 
 (function () {
-  const BASE = window.DGCLAW_BASE || '';
+  const BASE = window.IACLAW_BASE || '';
   const INTERVALO_MS = 10000;
   const NOME_MAX = 120;
 
@@ -171,7 +171,7 @@
   const PASSOS_LOCAIS = {
     tela: {
       titulo: 'As sessões de trabalho deste agente',
-      corpo: 'Cada sessão é uma conversa do agente cuidando de uma tarefa só, como um ajudante sentado num computador, enquanto a conversa principal segue livre. Aqui você vê o que cada uma está fazendo, lê a conversa, aprova ou nega pedidos de permissão, manda um recado, cria sessões novas e arquiva as que acabaram. As sessões que o próprio agente abre com o comando dgclaw-card aparecem aqui também.',
+      corpo: 'Cada sessão é uma conversa do agente cuidando de uma tarefa só, como um ajudante sentado num computador, enquanto a conversa principal segue livre. Aqui você vê o que cada uma está fazendo, lê a conversa, aprova ou nega pedidos de permissão, manda um recado, cria sessões novas e arquiva as que acabaram. As sessões que o próprio agente abre com o comando iaclaw-card aparecem aqui também.',
       porque: 'Sem esta aba, saber se uma sessão parou esperando você exigiria perguntar ao agente. Aqui o aviso aparece junto com o resto, e tudo o que você faz por clique também se faz por chave de API.',
     },
     'so-leitura': {

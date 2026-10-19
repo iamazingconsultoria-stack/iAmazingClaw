@@ -12,8 +12,8 @@
 #
 # Uso:  bash channel-watchdog.sh <config.sh>
 # Idempotente, sempre exit 0 (nunca quebra o timer). Sem spam: o aviso de falha sai na
-# primeira rodada morta e depois so de DGCLAW_CHANNEL_WATCHDOG_LEMBRETE_H em
-# DGCLAW_CHANNEL_WATCHDOG_LEMBRETE_H horas (padrao 6); e depois de 3 restarts que nao
+# primeira rodada morta e depois so de IACLAW_CHANNEL_WATCHDOG_LEMBRETE_H em
+# IACLAW_CHANNEL_WATCHDOG_LEMBRETE_H horas (padrao 6); e depois de 3 restarts que nao
 # resolveram, o proximo so sai 30 min depois do ultimo, em vez de a cada 2 min.
 #
 # Estado em logs/channel-watchdog.state, uma linha:
@@ -24,19 +24,19 @@ CONFIG="${1:?Uso: channel-watchdog.sh <config.sh>}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 0; }
 # shellcheck disable=SC1090
 source "$CONFIG"
-WS="${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-SLUG="${DGCLAW_SLUG:-$(basename "$WS")}"
-SERVICE="dgclaw-${SLUG}.service"
+WS="${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+SLUG="${IACLAW_SLUG:-$(basename "$WS")}"
+SERVICE="iaclaw-${SLUG}.service"
 STATE_DIR="${TELEGRAM_STATE_DIR:-}"
 export TELEGRAM_STATE_DIR
-[ -n "${DGCLAW_OWNER_TELEGRAM_ID:-}" ] && export DGCLAW_OWNER_TELEGRAM_ID
+[ -n "${IACLAW_OWNER_TELEGRAM_ID:-}" ] && export IACLAW_OWNER_TELEGRAM_ID
 
 SELF_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-LOGDIR="$WS/.dgclaw/logs"; mkdir -p "$LOGDIR" 2>/dev/null || true
+LOGDIR="$WS/.iaclaw/logs"; mkdir -p "$LOGDIR" 2>/dev/null || true
 STATEF="$LOGDIR/channel-watchdog.state"
 LOGF="$LOGDIR/channel-watchdog.log"
 
-LEMBRETE_S=$(( ${DGCLAW_CHANNEL_WATCHDOG_LEMBRETE_H:-6} * 3600 ))
+LEMBRETE_S=$(( ${IACLAW_CHANNEL_WATCHDOG_LEMBRETE_H:-6} * 3600 ))
 RESTART_PAUSA_S=1800
 NOW=$(date +%s)
 
@@ -44,7 +44,7 @@ log() { echo "$(date '+%Y-%m-%dT%H:%M:%S%z') $*" >> "$LOGF" 2>/dev/null || true;
 
 notify() { # avisa o dono; tenta notify-owner.sh do IAClaw, senao Bot API inline
     local msg="$1"
-    local NO="$WS/.dgclaw/plugin/scripts/notify-owner.sh"
+    local NO="$WS/.iaclaw/plugin/scripts/notify-owner.sh"
     if [ -x "$NO" ] || [ -f "$NO" ]; then
         bash "$NO" "$msg" >/dev/null 2>&1 && return 0
     fi
@@ -57,7 +57,7 @@ notify() { # avisa o dono; tenta notify-owner.sh do IAClaw, senao Bot API inline
         log "aviso ao dono nao enviado: o TELEGRAM_BOT_TOKEN de $STATE_DIR/.env nao tem o formato <numero>:<letras>"
         return 0
     fi
-    chat="${DGCLAW_OWNER_TELEGRAM_ID:-}"
+    chat="${IACLAW_OWNER_TELEGRAM_ID:-}"
     if [ -z "$chat" ] && [ -f "$STATE_DIR/access.json" ]; then
         chat=$(ACCESS="$STATE_DIR/access.json" python3 -c "import json,os;d=json.load(open(os.environ['ACCESS']));a=d.get('allowFrom',[]);print(a[0] if a else '')" 2>/dev/null)
     fi
@@ -130,7 +130,7 @@ else
         ULT_AVISO=$NOW
         log "auto_restart_failed ($FALHAS seguidos, dono avisado)"
     else
-        log "auto_restart_failed ($FALHAS seguidos, aviso ja dado; o proximo lembrete sai em ate ${DGCLAW_CHANNEL_WATCHDOG_LEMBRETE_H:-6} h)"
+        log "auto_restart_failed ($FALHAS seguidos, aviso ja dado; o proximo lembrete sai em ate ${IACLAW_CHANNEL_WATCHDOG_LEMBRETE_H:-6} h)"
     fi
     echo "dead $FALHAS $NOW $ULT_AVISO" > "$STATEF"
 fi

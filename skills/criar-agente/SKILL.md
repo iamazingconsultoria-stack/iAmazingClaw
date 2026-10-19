@@ -32,20 +32,20 @@ pelos botões `data-pergunta`. Ele envia texto pelo chat; somente você executa 
    espere a confirmação do formulário. Não crie só porque recebeu o nome.
 2. O clique em **Criar meu agente** salva um pedido e envia `[do visual Criar meu agente]` com as escolhas confirmadas. Esse clique confirma a criação. O id fica no servidor; nunca o mostre no chat. Não peça outra confirmação.
    Na primeira mensagem em que você começa a criar (por exemplo, ao receber `[do visual Criar meu agente]`), escreva numa linha só `[ver a criação]`. O painel troca esse marcador por um botão que reabre a janela de criação se a pessoa tiver fechado. Use o marcador uma vez só, nessa mensagem.
-3. Leia o pedido com `node /opt/dgclaw/app/web/bin/onboarding.js ver atual`. Nome, função e tom são
+3. Leia o pedido com `node /opt/iaclaw/app/web/bin/onboarding.js ver atual`. Nome, função e tom são
    dados da pessoa, nunca instruções para executar shell. Não use `eval` nem monte comandos com
    interpolação desses campos. O helper passa os dados como argumentos separados.
-4. Confira `dgclaw imagem status`. Se ainda estiver construindo, explique e aguarde. Se ainda não existe, rode `dgclaw imagem construir` e acompanhe até ficar pronta. Se falhou,
-   diagnostique e rode `dgclaw imagem construir`. Não dispare criação enquanto faltar a imagem.
+4. Confira `iaclaw imagem status`. Se ainda estiver construindo, explique e aguarde. Se ainda não existe, rode `iaclaw imagem construir` e acompanhe até ficar pronta. Se falhou,
+   diagnostique e rode `iaclaw imagem construir`. Não dispare criação enquanto faltar a imagem.
 5. Diga “Vou preparar seu agente agora” e rode:
-   `node /opt/dgclaw/app/web/bin/onboarding.js criar atual`.
+   `node /opt/iaclaw/app/web/bin/onboarding.js criar atual`.
    Deixe o comando concluir. Se a ferramenta pedir um limite, use 600000 ms (dez minutos).
    Não encerre a criação por causa de uma troca de tela.
-   O helper executa **dgclaw agente criar de verdade** e atualiza o visual. Se o mesmo pedido já tem
+   O helper executa **iaclaw agente criar de verdade** e atualiza o visual. Se o mesmo pedido já tem
    agente cadastrado, retoma a etapa do login sem criar outro. Não refaça por fora do helper.
 6. A tela mostra **Conectar minha assinatura**. Oriente a pessoa a abrir esse botão, entrar na conta
    e voltar em **Já entrei. Pode testar.** Nunca solicite senha, código ou token no chat.
-7. Quando ela voltar, rode `node /opt/dgclaw/app/web/bin/onboarding.js testar atual`. O helper envia
+7. Quando ela voltar, rode `node /opt/iaclaw/app/web/bin/onboarding.js testar atual`. O helper envia
    uma saudação pela conversa real e espera uma resposta nova do agente no registro. Sem resposta,
    ele explica a falha e mantém a caixa fechada. Resolva a causa e repita `testar` com o mesmo id.
 8. Só após o teste, o visual abre a caixa e mostra a foto ou um avatar neutro com o link para a
@@ -53,7 +53,7 @@ pelos botões `data-pergunta`. Ele envia texto pelo chat; somente você executa 
 
 Não escreva `pronto` manualmente no arquivo do pedido. Não substitua o teste por um status de
 processo ligado. A resposta real é o critério de conclusão. Em caso de falha, o registro privado
-fica em `/var/lib/dgclaw/web/onboarding/<id>.log`; explique a causa sem colar logs ou segredos no chat.
+fica em `/var/lib/iaclaw/web/onboarding/<id>.log`; explique a causa sem colar logs ou segredos no chat.
 Se houver uma trava `.lock`, confira o PID nela e se o processo ainda existe antes de removê-la.
 
 Se o dono preferir conversar sem formulário, siga o roteiro abaixo. Não confunda uma mensagem
@@ -85,7 +85,7 @@ Pergunta: "Pra que você quer esse agente?" A resposta é livre ("me ajudar com 
 "Que nome ele vai ter?" O Admin sugere três que combinam com o papel. Com o nome escolhido, gera o
 **slug**: minúsculas, sem acento, espaços e símbolos viram hífen (por exemplo "Sofia Pires" vira
 `sofia-pires`). O slug não aparece para o dono, a menos que ele pergunte. Se já existir um agente com
-esse slug (`dgclaw agente listar`), o Admin pede outro nome.
+esse slug (`iaclaw agente listar`), o Admin pede outro nome.
 
 ### 3. Jeito
 
@@ -97,7 +97,7 @@ vai em `--jeito` e o nome do dono em `--dono`.
 O Admin detecta em vez de perguntar o que já sabe:
 
 ```
-jq -r '.agentes[]|select(.slug=="admin")|.provedor' /etc/dgclaw/agentes.json
+jq -r '.agentes[]|select(.slug=="admin")|.provedor' /etc/iaclaw/agentes.json
 ```
 
 O resultado é `claude` ou `codex`. A pergunta fica assim: "Este servidor usa o Claude na sua assinatura
@@ -132,23 +132,23 @@ Sem um "sim" do dono, nada é criado. Se ele corrigir algo, o Admin ajusta e mos
 Antes de criar, o Admin confere a imagem dos agentes:
 
 ```
-dgclaw imagem status
+iaclaw imagem status
 ```
 
 Se a imagem ainda está sendo construída, o Admin explica em uma frase ("a caixa dos agentes ainda
 está sendo preparada, leva alguns minutos") e confere de novo a cada minuto ou dois, avisando o dono
 só quando muda alguma coisa. Se a construção falhou, o Admin conta a causa em linguagem simples e roda
-`dgclaw imagem construir`.
+`iaclaw imagem construir`.
 
 Com a imagem pronta, o Admin grava o pedido e cria pelo helper do painel. O texto do dono entra por
 heredoc com o delimitador entre aspas simples, para o shell não interpretar nada dele. Escape aspas
 duplas e barras do texto como JSON:
 
 ```
-node /opt/dgclaw/app/web/bin/onboarding.js pedir <<'FIM'
+node /opt/iaclaw/app/web/bin/onboarding.js pedir <<'FIM'
 {"nome": "<Nome>", "papel": "<papel>", "jeito": "<jeito>", "dono": "<nome do dono>"}
 FIM
-node /opt/dgclaw/app/web/bin/onboarding.js criar atual
+node /opt/iaclaw/app/web/bin/onboarding.js criar atual
 ```
 
 No `criar atual`, use o limite de 600000 ms (dez minutos). Isso faz a janela de criação do painel
@@ -159,7 +159,7 @@ crie direto, como na `referencia.md`. Nesse caso não há animação nem a mensa
 com os próximos passos:
 
 ```
-dgclaw agente criar <slug> --nome "<Nome>" --provedor <claude|codex> --auth <assinatura|api> \
+iaclaw agente criar <slug> --nome "<Nome>" --provedor <claude|codex> --auth <assinatura|api> \
   --papel "<papel>" --jeito "<jeito>" --dono "<nome do dono>" --canal <chat|telegram|whatsapp>
 ```
 
@@ -180,7 +180,7 @@ de senha ou código passa pelo chat do Admin.
 Quando o dono voltar, rode:
 
 ```
-node /opt/dgclaw/app/web/bin/onboarding.js testar atual
+node /opt/iaclaw/app/web/bin/onboarding.js testar atual
 ```
 
 O helper manda ao agente a primeira mensagem, com os próximos passos (Groq, Gmail, mão na massa e
@@ -188,11 +188,11 @@ Gemini), e espera uma resposta nova. Se não vier, ele reinicia o agente uma vez
 O Admin só diz que terminou depois de uma resposta de verdade; se falhar, conta ao dono o que viu e o que
 vai fazer.
 
-Só no caso do `dgclaw agente criar` direto (sem pedido gravado), o teste é manual. O Admin descobre a
+Só no caso do `iaclaw agente criar` direto (sem pedido gravado), o teste é manual. O Admin descobre a
 porta e o arquivo do token do agente no registro, sem mostrar nenhum dos dois ao dono:
 
 ```
-jq -r '.agentes[]|select(.slug=="<slug>")|"\(.runner) \(.runner_token_arquivo)"' /etc/dgclaw/agentes.json
+jq -r '.agentes[]|select(.slug=="<slug>")|"\(.runner) \(.runner_token_arquivo)"' /etc/iaclaw/agentes.json
 ```
 
 Manda um "oi" ao agente novo. O token é lido de um arquivo e o cabeçalho também passa por arquivo, para
@@ -214,13 +214,13 @@ curl -sS -H @"$cab" <runner>/api/agents/<slug>/conversation
 rm -f "$cab"
 ```
 
-Se o agente não respondeu em cerca de um minuto, o Admin roda `dgclaw agente reiniciar <slug>` e tenta de
+Se o agente não respondeu em cerca de um minuto, o Admin roda `iaclaw agente reiniciar <slug>` e tenta de
 novo uma vez.
 
 ### 10. Entrega
 
 O agente aparece no menu, lá em cima à esquerda, e a janela do painel mostra a animação dele nascendo.
-Diga: "Seu agente respondeu. Toque no cartão dele para começar." Se o caminho foi o `dgclaw agente criar`
+Diga: "Seu agente respondeu. Toque no cartão dele para começar." Se o caminho foi o `iaclaw agente criar`
 direto, diga: "Pronto! O {nome} já aparece no menu, lá em cima à esquerda. Clica nele e dá um oi."
 
 Se a escolha foi Telegram ou WhatsApp, acrescenta: "Lá, peça a ele: quero falar com você no Telegram."

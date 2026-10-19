@@ -2,7 +2,7 @@
 """reindex.py (IAClaw) — Indexador semantico do corpus de memorias DA PROPRIA persona.
 
 Indexador generico do plugin IAClaw. Tudo parametrizado por env
-(DGCLAW_*), sem hardcode de persona/paths. As fontes indexadas sao APENAS a
+(IACLAW_*), sem hardcode de persona/paths. As fontes indexadas sao APENAS a
 memoria da propria persona dentro do workspace (NENHUM vault externo).
 
 ═══════════════════════════════════════════════════════════════════════════════
@@ -38,10 +38,10 @@ Fontes indexadas (memoria da propria persona, todas opcionais):
   - <ws>/data/diary.jsonl       (uma "pagina textual" por entrada)
 
 Env (contrato IAClaw):
-  DGCLAW_WORKSPACE        (obrigatorio na pratica) — raiz do workspace da persona
-  DGCLAW_SLUG             (opcional)               — slug da persona (so p/ logs)
-  DGCLAW_MEMORY_INDEX_DIR (opcional)               — default <ws>/.dgclaw/memory_index
-  DGCLAW_EMBED_PROVIDER   (opcional)               — auto | local | gemini | off (ver embedder.py)
+  IACLAW_WORKSPACE        (obrigatorio na pratica) — raiz do workspace da persona
+  IACLAW_SLUG             (opcional)               — slug da persona (so p/ logs)
+  IACLAW_MEMORY_INDEX_DIR (opcional)               — default <ws>/.iaclaw/memory_index
+  IACLAW_EMBED_PROVIDER   (opcional)               — auto | local | gemini | off (ver embedder.py)
   GEMINI_API_KEY          (opcional)               — so para o provedor gemini
 
 GATE: sem provedor (nem modelo local instalado, nem GEMINI_API_KEY), imprime
@@ -86,14 +86,14 @@ def env(name, default=""):
 
 
 def resolve_workspace() -> Path:
-    return Path(env("DGCLAW_WORKSPACE") or os.getcwd()).resolve()
+    return Path(env("IACLAW_WORKSPACE") or os.getcwd()).resolve()
 
 
 def resolve_index_dir(workspace: Path) -> Path:
-    override = env("DGCLAW_MEMORY_INDEX_DIR")
+    override = env("IACLAW_MEMORY_INDEX_DIR")
     if override:
         return Path(override).resolve()
-    return workspace / ".dgclaw" / "memory_index"
+    return workspace / ".iaclaw" / "memory_index"
 
 
 # ─── Schema ───────────────────────────────────────────────────────────────────
@@ -298,7 +298,7 @@ def main():
     parser.add_argument("--dry-run", action="store_true", help="Listar chunks que seriam (re)indexados sem embeddar")
     args = parser.parse_args()
 
-    slug = env("DGCLAW_SLUG") or "persona"
+    slug = env("IACLAW_SLUG") or "persona"
     workspace = resolve_workspace()
     index_dir = resolve_index_dir(workspace)
     db_path = index_dir / "chunks.db"

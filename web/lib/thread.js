@@ -36,7 +36,7 @@ const EXTERNO_FECHA = /<\/canal-externo>\s*$/;
 const MARCA_MIDIA = /^\[(?:imagem|áudio|vídeo|documento) salvo em (\/home\/agente\/uploads\/whatsapp\/\d{4}-\d{2}-\d{2}\/[A-Za-z0-9_-]+\.[A-Za-z0-9]{1,8})\]\s*$/gm;
 const CANAL_ABRE = /^<channel\b[^>]*>/;
 const CANAL_USER = /\buser="([^"]*)"/;
-const POKE = /\/tmp\/dgclaw-poke-([a-zA-Z0-9_.-]+?)-\d{8}-\d{6}\.txt/;
+const POKE = /\/tmp\/iaclaw-poke-([a-zA-Z0-9_.-]+?)-\d{8}-\d{6}\.txt/;
 const RETORNO_SISTEMA = /^(stop hook feedback|\[request interrupted|caveat: the messages below)/i;
 const ECO_COMANDO = /^<(command-name|command-message|command-args|local-command-stdout|local-command-stderr|local-command-caveat)\b/;
 const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
@@ -366,7 +366,7 @@ function criarLeitor({ log, tz, canalTelegram, midia }) {
     // O tool_result do WhatsApp não menciona "whatsapp" (só o tool_use_id), então com envio
     // pendente as linhas de tool_result também passam. Sem pendentes, o filtro continua barato.
     const resultadoPendente = (estado.waPendentes.size > 0 || estado.trilhaPend.size > 0) && linha.includes('"tool_result"');
-    if (!resultadoPendente && !/dgchat|<channel|canal-externo|plataforma|dgclaw-poke|telegram__|__whatsapp_|"name":"(?:Bash|Write|Edit|MultiEdit|NotebookEdit)"/.test(linha)) return;
+    if (!resultadoPendente && !/dgchat|<channel|canal-externo|plataforma|iaclaw-poke|telegram__|__whatsapp_|"name":"(?:Bash|Write|Edit|MultiEdit|NotebookEdit)"/.test(linha)) return;
 
     let o;
     try { o = JSON.parse(linha); } catch (_) { return; } // linha truncada (transcript sendo escrito) não derruba nada

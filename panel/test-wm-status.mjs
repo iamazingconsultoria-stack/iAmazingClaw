@@ -29,26 +29,26 @@ const RAIZ = fs.mkdtempSync(path.join(os.tmpdir(), 'wm-status-teste-'));
 let n = 0;
 function agente({ wm, pulso, plugin = true, claudeMd, legado = false, hookTeto } = {}) {
   const ws = path.join(RAIZ, `a${++n}`);
-  fs.mkdirSync(path.join(ws, '.dgclaw', 'logs'), { recursive: true });
+  fs.mkdirSync(path.join(ws, '.iaclaw', 'logs'), { recursive: true });
   if (wm !== undefined) {
     const arq = legado ? path.join(ws, 'persona', 'working-memory.md') : path.join(ws, 'working-memory.md');
     fs.mkdirSync(path.dirname(arq), { recursive: true });
     fs.writeFileSync(arq, wm);
   }
   if (pulso) {
-    const dir = path.join(ws, '.dgclaw', 'logs', 'pulso');
+    const dir = path.join(ws, '.iaclaw', 'logs', 'pulso');
     fs.mkdirSync(dir, { recursive: true });
     for (const [dia, linhas] of Object.entries(pulso)) {
       fs.writeFileSync(path.join(dir, `${dia}.jsonl`), linhas.map((l) => JSON.stringify(l)).join('\n') + '\n');
     }
   }
   if (plugin) {
-    fs.mkdirSync(path.join(ws, '.dgclaw', 'plugin', 'scripts'), { recursive: true });
-    fs.writeFileSync(path.join(ws, '.dgclaw', 'plugin', 'scripts', 'build-working-memory.py'), 'BRT = 1\nMAX_BYTES = 1000\n');
+    fs.mkdirSync(path.join(ws, '.iaclaw', 'plugin', 'scripts'), { recursive: true });
+    fs.writeFileSync(path.join(ws, '.iaclaw', 'plugin', 'scripts', 'build-working-memory.py'), 'BRT = 1\nMAX_BYTES = 1000\n');
   }
   if (hookTeto) {
-    fs.mkdirSync(path.join(ws, '.dgclaw', 'plugin', 'hooks'), { recursive: true });
-    fs.writeFileSync(path.join(ws, '.dgclaw', 'plugin', 'hooks', 'session-context.sh'), `        TETO = ${hookTeto}  # comentario\n`);
+    fs.mkdirSync(path.join(ws, '.iaclaw', 'plugin', 'hooks'), { recursive: true });
+    fs.writeFileSync(path.join(ws, '.iaclaw', 'plugin', 'hooks', 'session-context.sh'), `        TETO = ${hookTeto}  # comentario\n`);
   }
   if (claudeMd) fs.writeFileSync(path.join(ws, 'CLAUDE.md'), claudeMd);
   return ws;
@@ -60,7 +60,7 @@ function systemctlFalso(unidades) {
 }
 const relogio = (iso) => () => new Date(iso);
 const TIMER_ANTIGO = {
-  'dgclaw-t-build-wm.timer': { LoadState: 'loaded', ActiveState: 'active', ActiveEnterTimestamp: 'Fri 2026-10-02 18:29:10 -03', NextElapseUSecRealtime: 'Tue 2026-10-06 07:00:00 -03' },
+  'iaclaw-t-build-wm.timer': { LoadState: 'loaded', ActiveState: 'active', ActiveEnterTimestamp: 'Fri 2026-10-02 18:29:10 -03', NextElapseUSecRealtime: 'Tue 2026-10-06 07:00:00 -03' },
 };
 const st = (ws, agoraIso, unidades = TIMER_ANTIGO, extra = {}) =>
   buildWmStatus({ agentDir: ws, agentSlug: 't', timezoneOffsetHours: -3, ...extra }, { agora: relogio(agoraIso), systemctl: systemctlFalso(unidades) }).status();
@@ -127,8 +127,8 @@ console.log('\natrasada');
 {
   const ws = agente({ wm: WM('05/10/2026 09:50'), pulso: { '2026-10-05': [] } });
   const r = await st(ws, '2026-10-05T13:00:00-03:00', {
-    'dgclaw-t-build-wm.timer': { LoadState: 'loaded', ActiveEnterTimestamp: 'Mon 2026-10-05 11:56:41 -03', NextElapseUSecRealtime: 'Tue 2026-10-06 07:00:00 -03' },
-    'dgclaw-t-build-wm.service': { ExecMainExitTimestamp: '', ExecMainStatus: '0', Result: 'success' },
+    'iaclaw-t-build-wm.timer': { LoadState: 'loaded', ActiveEnterTimestamp: 'Mon 2026-10-05 11:56:41 -03', NextElapseUSecRealtime: 'Tue 2026-10-06 07:00:00 -03' },
+    'iaclaw-t-build-wm.service': { ExecMainExitTimestamp: '', ExecMainStatus: '0', Result: 'success' },
   });
   ok(r.remontagem.rodouHoje === null && /11:56/.test(r.remontagem.frase), 'timer ligado hoje depois das 7h: não é atraso, diz quando roda', r.remontagem.frase);
   ok(r.estado === 'em-dia', 'e o estado continua em dia', r.estado);
@@ -138,7 +138,7 @@ console.log('\natrasada');
   const ws = agente({ wm: WM('05/10/2026 09:50'), pulso: { '2026-10-05': [] } });
   const r = await st(ws, '2026-10-05T10:00:00-03:00', {
     ...TIMER_ANTIGO,
-    'dgclaw-t-build-wm.service': { ExecMainExitTimestamp: 'Mon 2026-10-05 07:00:04 -03', ExecMainStatus: '0', Result: 'success' },
+    'iaclaw-t-build-wm.service': { ExecMainExitTimestamp: 'Mon 2026-10-05 07:00:04 -03', ExecMainStatus: '0', Result: 'success' },
   });
   ok(r.remontagem.rodouHoje === true && r.estado === 'em-dia', 'systemd sozinho já prova que rodou', r.remontagem);
 }
@@ -230,7 +230,7 @@ console.log('\na rota');
 console.log('\no cartão');
 {
   const fonte = fs.readFileSync(path.join(AQUI, 'public/js/wm-status.js'), 'utf8');
-  const janela = { DGCLAW_BASE: '' };
+  const janela = { IACLAW_BASE: '' };
   let resposta;
   const fetchFalso = async () => ({ ok: true, status: 200, json: async () => resposta });
   new Function('window', 'fetch', 'document', fonte)(janela, fetchFalso, { querySelector: () => null });

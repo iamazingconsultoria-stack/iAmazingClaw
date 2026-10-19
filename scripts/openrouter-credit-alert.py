@@ -6,26 +6,26 @@ POR QUE: se a pessoa virtual usa OpenRouter pra algum poder (ex: blog/SEO, pesqu
 auxiliares) e o credito zera, esses fluxos falham com HTTP 402 silenciosamente. Este monitor
 pega cedo e avisa o dono pra recarregar.
 
-OPCIONAL DE VERDADE: se DGCLAW_OPENROUTER_KEY nao estiver setada, e um NO-OP SILENCIOSO
+OPCIONAL DE VERDADE: se IACLAW_OPENROUTER_KEY nao estiver setada, e um NO-OP SILENCIOSO
 (exit 0, sem barulho). So roda se o dono opta por usar OpenRouter e expoe a chave.
 
 Niveis (saldo = total_credits - total_usage):
-  - < AVISO  (DGCLAW_OPENROUTER_WARN, default $5):   alerta amarelo "recarrega logo"
-  - < CRITICO (DGCLAW_OPENROUTER_CRIT, default $1.5): alerta vermelho "vai parar"
+  - < AVISO  (IACLAW_OPENROUTER_WARN, default $5):   alerta amarelo "recarrega logo"
+  - < CRITICO (IACLAW_OPENROUTER_CRIT, default $1.5): alerta vermelho "vai parar"
 Anti-spam: so alerta na MUDANCA de nivel (state file). Quando recarrega e o saldo sobe,
 re-arma os alertas e avisa que voltou ao normal.
 
 Notificacao SEMPRE via scripts/notify-owner.sh (Bot API; sem markdown). ZERO dado pessoal.
 
 ENV:
-  DGCLAW_OPENROUTER_KEY        (gatilho) a chave da OpenRouter. Ausente = no-op silencioso.
-                                  Alternativa: DGCLAW_OPENROUTER_KEY_FILE aponta um arquivo
+  IACLAW_OPENROUTER_KEY        (gatilho) a chave da OpenRouter. Ausente = no-op silencioso.
+                                  Alternativa: IACLAW_OPENROUTER_KEY_FILE aponta um arquivo
                                   com a chave (preferivel — nao deixa a chave no env do timer).
-  DGCLAW_OPENROUTER_WARN       (opcional) limiar amarelo (default 5)
-  DGCLAW_OPENROUTER_CRIT       (opcional) limiar vermelho (default 1.5)
-  DGCLAW_WORKSPACE             (opcional) raiz do ws — define onde fica o state file
-  DGCLAW_PLUGIN_ROOT           (opcional) raiz do plugin (pra achar notify-owner.sh)
-  DGCLAW_OPENROUTER_STATE      (opcional) override do caminho do state file
+  IACLAW_OPENROUTER_WARN       (opcional) limiar amarelo (default 5)
+  IACLAW_OPENROUTER_CRIT       (opcional) limiar vermelho (default 1.5)
+  IACLAW_WORKSPACE             (opcional) raiz do ws — define onde fica o state file
+  IACLAW_PLUGIN_ROOT           (opcional) raiz do plugin (pra achar notify-owner.sh)
+  IACLAW_OPENROUTER_STATE      (opcional) override do caminho do state file
 
 Cron sugerido: a cada 2h. Instale como um poder/timer se for usar.
 Uso:  python3 openrouter-credit-alert.py [<config.sh>]
@@ -39,12 +39,12 @@ from pathlib import Path
 
 
 def load_config_arg():
-    """Se passado um config.sh como argv[1] e os DGCLAW_* nao estao no ambiente, sourceia."""
+    """Se passado um config.sh como argv[1] e os IACLAW_* nao estao no ambiente, sourceia."""
     if len(sys.argv) > 1 and sys.argv[1] and not sys.argv[1].startswith("-"):
         cfg = os.path.abspath(sys.argv[1])
-        if os.path.isfile(cfg) and not os.environ.get("DGCLAW_OPENROUTER_KEY"):
+        if os.path.isfile(cfg) and not os.environ.get("IACLAW_OPENROUTER_KEY"):
             out = subprocess.run(
-                ["bash", "-c", f'set -a; source "{cfg}"; set +a; env -0 | grep -z "^DGCLAW_" || true'],
+                ["bash", "-c", f'set -a; source "{cfg}"; set +a; env -0 | grep -z "^IACLAW_" || true'],
                 capture_output=True,
             )
             for chunk in out.stdout.split(b"\x00"):
@@ -54,16 +54,16 @@ def load_config_arg():
                     k, _, v = chunk.decode().partition("=")
                 except Exception:
                     continue
-                if k.startswith("DGCLAW_"):
+                if k.startswith("IACLAW_"):
                     os.environ.setdefault(k, v)
 
 
 def get_key() -> str | None:
-    """Resolve a chave: env direto, ou arquivo apontado por DGCLAW_OPENROUTER_KEY_FILE."""
-    key = os.environ.get("DGCLAW_OPENROUTER_KEY", "").strip()
+    """Resolve a chave: env direto, ou arquivo apontado por IACLAW_OPENROUTER_KEY_FILE."""
+    key = os.environ.get("IACLAW_OPENROUTER_KEY", "").strip()
     if key:
         return key
-    kf = os.environ.get("DGCLAW_OPENROUTER_KEY_FILE", "").strip()
+    kf = os.environ.get("IACLAW_OPENROUTER_KEY_FILE", "").strip()
     if kf and os.path.isfile(kf):
         try:
             return Path(kf).read_text(encoding="utf-8").strip() or None
@@ -73,13 +73,13 @@ def get_key() -> str | None:
 
 
 def state_path() -> Path:
-    p = os.environ.get("DGCLAW_OPENROUTER_STATE")
+    p = os.environ.get("IACLAW_OPENROUTER_STATE")
     if p:
         return Path(p)
-    ws = os.environ.get("DGCLAW_WORKSPACE")
+    ws = os.environ.get("IACLAW_WORKSPACE")
     if ws:
-        return Path(ws) / ".dgclaw" / "logs" / "openrouter-credit-state.json"
-    return Path("/tmp/dgclaw-openrouter-credit-state.json")
+        return Path(ws) / ".iaclaw" / "logs" / "openrouter-credit-state.json"
+    return Path("/tmp/iaclaw-openrouter-credit-state.json")
 
 
 def fetch_balance(key: str):
@@ -104,8 +104,8 @@ def level(bal: float, warn: float, crit: float) -> str:
 
 
 def notify(msg: str):
-    ws = os.environ.get("DGCLAW_WORKSPACE", "")
-    plugin = os.environ.get("DGCLAW_PLUGIN_ROOT") or (f"{ws}/.dgclaw/plugin" if ws else "")
+    ws = os.environ.get("IACLAW_WORKSPACE", "")
+    plugin = os.environ.get("IACLAW_PLUGIN_ROOT") or (f"{ws}/.iaclaw/plugin" if ws else "")
     script = f"{plugin}/scripts/notify-owner.sh" if plugin else ""
     if not script or not os.path.isfile(script):
         # fallback: tenta o irmao no mesmo diretorio deste script
@@ -124,8 +124,8 @@ def main():
         # NO-OP SILENCIOSO: a feature e opcional e nao foi habilitada.
         return
 
-    warn = float(os.environ.get("DGCLAW_OPENROUTER_WARN", "5"))
-    crit = float(os.environ.get("DGCLAW_OPENROUTER_CRIT", "1.5"))
+    warn = float(os.environ.get("IACLAW_OPENROUTER_WARN", "5"))
+    crit = float(os.environ.get("IACLAW_OPENROUTER_CRIT", "1.5"))
 
     try:
         bal, total, _used = fetch_balance(key)

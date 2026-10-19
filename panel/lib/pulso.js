@@ -5,10 +5,10 @@
 // Aqui NAO se reimplementa o parsing pra nao criar fonte dupla — so chama o
 // script com um cache curto (~30s) pra nao spawnar Python a cada request.
 //
-// Factory: buildPulso(config). Tudo parametrizado por env DGCLAW_*:
-//   - DGCLAW_WORKSPACE = config.agentDir
-//   - DGCLAW_SLUG      = config.agentSlug
-//   - DGCLAW_PULSO_DIR = config.pulsoDir (default <agentDir>/.dgclaw/logs/pulso)
+// Factory: buildPulso(config). Tudo parametrizado por env IACLAW_*:
+//   - IACLAW_WORKSPACE = config.agentDir
+//   - IACLAW_SLUG      = config.agentSlug
+//   - IACLAW_PULSO_DIR = config.pulsoDir (default <agentDir>/.iaclaw/logs/pulso)
 //
 // Se o script nao existir/falhar, retorna um payload zerado mas integro (o
 // painel degrada gracioso, nunca quebra).
@@ -23,15 +23,15 @@ function buildPulso(config, serverDir) {
   const AGENT_DIR = config.agentDir;
   const SLUG = config.agentSlug || 'agente';
   const PULSO_DIR =
-    config.pulsoDir || path.join(AGENT_DIR, '.dgclaw', 'logs', 'pulso');
+    config.pulsoDir || path.join(AGENT_DIR, '.iaclaw', 'logs', 'pulso');
 
   /**
    * O nome da unidade systemd da sessao viva, lido do config.sh do agente.
    *
    * POR QUE ISTO EXISTE. O pulso-status.py descobre o servico do canal por
-   * DGCLAW_SERVICE, e cai num `dgclaw-<slug>.service` quando ela nao vem. Esse
+   * IACLAW_SERVICE, e cai num `iaclaw-<slug>.service` quando ela nao vem. Esse
    * default vale para o IAClaw classico; num agente de runner a unidade se
-   * chama `dgclaw-agent-<slug>.service`, e o default aponta para um nome que o
+   * chama `iaclaw-agent-<slug>.service`, e o default aponta para um nome que o
    * systemd nunca ouviu falar.
    *
    * O cron acertava e o painel errava, porque o cron carrega o config.sh e o
@@ -46,24 +46,24 @@ function buildPulso(config, serverDir) {
    */
   function servicoDoCanal() {
     if (config.canalService) return config.canalService;
-    if (process.env.DGCLAW_SERVICE) return process.env.DGCLAW_SERVICE;
+    if (process.env.IACLAW_SERVICE) return process.env.IACLAW_SERVICE;
     try {
       const texto = fs.readFileSync(
-        path.join(AGENT_DIR, '.dgclaw', 'config.sh'),
+        path.join(AGENT_DIR, '.iaclaw', 'config.sh'),
         'utf8',
       );
-      const m = texto.match(/^\s*export\s+DGCLAW_SERVICE=["']?([^"'\n]+)["']?\s*$/m);
+      const m = texto.match(/^\s*export\s+IACLAW_SERVICE=["']?([^"'\n]+)["']?\s*$/m);
       if (m && m[1].trim()) return m[1].trim();
     } catch { /* sem config.sh: o script usa o default dele */ }
     return '';
   }
 
   // Resolve o pulso-status.py. Em producao a copia estavel vive em
-  // <ws>/.dgclaw/plugin/scripts; em dev, ao lado deste pacote (../../scripts).
+  // <ws>/.iaclaw/plugin/scripts; em dev, ao lado deste pacote (../../scripts).
   function resolveScript() {
     const candidates = [
       config.pulsoStatusScript, // override explicito (path absoluto)
-      path.join(AGENT_DIR, '.dgclaw', 'plugin', 'scripts', 'pulso-status.py'),
+      path.join(AGENT_DIR, '.iaclaw', 'plugin', 'scripts', 'pulso-status.py'),
       serverDir && path.join(serverDir, '..', 'scripts', 'pulso-status.py'),
     ].filter(Boolean);
     for (const c of candidates) {
@@ -120,13 +120,13 @@ function buildPulso(config, serverDir) {
           maxBuffer: 8 * 1024 * 1024,
           env: {
             ...process.env,
-            DGCLAW_WORKSPACE: AGENT_DIR,
-            DGCLAW_SLUG: SLUG,
-            DGCLAW_PULSO_DIR: PULSO_DIR,
-            DGCLAW_TZ_OFFSET_HOURS: String(config.timezoneOffsetHours ?? -3),
+            IACLAW_WORKSPACE: AGENT_DIR,
+            IACLAW_SLUG: SLUG,
+            IACLAW_PULSO_DIR: PULSO_DIR,
+            IACLAW_TZ_OFFSET_HOURS: String(config.timezoneOffsetHours ?? -3),
             // Sem esta linha o Pulso pinta de vermelho a sessao viva de todo
             // agente de runner. Ver servicoDoCanal() acima.
-            ...(servicoDoCanal() ? { DGCLAW_SERVICE: servicoDoCanal() } : {}),
+            ...(servicoDoCanal() ? { IACLAW_SERVICE: servicoDoCanal() } : {}),
           },
         },
         (err, stdout) => {

@@ -6,15 +6,15 @@
 # Tudo parametrizado por env do contrato IAClaw. ZERO hardcode de persona/paths.
 #
 # Env:
-#   DGCLAW_WORKSPACE        (obrigatorio na pratica) — raiz do workspace da persona.
-#   DGCLAW_BUDGET_USD       (opcional, sem default) : orcamento mensal em USD. Vazio = sem
+#   IACLAW_WORKSPACE        (obrigatorio na pratica) — raiz do workspace da persona.
+#   IACLAW_BUDGET_USD       (opcional, sem default) : orcamento mensal em USD. Vazio = sem
 #                               teto: os alertas de 50/75/90/100% nao rodam (o de execucao cara sim).
-#   DGCLAW_EXEC_ALERT_USD   (opcional, default 5)    — teto de 1 execucao isolada.
-#   DGCLAW_LOGS_DIR         (opcional)               — onde estao os *-tokens.jsonl.
-#                               Default: <ws>/.dgclaw/logs
-#   DGCLAW_COST_STATE       (opcional)               — state file (throttle).
-#                               Default: <DGCLAW_LOGS_DIR>/.cost-alerts-state.json
-#   TELEGRAM_STATE_DIR / DGCLAW_OWNER_TELEGRAM_ID    — usados por notify-owner.sh.
+#   IACLAW_EXEC_ALERT_USD   (opcional, default 5)    — teto de 1 execucao isolada.
+#   IACLAW_LOGS_DIR         (opcional)               — onde estao os *-tokens.jsonl.
+#                               Default: <ws>/.iaclaw/logs
+#   IACLAW_COST_STATE       (opcional)               — state file (throttle).
+#                               Default: <IACLAW_LOGS_DIR>/.cost-alerts-state.json
+#   TELEGRAM_STATE_DIR / IACLAW_OWNER_TELEGRAM_ID    — usados por notify-owner.sh.
 #
 # Rodar de hora em hora (timer). Mantem estado por mes (thresholds) e por session_id
 # (execucoes caras) pra nao repetir o mesmo alerta — throttle idempotente.
@@ -25,18 +25,18 @@ set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 NOTIFY_SH="$SCRIPT_DIR/notify-owner.sh"
 
-# Se chamado com um config.sh (pelos timers de vida), sourcia pra exportar DGCLAW_*.
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
+# Se chamado com um config.sh (pelos timers de vida), sourcia pra exportar IACLAW_*.
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
 if [ -n "$CONFIG" ] && [ -f "$CONFIG" ]; then
     # shellcheck disable=SC1090
     source "$CONFIG"
 fi
 
-WS="${DGCLAW_WORKSPACE:?cost-alerts: DGCLAW_WORKSPACE nao setado}"
-BUDGET="${DGCLAW_BUDGET_USD:-}"
-EXEC_ALERT="${DGCLAW_EXEC_ALERT_USD:-5}"
-LOG_DIR="${DGCLAW_LOGS_DIR:-$WS/.dgclaw/logs}"
-STATE_FILE="${DGCLAW_COST_STATE:-$LOG_DIR/.cost-alerts-state.json}"
+WS="${IACLAW_WORKSPACE:?cost-alerts: IACLAW_WORKSPACE nao setado}"
+BUDGET="${IACLAW_BUDGET_USD:-}"
+EXEC_ALERT="${IACLAW_EXEC_ALERT_USD:-5}"
+LOG_DIR="${IACLAW_LOGS_DIR:-$WS/.iaclaw/logs}"
+STATE_FILE="${IACLAW_COST_STATE:-$LOG_DIR/.cost-alerts-state.json}"
 RUN_LOG="$LOG_DIR/cost-alerts.log"
 
 mkdir -p "$LOG_DIR"
@@ -117,7 +117,7 @@ if [ "$TEM_TETO" = 1 ]; then
     PCT=$(python3 -c "b=float('$BUDGET'); t=float('$TOTAL'); print(int((t/b)*100))")
     echo "[$(date -Iseconds)] month_total=\$$TOTAL budget=\$$BUDGET pct=$PCT%" >> "$RUN_LOG"
 else
-    echo "[$(date -Iseconds)] month_total=\$$TOTAL sem teto configurado (DGCLAW_BUDGET_USD vazio ou invalido): nada a conferir nos limites mensais" >> "$RUN_LOG"
+    echo "[$(date -Iseconds)] month_total=\$$TOTAL sem teto configurado (IACLAW_BUDGET_USD vazio ou invalido): nada a conferir nos limites mensais" >> "$RUN_LOG"
 fi
 
 MONTH=$(date '+%Y-%m')

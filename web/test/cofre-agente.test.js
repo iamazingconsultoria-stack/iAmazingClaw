@@ -22,7 +22,7 @@ function cenario(extra) {
   const dataDir = path.join(raiz, 'dados');
   fs.mkdirSync(dataDir, { mode: 0o700 });
   const cofreEnv = path.join(casa, 'cofre', 'cofre.env');
-  const agente = { slug: 'ana', nome: 'Ana', cofre_arquivo: cofreEnv, container: 'dgclaw-ana' };
+  const agente = { slug: 'ana', nome: 'Ana', cofre_arquivo: cofreEnv, container: 'iaclaw-ana' };
   const cap = capturaLog();
   const reinicios = [];
   const o = Object.assign({ reiniciar: async (a) => { reinicios.push(a.slug); } }, extra || {});
@@ -88,8 +88,8 @@ test('estado: formato do painel, chave sem metadado vira "desconhecido" com últ
     assert.ok(rev.revogadaEm);
     assert.equal(e.guarda.motor, 'host'); assert.equal(e.guarda.emMemoria, false);
     assert.match(e.guarda.motorExplicacao, /fora da pasta do agente/);
-    assert.deepEqual(e.aplicar, { pode: true, unidade: 'dgclaw-runner', forma: 'web' });
-    assert.equal(e.arquivoDeAmbiente, '/run/dgclaw/cofre/cofre.env');
+    assert.deepEqual(e.aplicar, { pode: true, unidade: 'iaclaw-runner', forma: 'web' });
+    assert.equal(e.arquivoDeAmbiente, '/run/iaclaw/cofre/cofre.env');
     assert.ok(Array.isArray(e.provedores) && e.provedores.length > 3);
     assert.ok(!JSON.stringify(e).includes('legada-chave-abcd'));
     const l = s.cofre.listar(s.agente);
@@ -127,13 +127,13 @@ test('aplicar: chama o reiniciar injetado; erros viram mensagem clara em portugu
   try {
     s.cofre.guardar(s.agente, { envName: 'OPENAI_API_KEY', valor: VALOR });
     const ok = await s.cofre.aplicar(s.agente);
-    assert.equal(ok.ok, true); assert.equal(ok.unidade, 'dgclaw-runner'); assert.equal(ok.chaves, 1); assert.match(ok.feito, /reiniciado/);
+    assert.equal(ok.ok, true); assert.equal(ok.unidade, 'iaclaw-runner'); assert.equal(ok.chaves, 1); assert.match(ok.feito, /reiniciado/);
     assert.deepEqual(s.reinicios, ['ana']);
   } finally { s.limpa(); }
   for (const [erro, status, rx] of [
     [Object.assign(new Error('x'), { code: 'ENOENT' }), 500, /podman/],
     [Object.assign(new Error('x'), { killed: true, signal: 'SIGTERM' }), 504, /60 s/],
-    [Object.assign(new Error('x'), { stderr: 'Error: no container with name or ID "dgclaw-ana" found' }), 409, /não está rodando/],
+    [Object.assign(new Error('x'), { stderr: 'Error: no container with name or ID "iaclaw-ana" found' }), 409, /não está rodando/],
     [Object.assign(new Error('falhou'), { stderr: `boom ${VALOR}` }), 502, /Não consegui reiniciar/],
   ]) {
     const t = cenario({ reiniciar: async () => { throw erro; } });
@@ -181,7 +181,7 @@ function cli(s, args, input, extraEnv) {
   fs.writeFileSync(agentes, JSON.stringify({ versao: 1, agentes: [{ slug: 'ana', nome: 'Ana', runner: 'http://127.0.0.1:1', agente_id: 'a1', cofre_arquivo: s.cofreEnv }] }));
   return spawnSync(process.execPath, [path.join(__dirname, '..', 'bin', 'cofre.js'), ...args], {
     input: input == null ? '' : input, encoding: 'utf8',
-    env: Object.assign({}, process.env, { DGCLAW_WEB_ENV: path.join(s.raiz, 'nao-existe.env'), DGCLAW_AGENTES: agentes, DGCLAW_WEB_DATA: s.dataDir }, extraEnv || {}),
+    env: Object.assign({}, process.env, { IACLAW_WEB_ENV: path.join(s.raiz, 'nao-existe.env'), IACLAW_AGENTES: agentes, IACLAW_WEB_DATA: s.dataDir }, extraEnv || {}),
   });
 }
 
@@ -196,7 +196,7 @@ test('CLI: guardar pelo stdin, listar, aplicar (podman falso) e revogar; o valor
     assert.match(g.stdout, /guardada \(termina em 5678\)/);
     assert.ok(!(g.stdout + g.stderr).includes(VALOR));
     assert.equal(fs.readFileSync(s.cofreEnv, 'utf8'), `OPENAI_API_KEY='${VALOR}'\n`);
-    assert.match(fs.readFileSync(path.join(s.raiz, 'podman.log'), 'utf8'), /exec dgclaw-ana systemctl restart dgclaw-runner/);
+    assert.match(fs.readFileSync(path.join(s.raiz, 'podman.log'), 'utf8'), /exec iaclaw-ana systemctl restart iaclaw-runner/);
     assert.equal(JSON.parse(fs.readFileSync(s.meta, 'utf8')).chaves[0].origem, 'cli');
     assert.equal(JSON.parse(fs.readFileSync(s.meta, 'utf8')).chaves[0].cadastradaPor, 'administrador (linha de comando)');
     const l = cli(s, ['listar', 'ana', '--json']);

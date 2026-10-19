@@ -19,7 +19,7 @@ import requests
 
 API = "https://generativelanguage.googleapis.com"
 MODELO = "gemini-2.5-flash"
-UA = {"User-Agent": "DGClaw/1.0"}
+UA = {"User-Agent": "IAClaw/1.0"}
 
 
 def falha(msg):

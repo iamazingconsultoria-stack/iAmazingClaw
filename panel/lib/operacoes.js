@@ -53,7 +53,7 @@
  * aparece com a fileira cinza e o motivo escrito, e o resumo do topo diz que não
  * conseguiu ler, em vez de "tudo funcionando".
  *
- * As rotinas MARCADAS PELO DONO (dgclaw-<slug>-self-*) ficam FORA da lista do
+ * As rotinas MARCADAS PELO DONO (iaclaw-<slug>-self-*) ficam FORA da lista do
  * sistema: elas são do usuário e aparecem na aba Status (ver `rotinasDoUsuario`).
  *
  * O "o que é / pra que serve" de cada operação NÃO mora aqui: vem do CATALOGO do
@@ -89,7 +89,7 @@ const HORAS_DE_SERVICO = 48;
 /**
  * O AGRUPAMENTO POR PROPÓSITO, em linguagem de quem não é técnico.
  *
- * A chave é o sufixo da unidade (dgclaw-<slug>-<sufixo>) ou o nome que o
+ * A chave é o sufixo da unidade (iaclaw-<slug>-<sufixo>) ou o nome que o
  * pulso-status dá aos serviços ("canal (runtime)", "painel"). Operação que não
  * está aqui cai em "Outras rotinas do sistema", e isso é melhor do que encaixar à
  * força num grupo que diz outra coisa.
@@ -537,15 +537,15 @@ function quadradosDeServico({ eventos, agora, ativoAgora, ativoDesde }) {
 function buildOperacoes(config, deps = {}) {
   const SLUG = config.agentSlug || 'agente';
   const AGENT_DIR = config.agentDir;
-  const PULSO_DIR = config.pulsoDir || path.join(AGENT_DIR, '.dgclaw', 'logs', 'pulso');
+  const PULSO_DIR = config.pulsoDir || path.join(AGENT_DIR, '.iaclaw', 'logs', 'pulso');
   const executar = deps.executar || executarPadrao;
   const listarRotinas = deps.listarRotinas || (() => rotinasLib.listar(SLUG, AGENT_DIR));
   const pulsoStatus = deps.pulsoStatus || (async () => null);
   const servicoDoCanal = deps.servicoDoCanal || (() => '');
   const relogio = deps.agora || (() => Date.now());
 
-  const PREFIXO = `dgclaw-${SLUG}-`;
-  const PREFIXO_SELF = `dgclaw-${SLUG}-self-`;
+  const PREFIXO = `iaclaw-${SLUG}-`;
+  const PREFIXO_SELF = `iaclaw-${SLUG}-self-`;
 
   /** Estado agora de um serviço contínuo (ativo? desde quando?). Nunca lança. */
   async function estadoDoServico(unit) {
@@ -614,9 +614,9 @@ function buildOperacoes(config, deps = {}) {
     }
     // Sem pulso, ainda assim o agente e o painel entram, pelo nome conhecido.
     if (!processos.length) {
-      const canal = servicoDoCanal() || `dgclaw-${SLUG}.service`;
+      const canal = servicoDoCanal() || `iaclaw-${SLUG}.service`;
       adicionar({ tipo: 'servico', unit: canal, chave: 'canal (runtime)', proc: null });
-      adicionar({ tipo: 'servico', unit: `dgclaw-panel-${SLUG}.service`, chave: 'painel', proc: null });
+      adicionar({ tipo: 'servico', unit: `iaclaw-panel-${SLUG}.service`, chave: 'painel', proc: null });
     }
     // Rotinas (timers) do sistema: as do systemd, com o catálogo do pulso por cima.
     for (const r of (rot.rotinas || [])) {
@@ -847,7 +847,7 @@ function buildOperacoes(config, deps = {}) {
       return r;
     }
     if (!d || d.estado !== 'inativo') return r;
-    const canal = servicoDoCanal() || `dgclaw-${SLUG}.service`;
+    const canal = servicoDoCanal() || `iaclaw-${SLUG}.service`;
     let achou = false;
     const grupos = r.grupos.map((g) => ({
       ...g,

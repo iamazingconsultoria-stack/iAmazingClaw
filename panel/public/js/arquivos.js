@@ -20,7 +20,7 @@
 // justamente para não existirem em duas versões.
 
 (function () {
-  const BASE = window.DGCLAW_BASE || '';
+  const BASE = window.IACLAW_BASE || '';
 
   function esc(s) {
     return String(s == null ? '' : s)

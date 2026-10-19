@@ -4,7 +4,7 @@ description: Conecta o assistente IAClaw a servicos Google (Drive, Gmail, Calend
 user-invocable: true
 ---
 
-# /dgclaw:connect — Conectar servicos (Google)
+# /iaclaw:connect — Conectar servicos (Google)
 
 Liga Drive / Gmail / Google Calendar no assistente usando os **connectors
 nativos do Claude Code** (sem precisar criar projeto no Google Cloud nem mexer
@@ -46,13 +46,13 @@ Ver o estado atual:
 
 ```bash
 # o assistente roda dentro do proprio workspace
-CFG="$PWD/.dgclaw/config.sh"
-PLUGIN="$PWD/.dgclaw/plugin"; [ -d "$PLUGIN/scripts" ] || PLUGIN="${CLAUDE_PLUGIN_ROOT}"
+CFG="$PWD/.iaclaw/config.sh"
+PLUGIN="$PWD/.iaclaw/plugin"; [ -d "$PLUGIN/scripts" ] || PLUGIN="${CLAUDE_PLUGIN_ROOT}"
 bash "$PLUGIN/scripts/gmail-permissao.sh" "$CFG" estado
 ```
 
 (Se `$CFG` nao existir, voce nao esta no workspace: rode
-`bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-dgclaw.sh"`, como na skill `doctor`, e use
+`bash "${CLAUDE_PLUGIN_ROOT}/scripts/detect-iaclaw.sh"`, como na skill `doctor`, e use
 o config que ele mostrar.)
 
 **Liberar o envio** so quando o dono pedir, com as proprias palavras, numa mensagem
@@ -72,7 +72,7 @@ bash "$PLUGIN/scripts/gmail-permissao.sh" "$CFG" envio
 
 Conte a ele que vale na hora, sem reiniciar o servico, e que ele recebe um aviso de
 seguranca com a data e a hora da liberacao. O script grava a mudanca em
-`.dgclaw/logs/permissoes.log`. Se o aviso nao sair, o script diz isso na saida:
+`.iaclaw/logs/permissoes.log`. Se o aviso nao sair, o script diz isso na saida:
 repasse ao dono.
 
 **Voltar a so leitura** (quando o dono pedir, por exemplo "bloqueia o envio de
@@ -88,7 +88,7 @@ Os connectors entram quando a sessao abre. Se o dono ligou um conector com o ass
 ja rodando, a sessao viva so enxerga depois de reiniciar o agente. No servidor:
 
 ```bash
-dgclaw agente reiniciar <slug>
+iaclaw agente reiniciar <slug>
 ```
 
 ## Teste

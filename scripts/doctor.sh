@@ -1,7 +1,7 @@
 #!/bin/bash
 # doctor.sh: diagnostico e conserto de um agente IAClaw (modo servidor).
 #
-# Uso:  bash doctor.sh <.dgclaw/config.sh> [--fix]
+# Uso:  bash doctor.sh <.iaclaw/config.sh> [--fix]
 #
 # Sem --fix: checa tudo e conserta so o que e determinístico e sem risco (trust do workspace,
 # settings locais, cache needs-auth preso, watchdog do canal ausente).
@@ -15,8 +15,8 @@
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
-[ -n "$CONFIG" ] || { echo "uso: doctor.sh <.dgclaw/config.sh> [--fix]" >&2; exit 1; }
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
+[ -n "$CONFIG" ] || { echo "uso: doctor.sh <.iaclaw/config.sh> [--fix]" >&2; exit 1; }
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 FIX=0
 for a in "$@"; do [ "$a" = "--fix" ] && FIX=1; done
@@ -27,20 +27,20 @@ set +u
 source "$CONFIG"
 set -u
 
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE (esta e a config certa do agente?)}"
-WS="$DGCLAW_WORKSPACE"
-SLUG="${DGCLAW_SLUG:-$(basename "$WS")}"
-NOME="${DGCLAW_NAME:-$SLUG}"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$WS/.dgclaw/plugin}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE (esta e a config certa do agente?)}"
+WS="$IACLAW_WORKSPACE"
+SLUG="${IACLAW_SLUG:-$(basename "$WS")}"
+NOME="${IACLAW_NAME:-$SLUG}"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$WS/.iaclaw/plugin}"
 [ -d "$PLUGIN/scripts" ] || PLUGIN="$(cd "$SCRIPT_DIR/.." && pwd)"
 STATE="${TELEGRAM_STATE_DIR:-}"
 BUN_BIN_DIR="${BUN_BIN_DIR:-$HOME/.bun/bin}"
-LOGDIR="${DGCLAW_LOGS_DIR:-${DGCLAW_LOG_DIR:-$WS/.dgclaw/logs}}"
-SVC="dgclaw-${SLUG}.service"
+LOGDIR="${IACLAW_LOGS_DIR:-${IACLAW_LOG_DIR:-$WS/.iaclaw/logs}}"
+SVC="iaclaw-${SLUG}.service"
 UNIT="/etc/systemd/system/$SVC"
 
-if [ -n "${DGCLAW_CLAUDE_CONFIG_DIR:-}" ]; then
-    CFGDIR="$DGCLAW_CLAUDE_CONFIG_DIR"; PLUGENV="CLAUDE_CONFIG_DIR=$DGCLAW_CLAUDE_CONFIG_DIR"
+if [ -n "${IACLAW_CLAUDE_CONFIG_DIR:-}" ]; then
+    CFGDIR="$IACLAW_CLAUDE_CONFIG_DIR"; PLUGENV="CLAUDE_CONFIG_DIR=$IACLAW_CLAUDE_CONFIG_DIR"
 else
     CFGDIR="/root/.claude"; PLUGENV=""
 fi
@@ -131,8 +131,8 @@ I "$SVC -> liga no boot: $EN | rodando agora: $AC"
 [ "$EN" = "disabled" ] && W "nao liga sozinho no boot (pode ser escolha de custo; se quiser 24/7: systemctl enable $SVC)"
 
 # drop-in do fix do canal (o ExecStartPre pode vir do unit OU do drop-in)
-DROPIN="/etc/systemd/system/dgclaw-${SLUG}.service.d/10-dgclaw-tg-authcache.conf"
-PRESTART="$WS/.dgclaw/prestart-clear-tg-authcache.sh"
+DROPIN="/etc/systemd/system/iaclaw-${SLUG}.service.d/10-iaclaw-tg-authcache.conf"
+PRESTART="$WS/.iaclaw/prestart-clear-tg-authcache.sh"
 if [ -f "$DROPIN" ] && [ -x "$PRESTART" ]; then
     P "fix do canal instalado como drop-in"
 elif [ -f "$UNIT" ] && grep -q "prestart-clear-tg-authcache" "$UNIT"; then
@@ -158,7 +158,7 @@ fi
 # watchdog do canal (cobre o poller morrer com o servico de pe).
 # So instalamos se o servico do agente EXISTIR: sem ele, criar o vigia deixaria uma
 # unidade orfa no systemd, vigiando um agente que nao existe.
-WDTIMER="dgclaw-${SLUG}-channel-watchdog.timer"
+WDTIMER="iaclaw-${SLUG}-channel-watchdog.timer"
 # Sem Telegram nao ha bot para vigiar. Um vigia nessa situacao acha o canal morto e reinicia
 # o agente a cada 2 min, para sempre (Lara 02/10, Luna 05/10/2026). Este doctor ja foi quem
 # o reinstalou, entao aqui ele e retirado, nunca posto.
@@ -170,7 +170,7 @@ if [ -z "$STATE" ]; then
             B "vigia do canal instalado num agente sem Telegram: ele reinicia a sessao a cada 2 min -> rode o doctor com --fix (ou: bash $PLUGIN/scripts/install-channel-watchdog.sh \"$CONFIG\" --off)"
         fi
     else
-        I "sem Telegram: o vigia do canal nao se aplica (quem cuida da sessao e o dgclaw-${SLUG}-watchdog.timer)"
+        I "sem Telegram: o vigia do canal nao se aplica (quem cuida da sessao e o iaclaw-${SLUG}-watchdog.timer)"
     fi
 elif systemctl is-active --quiet "$WDTIMER" 2>/dev/null; then
     P "vigia do canal ativo (checa o bot a cada 2 min)"
@@ -210,11 +210,11 @@ fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 TITULO "4. Arquivos do agente"
-[ -f "$WS/.dgclaw/agent.json" ] && P "agent.json presente" || B "agent.json ausente (a instalacao nao chegou ao fim) -> /dgclaw:setup"
-[ -f "$WS/.dgclaw/config.sh" ]  && P "config.sh presente" || B "config.sh ausente"
-[ -f "$WS/.dgclaw/powers.json" ] && P "powers.json presente" || W "powers.json ausente (o catalogo de poderes some do painel)"
-[ -d "$WS/.dgclaw/plugin/scripts" ] && P "copia estavel do plugin presente" \
-    || B "copia estavel ausente (.dgclaw/plugin): se a pasta do plugin for limpa, os crons param"
+[ -f "$WS/.iaclaw/agent.json" ] && P "agent.json presente" || B "agent.json ausente (a instalacao nao chegou ao fim) -> /iaclaw:setup"
+[ -f "$WS/.iaclaw/config.sh" ]  && P "config.sh presente" || B "config.sh ausente"
+[ -f "$WS/.iaclaw/powers.json" ] && P "powers.json presente" || W "powers.json ausente (o catalogo de poderes some do painel)"
+[ -d "$WS/.iaclaw/plugin/scripts" ] && P "copia estavel do plugin presente" \
+    || B "copia estavel ausente (.iaclaw/plugin): se a pasta do plugin for limpa, os crons param"
 
 if head -1 "$WS/AGENT.md" 2>/dev/null | grep -q "GERADO PELO DG CLAW"; then
     P "identidade materializada no AGENT.md"
@@ -246,7 +246,7 @@ if [ -f "$WS/CLAUDE.md" ]; then
         if [ "$FIX" = "1" ] && [ -f "$PLUGIN/templates/CLAUDE.md.tmpl" ]; then
             cp -p "$WS/CLAUDE.md" "$WS/CLAUDE.md.bak-$(date +%Y%m%d)"
             { echo; sed -n '/^### O que voce ja aprendeu entra sozinho/,/^@working-memory.md/p' \
-                "$PLUGIN/templates/CLAUDE.md.tmpl" | sed "s/{{DONO}}/${DGCLAW_OWNER:-dono}/g"; } >> "$WS/CLAUDE.md"
+                "$PLUGIN/templates/CLAUDE.md.tmpl" | sed "s/{{DONO}}/${IACLAW_OWNER:-dono}/g"; } >> "$WS/CLAUDE.md"
             if grep -q "^@MEMORY.md" "$WS/CLAUDE.md"; then
                 F "secao da memoria acrescentada no fim do CLAUDE.md (backup ao lado; vale na proxima sessao)"
             else
@@ -286,7 +286,7 @@ else
             fi ;;
     esac
 fi
-if systemctl list-unit-files "dgclaw-${SLUG}-conversas-fts.timer" --no-legend 2>/dev/null | grep -q .; then
+if systemctl list-unit-files "iaclaw-${SLUG}-conversas-fts.timer" --no-legend 2>/dev/null | grep -q .; then
     I "o indice da busca e atualizado a cada 15 min (rotina conversas-fts)"
 else
     W "sem a rotina conversas-fts: o indice so anda uma vez por dia, no build das 7h -> bash $PLUGIN/scripts/install-timers.sh \"$CONFIG\""
@@ -295,7 +295,7 @@ fi
 # chave). E o que acha "aquilo que ele falou em agosto" com outras palavras. Desligada, a busca
 # em conversas continua achando pela palavra; por isso e aviso, e nao falta.
 EMB_PY="$PLUGIN/scripts/memory_index/embedder.py"
-IDX_DIR="${DGCLAW_MEMORY_INDEX_DIR:-$WS/.dgclaw/memory_index}"
+IDX_DIR="${IACLAW_MEMORY_INDEX_DIR:-$WS/.iaclaw/memory_index}"
 memoria_semantica() { # imprime "estado|texto": ligada-ok, ligada-vazia, ligada-outro, desligada
     EMB_PY="$EMB_PY" DB="$IDX_DIR/chunks.db" python3 - <<'PY' 2>&1
 import json, os, sqlite3, subprocess
@@ -329,10 +329,10 @@ if [ ! -f "$EMB_PY" ]; then
     W "memoria semantica: a copia do plugin e anterior a 05/10/2026 e nao tem o embedder.py (atualize a copia: install-core.sh bootstrap)"
 else
     MS="$(memoria_semantica)"; MS_ESTADO="${MS%%|*}"; MS_TEXTO="${MS#*|}"
-    [ "$MS_ESTADO" = "desligada" ] && [ "${DGCLAW_EMBED_PROVIDER:-}" = "off" ] && MS_ESTADO="de-proposito"
+    [ "$MS_ESTADO" = "desligada" ] && [ "${IACLAW_EMBED_PROVIDER:-}" = "off" ] && MS_ESTADO="de-proposito"
     case "$MS_ESTADO" in
         ligada-ok) P "$MS_TEXTO" ;;
-        de-proposito) I "$MS_TEXTO. Para religar, tire DGCLAW_EMBED_PROVIDER=off do config.sh" ;;
+        de-proposito) I "$MS_TEXTO. Para religar, tire IACLAW_EMBED_PROVIDER=off do config.sh" ;;
         ligada-vazia|ligada-outro)
             if [ "$FIX" = "1" ] && bash "$PLUGIN/scripts/memory-reindex.sh" "$CONFIG" >/dev/null 2>&1; then
                 MS="$(memoria_semantica)"; F "${MS#*|} (reindex rodou agora)"
@@ -347,7 +347,7 @@ else
             fi ;;
     esac
 fi
-if ! systemctl list-unit-files "dgclaw-${SLUG}-memory-reindex.timer" --no-legend 2>/dev/null | grep -q .; then
+if ! systemctl list-unit-files "iaclaw-${SLUG}-memory-reindex.timer" --no-legend 2>/dev/null | grep -q .; then
     W "sem a rotina memory-reindex: o indice da memoria semantica nao anda sozinho -> bash $PLUGIN/scripts/install-timers.sh \"$CONFIG\""
 fi
 
@@ -383,7 +383,7 @@ TITULO "5. Rotinas do dia a dia (timers)"
 # Descobertos dinamicamente, pra rotina nova aparecer sozinha sem editar o doctor.
 # Fora: os de dominio proprio (Instagram) e o vigia do canal, ja checados acima.
 mapfile -t LIFE_TIMERS < <(
-    systemctl list-unit-files "dgclaw-${SLUG}-*.timer" --no-legend 2>/dev/null \
+    systemctl list-unit-files "iaclaw-${SLUG}-*.timer" --no-legend 2>/dev/null \
         | awk '{print $1}' | grep -vE -- "-(post|comments|channel-watchdog)" | sort -u
 )
 if [ "${#LIFE_TIMERS[@]}" -eq 0 ]; then
@@ -391,7 +391,7 @@ if [ "${#LIFE_TIMERS[@]}" -eq 0 ]; then
     [ "$FIX" = "1" ] && bash "$PLUGIN/scripts/install-timers.sh" "$CONFIG" >/dev/null 2>&1 && F "rotinas instaladas"
 else
     for U in "${LIFE_TIMERS[@]}"; do
-        t="${U#dgclaw-${SLUG}-}"; t="${t%.timer}"
+        t="${U#iaclaw-${SLUG}-}"; t="${t%.timer}"
         if systemctl is-active --quiet "$U"; then
             P "rotina $t ativa"
         else
@@ -402,17 +402,17 @@ else
 fi
 
 # consolidacao simples: se ficou ligada junto com a reflexao, as duas mexem na memoria a noite
-if systemctl is-active --quiet "dgclaw-${SLUG}-consolidate.timer" 2>/dev/null \
-   && systemctl is-active --quiet "dgclaw-${SLUG}-reflection.timer" 2>/dev/null; then
+if systemctl is-active --quiet "iaclaw-${SLUG}-consolidate.timer" 2>/dev/null \
+   && systemctl is-active --quiet "iaclaw-${SLUG}-reflection.timer" 2>/dev/null; then
     W "consolidacao simples e reflexao noturna ligadas ao mesmo tempo (duas rotinas mexendo na mesma memoria)"
-    [ "$FIX" = "1" ] && systemctl disable --now "dgclaw-${SLUG}-consolidate.timer" >/dev/null 2>&1 \
+    [ "$FIX" = "1" ] && systemctl disable --now "iaclaw-${SLUG}-consolidate.timer" >/dev/null 2>&1 \
         && F "consolidacao simples desligada (quem consolida agora e a reflexao)"
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 TITULO "6. Injecao na sessao viva (o que faz os crons falarem com o agente)"
-INJ_MODE="${DGCLAW_INJECT_MODE:-tiocsti}"
-CHAN_NAME="${DGCLAW_CHANNEL_NAME:-dgclaw-${SLUG}}"
+INJ_MODE="${IACLAW_INJECT_MODE:-tiocsti}"
+CHAN_NAME="${IACLAW_CHANNEL_NAME:-iaclaw-${SLUG}}"
 I "modo de injecao: $INJ_MODE | sessao alvo: $CHAN_NAME"
 [ -f "$PLUGIN/scripts/_lib/inject.py" ] && P "_lib/inject.py presente" \
     || B "_lib/inject.py AUSENTE: as rotinas nao conseguem falar com o agente"
@@ -426,19 +426,19 @@ else
     W "sessao viva fora do ar: as rotinas nao fazem nada (e o esperado se o servico esta parado de proposito)"
 fi
 if [ "$LIVE_OK" = "1" ]; then
-    python3 "$PLUGIN/scripts/_lib/inject.py" --slug "$SLUG" --dry-run "dgclaw doctor" >/dev/null 2>&1 \
+    python3 "$PLUGIN/scripts/_lib/inject.py" --slug "$SLUG" --dry-run "iaclaw doctor" >/dev/null 2>&1 \
         && P "injecao testada em seco: achei o alvo" \
         || W "nao confirmei o alvo da injecao (cheque o modo e o nome da sessao)"
 fi
-if ( : > "/tmp/dgclaw-inject-${SLUG}.lock" ) 2>/dev/null; then
+if ( : > "/tmp/iaclaw-inject-${SLUG}.lock" ) 2>/dev/null; then
     P "trava de injecao gravavel"
 else
-    B "nao consigo escrever /tmp/dgclaw-inject-${SLUG}.lock (duas rotinas podem falar juntas e embaralhar o texto)"
+    B "nao consigo escrever /tmp/iaclaw-inject-${SLUG}.lock (duas rotinas podem falar juntas e embaralhar o texto)"
 fi
-ORPHANS=$(find /tmp -maxdepth 1 -name "dgclaw-poke-${SLUG}-*.txt" -mtime +1 2>/dev/null | wc -l)
+ORPHANS=$(find /tmp -maxdepth 1 -name "iaclaw-poke-${SLUG}-*.txt" -mtime +1 2>/dev/null | wc -l)
 if [ "$ORPHANS" -gt 0 ]; then
     if [ "$FIX" = "1" ]; then
-        find /tmp -maxdepth 1 -name "dgclaw-poke-${SLUG}-*.txt" -mtime +1 -delete 2>/dev/null
+        find /tmp -maxdepth 1 -name "iaclaw-poke-${SLUG}-*.txt" -mtime +1 -delete 2>/dev/null
         F "limpei $ORPHANS recado(s) antigo(s) esquecido(s) em /tmp"
     else
         W "$ORPHANS recado(s) antigo(s) esquecido(s) em /tmp (rode com --fix pra limpar)"
@@ -449,7 +449,7 @@ if [ "$INJ_MODE" = "tiocsti" ]; then
     case "$LEGACY" in
         0) I "o sistema so deixa injetar como root, e as rotinas rodam como root: ok" ;;
         1) I "o sistema libera a injecao pra qualquer processo" ;;
-        *) I "nao consegui ler a config do sistema; se a injecao falhar, use DGCLAW_INJECT_MODE=tmux" ;;
+        *) I "nao consegui ler a config do sistema; se a injecao falhar, use IACLAW_INJECT_MODE=tmux" ;;
     esac
     [ "$(id -u)" = "0" ] || W "doctor rodando fora do root: neste modo a injecao precisa de root"
 elif [ "$INJ_MODE" = "tmux" ]; then
@@ -458,11 +458,11 @@ fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 TITULO "7. Auto-recuperacao"
-AUTO_RECOVERY="${DGCLAW_AUTO_RECOVERY:-on}"
+AUTO_RECOVERY="${IACLAW_AUTO_RECOVERY:-on}"
 I "auto-recuperacao: $AUTO_RECOVERY (vigia da sessao + compactacao automatica $([ "$AUTO_RECOVERY" = "off" ] && echo DESLIGADOS || echo ligados))"
 for pair in "watchdog:5 min:levanta a sessao se ela cair" "auto-compact:30 min:compacta a conversa quando fica pesada"; do
     N="${pair%%:*}"; rest="${pair#*:}"; FREQ="${rest%%:*}"; DESC="${rest#*:}"
-    U="dgclaw-${SLUG}-${N}.timer"
+    U="iaclaw-${SLUG}-${N}.timer"
     [ -f "$PLUGIN/scripts/${N}.py" ] && P "script ${N}.py presente na copia estavel" \
         || B "script ${N}.py AUSENTE em $PLUGIN/scripts"
     if [ -n "$(systemctl list-unit-files "$U" --no-legend 2>/dev/null)" ]; then
@@ -492,20 +492,20 @@ for sf in ".watchdog-state.json:espera crescente do vigia" ".auto-compact-state.
         B "pasta de logs nao gravavel ($LOGDIR), entao nunca sera salvo: $SFDESC"
     fi
 done
-if [ -n "${DGCLAW_OPENROUTER_KEY:-${OPENROUTER_API_KEY:-}}" ]; then
+if [ -n "${IACLAW_OPENROUTER_KEY:-${OPENROUTER_API_KEY:-}}" ]; then
     P "OpenRouter configurado (apoio opcional do resumo; a chave nao e exibida)"
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 TITULO "8. Painel"
-if systemctl is-active --quiet "dgclaw-panel-${SLUG}.service" 2>/dev/null; then
-    PPORT=$(systemctl show "dgclaw-panel-${SLUG}.service" -p Environment --value 2>/dev/null \
-        | tr ' ' '\n' | grep '^DGCLAW_PANEL_PORT=' | cut -d= -f2)
+if systemctl is-active --quiet "iaclaw-panel-${SLUG}.service" 2>/dev/null; then
+    PPORT=$(systemctl show "iaclaw-panel-${SLUG}.service" -p Environment --value 2>/dev/null \
+        | tr ' ' '\n' | grep '^IACLAW_PANEL_PORT=' | cut -d= -f2)
     P "painel no ar (porta ${PPORT:-8300})"
 else
-    W "painel fora do ar -> /dgclaw:panel"
+    W "painel fora do ar -> /iaclaw:panel"
 fi
-if systemctl is-active --quiet "dgclaw-${SLUG}-panel.service" 2>/dev/null; then
+if systemctl is-active --quiet "iaclaw-${SLUG}-panel.service" 2>/dev/null; then
     W "o painel simples antigo (8200) ainda esta ligado; ele e substituido pelo painel completo"
 fi
 
@@ -521,10 +521,10 @@ else
     P "canal do painel instalado (tools mcp__dgchat__reply e send_file)"
     # O mcp.json e reescrito a cada boot do launch.sh. Faltar aqui quer dizer que
     # a sessao subiu por um launch anterior a 11/08/2026, sem o canal fiado.
-    if [ -f "$WS/.dgclaw/dgchat.mcp.json" ]; then
-        P "canal fiado na sessao (.dgclaw/dgchat.mcp.json)"
+    if [ -f "$WS/.iaclaw/dgchat.mcp.json" ]; then
+        P "canal fiado na sessao (.iaclaw/dgchat.mcp.json)"
     else
-        W "a sessao viva subiu SEM o canal do painel (falta .dgclaw/dgchat.mcp.json) -> reinicie $SVC pra fiar"
+        W "a sessao viva subiu SEM o canal do painel (falta .iaclaw/dgchat.mcp.json) -> reinicie $SVC pra fiar"
     fi
 fi
 if [ -z "$STATE" ]; then
@@ -533,8 +533,8 @@ fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 TITULO "9. Poderes"
-if [ -f "$WS/.dgclaw/powers.json" ]; then
-    python3 - "$WS/.dgclaw/powers.json" <<'PY'
+if [ -f "$WS/.iaclaw/powers.json" ]; then
+    python3 - "$WS/.iaclaw/powers.json" <<'PY'
 import json,subprocess,sys
 try:
     d=json.load(open(sys.argv[1]))
@@ -550,7 +550,7 @@ for p in ligados:
         if u in r.stdout:
             print(f"  [ ok ]  poder {p['id']}: rotina {u} instalada")
         else:
-            print(f"  [aviso] poder {p['id']} esta ligado mas a rotina {u} nao existe -> /dgclaw:powers install {p['id']}")
+            print(f"  [aviso] poder {p['id']} esta ligado mas a rotina {u} nao existe -> /iaclaw:powers install {p['id']}")
 PY
 else
     I "sem powers.json, entao nao ha poderes pra checar"
@@ -558,7 +558,7 @@ fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 TITULO "10. Extensoes instaladas"
-EXTDIR="$WS/.dgclaw/ext"
+EXTDIR="$WS/.iaclaw/ext"
 NEXT=0
 if [ -d "$EXTDIR" ]; then
     while IFS= read -r e; do
@@ -588,18 +588,18 @@ fi
 # Mesa de tarefas do DG Telegram (opcional, 05/10/2026): so existe pra quem tem o app, entao
 # ficar sem ela e escolha, nao falta. A chave nunca e impressa: entra no curl pela entrada
 # padrao (nem a lista de processos mostra) e so o codigo HTTP volta pra tela.
-MESA_URL="${DGCLAW_MESA_URL:-}"; MESA_KEY="${DGCLAW_MESA_KEY:-}"
+MESA_URL="${IACLAW_MESA_URL:-}"; MESA_KEY="${IACLAW_MESA_KEY:-}"
 if [ -z "$MESA_URL" ] && [ -z "$MESA_KEY" ]; then
-    I "mesa de tarefas: desligada (sem DGCLAW_MESA_URL no config; e opcional, so pra quem tem o DG Telegram)"
+    I "mesa de tarefas: desligada (sem IACLAW_MESA_URL no config; e opcional, so pra quem tem o DG Telegram)"
 elif [ -z "$MESA_URL" ] || [ -z "$MESA_KEY" ]; then
-    if [ -z "$MESA_URL" ]; then MESA_FALTA="DGCLAW_MESA_URL"; else MESA_FALTA="DGCLAW_MESA_KEY"; fi
+    if [ -z "$MESA_URL" ]; then MESA_FALTA="IACLAW_MESA_URL"; else MESA_FALTA="IACLAW_MESA_KEY"; fi
     B "mesa de tarefas pela metade: falta $MESA_FALTA no config.sh, e sem as duas o agente nao usa a mesa -> docs/MESA-DE-TAREFAS.md"
 else
     MESA_HTTP=$(printf 'Authorization: Bearer %s\n' "$MESA_KEY" \
         | curl -s --noproxy '*' -m 8 -o /dev/null -w '%{http_code}' -H @- "${MESA_URL%/}?agente=${SLUG}" 2>/dev/null)
     case "$MESA_HTTP" in
         200) P "mesa de tarefas configurada e respondendo (GET $MESA_URL deu 200)" ;;
-        401) B "mesa de tarefas: o DG Telegram recusou a chave (401, revogada ou errada) -> crie outra em /settings/api-keys com Agente dono = $SLUG e troque DGCLAW_MESA_KEY no config.sh" ;;
+        401) B "mesa de tarefas: o DG Telegram recusou a chave (401, revogada ou errada) -> crie outra em /settings/api-keys com Agente dono = $SLUG e troque IACLAW_MESA_KEY no config.sh" ;;
         404) B "mesa de tarefas: $MESA_URL deu 404 (endereco errado? o certo termina em /api/v1/tarefas)" ;;
         503) W "mesa de tarefas: o DG Telegram respondeu 503, o banco da mesa nao abriu la (o motivo esta no campo erro da resposta)" ;;
         000|"") W "mesa de tarefas: ninguem respondeu em $MESA_URL em 8 s (DG Telegram fora do ar, ou endereco errado)" ;;
@@ -614,20 +614,20 @@ else
         200) P "quadro de avisos da equipe respondendo (GET $AVISOS_URL/injecao deu 200)" ;;
         404) W "quadro de avisos: $AVISOS_URL/injecao deu 404 (o DG Telegram desta maquina ainda nao tem o quadro?)" ;;
         000|"") W "quadro de avisos: ninguem respondeu em $AVISOS_URL em 8 s" ;;
-        *) W "quadro de avisos: GET $AVISOS_URL/injecao deu HTTP $AV_HTTP (o esperado e 200; o motivo fica em .dgclaw/logs/avisos.log)" ;;
+        *) W "quadro de avisos: GET $AVISOS_URL/injecao deu HTTP $AV_HTTP (o esperado e 200; o motivo fica em .iaclaw/logs/avisos.log)" ;;
     esac
     # O hook que traz os avisos: vem do hooks.json do plugin quando o plugin esta habilitado no
     # Claude, ou do .claude/settings.json do workspace (instalacao a mao). Sem nenhum dos dois, o
     # agente posta mas nao le o que os outros postam.
-    if grep -qs '"dgclaw@[^"]*": *true' "$CFGDIR/settings.json" && grep -qs 'avisos' "$PLUGIN/hooks/hooks.json"; then
+    if grep -qs '"iaclaw@[^"]*": *true' "$CFGDIR/settings.json" && grep -qs 'avisos' "$PLUGIN/hooks/hooks.json"; then
         P "o hook do quadro de avisos esta ligado (hooks.json do plugin)"
     elif grep -qs 'avisos.py' "$WS/.claude/settings.json"; then
         P "o hook do quadro de avisos esta ligado (.claude/settings.json do workspace)"
     else
         W "o hook do quadro de avisos nao esta ligado: o agente posta, mas nao recebe o que os outros postam -> docs/QUADRO-DE-AVISOS.md, secao Ligar o hook"
     fi
-    if [ -s "$WS/.dgclaw/logs/avisos.log" ]; then
-        I "  ultima linha do log do quadro: $(tail -1 "$WS/.dgclaw/logs/avisos.log" | cut -c1-160)"
+    if [ -s "$WS/.iaclaw/logs/avisos.log" ]; then
+        I "  ultima linha do log do quadro: $(tail -1 "$WS/.iaclaw/logs/avisos.log" | cut -c1-160)"
     fi
     # Mesa ligada mas CLAUDE.md de antes da regra: o agente tem a chave e nao sabe quando usar.
     for SECAO in "Mesa de tarefas" "Quadro de avisos da equipe"; do
@@ -637,7 +637,7 @@ else
         if [ "$FIX" = "1" ] && grep -q "^## $SECAO" "$PLUGIN/templates/CLAUDE.md.tmpl" 2>/dev/null; then
             [ -f "$WS/CLAUDE.md.bak-$(date +%Y%m%d)-mesa" ] || cp -p "$WS/CLAUDE.md" "$WS/CLAUDE.md.bak-$(date +%Y%m%d)-mesa"
             { echo; SECAO="$SECAO" awk '/^## /{f=(index($0, "## " ENVIRON["SECAO"]) == 1)} f' "$PLUGIN/templates/CLAUDE.md.tmpl" \
-                | sed "s/{{DONO}}/${DGCLAW_OWNER:-dono}/g"; } >> "$WS/CLAUDE.md"
+                | sed "s/{{DONO}}/${IACLAW_OWNER:-dono}/g"; } >> "$WS/CLAUDE.md"
             [ "$WS_OWNER" != "root" ] && chown "$WS_OWNER:" "$WS/CLAUDE.md" 2>/dev/null
             F "secao $SECAO acrescentada no fim do CLAUDE.md (backup ao lado; vale na proxima leitura)"
         fi
@@ -674,5 +674,5 @@ if [ "$bad" -eq 0 ]; then
 fi
 echo ">> ainda faltam $bad item(ns) acima."
 [ "$FIX" = "0" ] && echo "   muitos deles eu conserto sozinho: rode de novo com --fix."
-echo "   se travar, /dgclaw:report manda um diagnostico sanitizado pro autor."
+echo "   se travar, /iaclaw:report manda um diagnostico sanitizado pro autor."
 exit 1

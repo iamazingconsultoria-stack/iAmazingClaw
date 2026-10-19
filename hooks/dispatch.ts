@@ -5,7 +5,7 @@
 // máquina onde o plugin está habilitado. No v0.1 isso vazava os hooks bash pra
 // qualquer sessão (e quebraria no Windows). Este dispatcher corrige:
 //
-//   - Sessão num workspace IAClaw MODO SERVIDOR (tem .dgclaw/config.sh, Linux)
+//   - Sessão num workspace IAClaw MODO SERVIDOR (tem .iaclaw/config.sh, Linux)
 //     → repassa pro hook bash original do v0.1 (comportamento intacto).
 //   - Qualquer outra sessão (outros projetos, Windows/Mac, modo local — que usa
 //     hooks project-scoped no .claude/settings.json do workspace)
@@ -21,7 +21,7 @@ const SCRIPT_BY_EVENT: Record<string, string[]> = {
   "user-prompt": ["bash", "memory-recall.sh"],
   "post-tool": ["bash", "log-reply.sh"],
   "session-start": ["bash", "session-context.sh"],
-  // quadro de avisos da equipe (opcional; o script sai calado sem DGCLAW_MESA_URL)
+  // quadro de avisos da equipe (opcional; o script sai calado sem IACLAW_MESA_URL)
   "avisos": ["python3", "avisos.py"],
   "avisos-reset": ["python3", "avisos.py", "reset"],
 };
@@ -33,7 +33,7 @@ async function main() {
   if (!script || process.platform === "win32") return;
 
   // workspace: env do serviço v0.1 ganha; senão o cwd da sessão (do hook input)
-  let ws = process.env.DGCLAW_WORKSPACE ?? "";
+  let ws = process.env.IACLAW_WORKSPACE ?? "";
   if (!ws) {
     try {
       ws = JSON.parse(stdin).cwd ?? "";
@@ -45,14 +45,14 @@ async function main() {
   ws = resolve(ws);
 
   // marcador do modo servidor v0.1; fora dele, este hook não existe
-  if (!existsSync(join(ws, ".dgclaw", "config.sh"))) return;
+  if (!existsSync(join(ws, ".iaclaw", "config.sh"))) return;
 
   const [interp, file, ...args] = script;
   const proc = Bun.spawn([interp, resolve(import.meta.dir, file), ...args], {
     stdin: new TextEncoder().encode(stdin),
     stdout: "pipe",
     stderr: "ignore",
-    env: { ...process.env, DGCLAW_WORKSPACE: ws },
+    env: { ...process.env, IACLAW_WORKSPACE: ws },
   });
   const out = await new Response(proc.stdout).text();
   await proc.exited;

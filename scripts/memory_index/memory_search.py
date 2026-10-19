@@ -2,7 +2,7 @@
 """memory_search.py (IAClaw) — Pre-turn semantic memory hook (HippoRAG-inspired).
 
 Versao GENERALIZADA: sem hardcode de nome/paths de workspace e SEM acoplamento a
-vault externo (fora da persona). Tudo sai do contrato de env do IAClaw (DGCLAW_*).
+vault externo (fora da persona). Tudo sai do contrato de env do IAClaw (IACLAW_*).
 
 Pipeline (lado LEITURA do indice semantico):
   1. detect_triggers(context) — Haiku extrai palavras/conceitos incomuns (~$0.001-0.002)
@@ -31,13 +31,13 @@ Uso CLI (chamado pelo hook UserPromptSubmit / crons):
   → imprime JSON {recall, triggers, chunks_found, skipped, reason, duration_ms}
 
 Envs (contrato IAClaw):
-  DGCLAW_EMBED_PROVIDER   auto | local | gemini | off (ver embedder.py)
+  IACLAW_EMBED_PROVIDER   auto | local | gemini | off (ver embedder.py)
   GEMINI_API_KEY          so para o provedor gemini
-  DGCLAW_WORKSPACE        raiz do workspace da persona (<ws>)
-  DGCLAW_MEMORY_INDEX_DIR dir do indice (default "<ws>/.dgclaw/memory_index")
-  DGCLAW_NAME             nome da persona (default "a assistente")
-  DGCLAW_OWNER            nome do dono (default "o dono")
-  DGCLAW_CLAUDE_BIN/CLAUDE_BIN  binario claude (default: PATH 'claude', senao ~/.local/bin/claude)
+  IACLAW_WORKSPACE        raiz do workspace da persona (<ws>)
+  IACLAW_MEMORY_INDEX_DIR dir do indice (default "<ws>/.iaclaw/memory_index")
+  IACLAW_NAME             nome da persona (default "a assistente")
+  IACLAW_OWNER            nome do dono (default "o dono")
+  IACLAW_CLAUDE_BIN/CLAUDE_BIN  binario claude (default: PATH 'claude', senao ~/.local/bin/claude)
 """
 
 import json
@@ -58,12 +58,12 @@ def env(name, default=""):
     return os.environ.get(name, default)
 
 
-WORKSPACE = Path(env("DGCLAW_WORKSPACE") or os.getcwd())
-INDEX_DIR = Path(env("DGCLAW_MEMORY_INDEX_DIR") or (WORKSPACE / ".dgclaw" / "memory_index"))
+WORKSPACE = Path(env("IACLAW_WORKSPACE") or os.getcwd())
+INDEX_DIR = Path(env("IACLAW_MEMORY_INDEX_DIR") or (WORKSPACE / ".iaclaw" / "memory_index"))
 DB_PATH = INDEX_DIR / "chunks.db"
 
-NAME = env("DGCLAW_NAME", "a assistente")
-OWNER = env("DGCLAW_OWNER", "o dono")
+NAME = env("IACLAW_NAME", "a assistente")
+OWNER = env("IACLAW_OWNER", "o dono")
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import embedder  # noqa: E402
@@ -74,7 +74,7 @@ EMBED_DIM = embedder.DIM
 def _claude_bin() -> str:
     """Binario claude: env override, senao 'claude' no PATH, senao ~/.local/bin/claude.
     Generalizado: nada de path absoluto fixo."""
-    cb = env("DGCLAW_CLAUDE_BIN") or env("CLAUDE_BIN")
+    cb = env("IACLAW_CLAUDE_BIN") or env("CLAUDE_BIN")
     if cb:
         return cb
     found = shutil.which("claude")

@@ -8,10 +8,10 @@
 //   3. gravação atômica (temporário + rename): no meio do caminho, quem lê vê o
 //      arquivo velho INTEIRO, e uma falha no meio deixa o original intacto;
 //   4. o arquivo continua com as permissões de antes;
-//   5. a versão anterior vai para .dgclaw/backups/memoria/ (as 20 últimas) e a
-//      edição fica anotada em .dgclaw/logs/edicoes-memoria.jsonl.
+//   5. a versão anterior vai para .iaclaw/backups/memoria/ (as 20 últimas) e a
+//      edição fica anotada em .iaclaw/logs/edicoes-memoria.jsonl.
 //
-// No fim, se o express estiver instalado (ou DGCLAW_TEST_NODE_PATH apontar para um
+// No fim, se o express estiver instalado (ou IACLAW_TEST_NODE_PATH apontar para um
 // node_modules com ele), sobe o painel de verdade numa porta local e repete as
 // recusas principais por HTTP, que é por onde um navegador pediria.
 //
@@ -48,8 +48,8 @@ escrever('memory/relacoes.json', '{"dono":{"nome":"Paulo"}}');
 escrever('memory/2026-09-30.md', '# Diário\n\nfoi um dia calmo\n');
 escrever('memory/secreto.md', 'não pode abrir\n');
 escrever('LAWS.md', '# Leis\n', 0o444);
-escrever('.dgclaw/cofre.chave', 'CHAVE-MESTRA-DE-TESTE');
-escrever('.dgclaw/cofre/segredos/x.enc', 'blob');
+escrever('.iaclaw/cofre.chave', 'CHAVE-MESTRA-DE-TESTE');
+escrever('.iaclaw/cofre/segredos/x.enc', 'blob');
 escrever('.claude/projects/s.jsonl', '{}');
 fs.writeFileSync(path.join(FORA, 'alvo.md'), 'segredo de fora do agente');
 fs.symlinkSync(path.join(FORA, 'alvo.md'), path.join(RAIZ, 'memory', 'atalho.md'));
@@ -60,8 +60,8 @@ const { isPathAllowed } = buildSanitizer(config);
 
 console.log('\nLeitura: o que NÃO pode abrir');
 for (const [p, porque] of [
-  ['.dgclaw/cofre.chave', 'a chave mestra do cofre'],
-  ['.dgclaw/cofre/segredos/x.enc', 'segredo cifrado do cofre'],
+  ['.iaclaw/cofre.chave', 'a chave mestra do cofre'],
+  ['.iaclaw/cofre/segredos/x.enc', 'segredo cifrado do cofre'],
   ['.claude/projects/s.jsonl', 'transcript da sessão'],
   ['../' + path.basename(FORA) + '/alvo.md', 'fora do agentDir por ../'],
   [path.join(FORA, 'alvo.md'), 'fora do agentDir por caminho absoluto'],
@@ -100,7 +100,7 @@ const lida = mem.ler('working-memory.md').corpo;
 for (const [p, porque] of [
   ['../' + path.basename(FORA) + '/alvo.md', 'fora do agentDir'],
   ['memory/secreto.md', 'blockedFiles'],
-  ['.dgclaw/cofre.chave', 'o cofre'],
+  ['.iaclaw/cofre.chave', 'o cofre'],
   ['memory/atalho.md', 'link simbólico para fora'],
   ['LAWS.md', 'lei imutável'],
   ['AGENT.md', 'fora da lista de editáveis'],
@@ -109,7 +109,7 @@ for (const [p, porque] of [
   ok(r.status >= 400 && r.status < 500, `gravar ${p} é recusado (${porque}) com ${r.status}`);
 }
 ok(fs.readFileSync(path.join(FORA, 'alvo.md'), 'utf8') === 'segredo de fora do agente', 'o arquivo de fora continua intacto');
-ok(fs.readFileSync(path.join(RAIZ, '.dgclaw/cofre.chave'), 'utf8') === 'CHAVE-MESTRA-DE-TESTE', 'a chave do cofre continua intacta');
+ok(fs.readFileSync(path.join(RAIZ, '.iaclaw/cofre.chave'), 'utf8') === 'CHAVE-MESTRA-DE-TESTE', 'a chave do cofre continua intacta');
 {
   const r = mem.gravar({ path: 'working-memory.md', conteudo: 'x', versaoLida: '' });
   ok(r.status === 400, 'sem versão lida, recusa (400)');
@@ -143,8 +143,8 @@ console.log('\nGravação: sucesso, cópia, registro e permissões');
   ok((fs.statSync(path.join(RAIZ, 'MEMORY.md')).mode & 0o777) === 0o640, 'as permissões do original (640) foram mantidas');
   ok(!fs.readdirSync(RAIZ).some((f) => f.includes('.painel-')), 'nenhum temporário sobrou na pasta');
   const backup = path.join(RAIZ, r.corpo.backup);
-  ok(fs.existsSync(backup) && fs.readFileSync(backup, 'utf8') === atual.conteudo, 'a versão anterior foi guardada em .dgclaw/backups/memoria/');
-  const log = fs.readFileSync(path.join(RAIZ, '.dgclaw/logs/edicoes-memoria.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+  ok(fs.existsSync(backup) && fs.readFileSync(backup, 'utf8') === atual.conteudo, 'a versão anterior foi guardada em .iaclaw/backups/memoria/');
+  const log = fs.readFileSync(path.join(RAIZ, '.iaclaw/logs/edicoes-memoria.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
   const ult = log[log.length - 1];
   ok(ult.path === 'MEMORY.md' && ult.versaoDepois === r.corpo.versao, 'a edição foi anotada no registro');
   ok(!JSON.stringify(log).includes('corrigido pelo dono'), 'o registro guarda o quê e quando, nunca o conteúdo');
@@ -165,18 +165,18 @@ console.log('\nGravação: sucesso, cópia, registro e permissões');
     const r = mem.gravar({ path: 'memory/preferencias.md', conteudo: `- versão ${i}\n`, versaoLida: versao }, { agora: new Date(Date.UTC(2026, 9, 1, 12, 0, i)) });
     versao = r.corpo.versao;
   }
-  const copias = fs.readdirSync(path.join(RAIZ, '.dgclaw/backups/memoria')).filter((f) => f.startsWith('memory__preferencias.md.'));
+  const copias = fs.readdirSync(path.join(RAIZ, '.iaclaw/backups/memoria')).filter((f) => f.startsWith('memory__preferencias.md.'));
   ok(copias.length === 20, `25 gravações guardam só as 20 últimas cópias (ficaram ${copias.length})`);
 }
 
 // ─── por HTTP, com o painel de verdade ───────────────────────────────────────
 async function porHttp() {
-  const nodePath = process.env.DGCLAW_TEST_NODE_PATH || process.env.NODE_PATH || '';
+  const nodePath = process.env.IACLAW_TEST_NODE_PATH || process.env.NODE_PATH || '';
   try {
     if (nodePath) require(path.join(nodePath, 'express'));
     else require.resolve('express');
   } catch {
-    console.log('\nPor HTTP: PULADO (o express não está instalado aqui; rode `npm install` no panel ou passe DGCLAW_TEST_NODE_PATH=<node_modules>)');
+    console.log('\nPor HTTP: PULADO (o express não está instalado aqui; rode `npm install` no panel ou passe IACLAW_TEST_NODE_PATH=<node_modules>)');
     return;
   }
   console.log('\nPor HTTP (o painel de verdade, numa porta local)');
@@ -184,7 +184,7 @@ async function porHttp() {
   fs.writeFileSync(cfgPath, JSON.stringify({ agentName: 'Teste', agentSlug: 'teste', agentDir: RAIZ, authSalt: 'sal-de-teste', blockedFiles: ['memory/secreto.md'] }));
   const porta = 18000 + Math.floor(Math.random() * 1500);
   const servidor = spawn(process.execPath, [path.join(path.dirname(new URL(import.meta.url).pathname), 'server.js')], {
-    env: { ...process.env, DGCLAW_PANEL_CONFIG: cfgPath, DGCLAW_PANEL_PORT: String(porta), DGCLAW_PANEL_PASSWORD: 'senha-teste', DGCLAW_PANEL_HOST: '127.0.0.1', NODE_PATH: nodePath },
+    env: { ...process.env, IACLAW_PANEL_CONFIG: cfgPath, IACLAW_PANEL_PORT: String(porta), IACLAW_PANEL_PASSWORD: 'senha-teste', IACLAW_PANEL_HOST: '127.0.0.1', NODE_PATH: nodePath },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   let saida = '';
@@ -199,14 +199,14 @@ async function porHttp() {
     ok(cookie.startsWith('dash_token='), 'entrou com a senha');
     const pedir = (url, opcoes = {}) => fetch(base + url, { ...opcoes, headers: { ...(opcoes.headers || {}), Cookie: cookie } });
 
-    const cofre = await pedir('/api/memory/file?path=' + encodeURIComponent('.dgclaw/cofre.chave'));
+    const cofre = await pedir('/api/memory/file?path=' + encodeURIComponent('.iaclaw/cofre.chave'));
     const cofreTexto = await cofre.text();
     ok(cofre.status === 403 && !cofreTexto.includes('CHAVE-MESTRA'), 'a rota ANTIGA /api/memory/file não entrega mais a chave do cofre');
-    const segredo = await pedir('/api/memory/file?path=' + encodeURIComponent('.dgclaw/cofre/segredos/x.enc'));
+    const segredo = await pedir('/api/memory/file?path=' + encodeURIComponent('.iaclaw/cofre/segredos/x.enc'));
     ok(segredo.status === 403, 'nem o segredo cifrado');
     const atalho = await pedir('/api/memory/file?path=' + encodeURIComponent('memory/atalho.md'));
     ok(atalho.status === 403 && !(await atalho.text()).includes('segredo de fora'), 'nem segue link simbólico para fora');
-    const nova = await pedir('/api/memoria/arquivo?path=' + encodeURIComponent('.dgclaw/cofre.chave'));
+    const nova = await pedir('/api/memoria/arquivo?path=' + encodeURIComponent('.iaclaw/cofre.chave'));
     ok(nova.status === 403, 'a rota nova recusa o cofre também');
 
     const leitura = await (await pedir('/api/memoria/arquivo?path=working-memory.md')).json();

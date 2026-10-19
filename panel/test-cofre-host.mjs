@@ -44,7 +44,7 @@ const antes = arvore(RAIZ);
 const cofre = buildCofre(config);
 ok(cofre.modoHost === true, 'o config.cofreNomesArquivo liga o modo host');
 ok(JSON.stringify(arvore(RAIZ)) === JSON.stringify(antes), 'buildCofre não criou pasta nem arquivo (sem chave mestra, sem pasta de cofre)');
-ok(!fs.existsSync(path.join(AGENTE, '.dgclaw')), 'a casa do agente continua sem .dgclaw/cofre nem cofre.chave');
+ok(!fs.existsSync(path.join(AGENTE, '.iaclaw')), 'a casa do agente continua sem .iaclaw/cofre nem cofre.chave');
 
 console.log('\nOs nomes vêm do arquivo');
 {
@@ -68,7 +68,7 @@ for (const [nome, r] of [
   ['aplicar', cofre.aplicar()],
   ['materializar', cofre.materializar()],
 ]) {
-  ok(r.status === 409 && /IAClaw Web/.test(r.erro) && /endereço do IAClaw/.test(r.howToFix) && /dgclaw agente cofre/.test(r.howToFix), `${nome}: 409 com o caminho certo em português`);
+  ok(r.status === 409 && /IAClaw Web/.test(r.erro) && /endereço do IAClaw/.test(r.howToFix) && /iaclaw agente cofre/.test(r.howToFix), `${nome}: 409 com o caminho certo em português`);
   ok(!JSON.stringify(r).includes(VALOR), `${nome}: o valor não volta na resposta`);
 }
 ok(JSON.stringify(arvore(RAIZ).filter((p) => p !== NOMES)) === JSON.stringify(antes), 'depois de tudo isso, nenhum arquivo ou pasta novos (só o cofre-nomes do teste)');

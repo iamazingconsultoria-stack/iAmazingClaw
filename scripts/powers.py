@@ -6,7 +6,7 @@ powers.json e a fonte da verdade lida por DOIS consumidores:
   - os crons (checam `enabled` antes de mexer em qualquer coisa de um poder)
   - o painel robusto (mostra a aba travada/ativa conforme `enabled`)
 
-Local: $DGCLAW_WORKSPACE/.dgclaw/powers.json
+Local: $IACLAW_WORKSPACE/.iaclaw/powers.json
        (ou via --file <path>)
 
 Comandos:
@@ -28,8 +28,8 @@ def powers_file():
     for i, a in enumerate(sys.argv):
         if a == "--file" and i + 1 < len(sys.argv):
             return Path(sys.argv[i + 1])
-    ws = os.environ.get("DGCLAW_WORKSPACE", os.getcwd())
-    return Path(ws) / ".dgclaw" / "powers.json"
+    ws = os.environ.get("IACLAW_WORKSPACE", os.getcwd())
+    return Path(ws) / ".iaclaw" / "powers.json"
 
 
 PF = powers_file()
@@ -102,7 +102,7 @@ def main():
         if not p:
             print(f"poder desconhecido: {pid}", file=sys.stderr); sys.exit(1)
         p["enabled"] = False
-        p["locked_reason"] = "Desativado pelo dono. Reative com /dgclaw:powers install " + pid
+        p["locked_reason"] = "Desativado pelo dono. Reative com /iaclaw:powers install " + pid
         save(d)
         print(json.dumps(p, ensure_ascii=False)); return
 

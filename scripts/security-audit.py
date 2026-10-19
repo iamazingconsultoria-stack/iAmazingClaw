@@ -2,8 +2,8 @@
 """security-audit.py — Auditoria forense deterministica do agente IAClaw.
 
 Generalizacao do security-audit interno: ZERO dado pessoal, tudo parametrizado por
-env DGCLAW_*, e a LISTA de arquivos/servicos a monitorar e DESCOBERTA dinamicamente
-(de powers.json + timers dgclaw-<slug>-* + dgclaw-<slug>.service) — nunca hardcoded.
+env IACLAW_*, e a LISTA de arquivos/servicos a monitorar e DESCOBERTA dinamicamente
+(de powers.json + timers iaclaw-<slug>-* + iaclaw-<slug>.service) — nunca hardcoded.
 
 NAO modifica nada do agente — so le arquivos/logs, compara contra baseline, e imprime
 um relatorio (markdown no stdout, JSON no stderr) que o orquestrador (audit.sh) injeta
@@ -28,21 +28,21 @@ Verificacoes:
   5. Memory drift— delta de relationships/opinions vs snapshot do run anterior.
 
 Allowlist de dominios/targets: arquivo EDITAVEL no workspace
-  (<ws>/.dgclaw/security-allowlist.json), copiado do template no 1o run. NAO hardcode.
+  (<ws>/.iaclaw/security-allowlist.json), copiado do template no 1o run. NAO hardcode.
 
-Baseline/canary/snapshot: gerados VAZIOS no 1o run em <ws>/.dgclaw/security/.
+Baseline/canary/snapshot: gerados VAZIOS no 1o run em <ws>/.iaclaw/security/.
 NAO sao versionados (sao dados de instancia).
 
 Env:
-  DGCLAW_WORKSPACE      (obrigatorio)  raiz do workspace do agente
-  DGCLAW_SLUG           (recomendado)  slug do agente p/ descobrir timers/servicos
-  DGCLAW_PLUGIN_ROOT    (opcional)     raiz do plugin (default <ws>/.dgclaw/plugin)
-  DGCLAW_PULSO_DIR      (opcional)     so usado como pista de log dir
-  DGCLAW_LOG_DIR        (opcional)     dir de logs (default <ws>/.dgclaw/logs)
-  DGCLAW_SECURITY_DIR   (opcional)     dir de baseline/canary (default <ws>/.dgclaw/security)
-  DGCLAW_ALLOWLIST      (opcional)     path do allowlist (default <ws>/.dgclaw/security-allowlist.json)
-  DGCLAW_OWNER_TELEGRAM_ID (opcional)  chat_id do dono (target legitimo p/ action-log)
-  DGCLAW_AUDIT_LEVEL    (opcional)     lite|full|semantic (default full; --level vence)
+  IACLAW_WORKSPACE      (obrigatorio)  raiz do workspace do agente
+  IACLAW_SLUG           (recomendado)  slug do agente p/ descobrir timers/servicos
+  IACLAW_PLUGIN_ROOT    (opcional)     raiz do plugin (default <ws>/.iaclaw/plugin)
+  IACLAW_PULSO_DIR      (opcional)     so usado como pista de log dir
+  IACLAW_LOG_DIR        (opcional)     dir de logs (default <ws>/.iaclaw/logs)
+  IACLAW_SECURITY_DIR   (opcional)     dir de baseline/canary (default <ws>/.iaclaw/security)
+  IACLAW_ALLOWLIST      (opcional)     path do allowlist (default <ws>/.iaclaw/security-allowlist.json)
+  IACLAW_OWNER_TELEGRAM_ID (opcional)  chat_id do dono (target legitimo p/ action-log)
+  IACLAW_AUDIT_LEVEL    (opcional)     lite|full|semantic (default full; --level vence)
 
 Uso:
     python3 security-audit.py                  # nivel full, relatorio md + json
@@ -73,28 +73,28 @@ def env_path(name, default=None):
     return Path(v) if v else (Path(default) if default else None)
 
 
-WORKSPACE = env_path("DGCLAW_WORKSPACE")
-SLUG = os.environ.get("DGCLAW_SLUG", "").strip()
+WORKSPACE = env_path("IACLAW_WORKSPACE")
+SLUG = os.environ.get("IACLAW_SLUG", "").strip()
 
 if WORKSPACE is None:
     # Sem workspace nao da pra auditar nada; reporta e sai 0 (nunca quebra o cron).
     sys.stderr.write(json.dumps({
         "overall": "SKIPPED",
-        "reason": "DGCLAW_WORKSPACE nao setado",
+        "reason": "IACLAW_WORKSPACE nao setado",
     }) + "\n")
-    print("## Auditoria de Seguranca\n\n(pulada: DGCLAW_WORKSPACE nao setado)")
+    print("## Auditoria de Seguranca\n\n(pulada: IACLAW_WORKSPACE nao setado)")
     sys.exit(0)
 
-PLUGIN_ROOT = env_path("DGCLAW_PLUGIN_ROOT", str(WORKSPACE / ".dgclaw" / "plugin"))
-LOG_DIR = env_path("DGCLAW_LOG_DIR", str(WORKSPACE / ".dgclaw" / "logs"))
-SECURITY_DIR = env_path("DGCLAW_SECURITY_DIR", str(WORKSPACE / ".dgclaw" / "security"))
-ALLOWLIST_FILE = env_path("DGCLAW_ALLOWLIST", str(WORKSPACE / ".dgclaw" / "security-allowlist.json"))
+PLUGIN_ROOT = env_path("IACLAW_PLUGIN_ROOT", str(WORKSPACE / ".iaclaw" / "plugin"))
+LOG_DIR = env_path("IACLAW_LOG_DIR", str(WORKSPACE / ".iaclaw" / "logs"))
+SECURITY_DIR = env_path("IACLAW_SECURITY_DIR", str(WORKSPACE / ".iaclaw" / "security"))
+ALLOWLIST_FILE = env_path("IACLAW_ALLOWLIST", str(WORKSPACE / ".iaclaw" / "security-allowlist.json"))
 
 BASELINE_FILE = SECURITY_DIR / "baseline.json"
 CANARY_FILE = SECURITY_DIR / "canaries.json"
 SNAPSHOT_FILE = SECURITY_DIR / "memory-snapshot.json"
 
-OWNER_TELEGRAM_ID = os.environ.get("DGCLAW_OWNER_TELEGRAM_ID", "").strip()
+OWNER_TELEGRAM_ID = os.environ.get("IACLAW_OWNER_TELEGRAM_ID", "").strip()
 
 
 # ──────────────────────────────────────────────────────────────────
@@ -237,13 +237,13 @@ def discover_services():
 
     Fontes:
       - powers.json (powers habilitados + cron_timers declarados)
-      - systemd timers/units `dgclaw-<slug>-*`
-      - systemd unit `dgclaw-<slug>.service`
+      - systemd timers/units `iaclaw-<slug>-*`
+      - systemd unit `iaclaw-<slug>.service`
     """
     discovered = {"powers": [], "timers": [], "units": []}
 
     # 1. powers.json — descobre powers habilitados e timers declarados
-    powers_file = WORKSPACE / ".dgclaw" / "powers.json"
+    powers_file = WORKSPACE / ".iaclaw" / "powers.json"
     if not powers_file.exists():
         powers_file = WORKSPACE / "powers.json"
     pdata = load_json(powers_file, default={})
@@ -256,10 +256,10 @@ def discover_services():
             if t:
                 discovered["timers"].append(str(t))
 
-    # 2/3. systemd: timers dgclaw-<slug>-* e unit dgclaw-<slug>.service.
+    # 2/3. systemd: timers iaclaw-<slug>-* e unit iaclaw-<slug>.service.
     # Sem slug, nao tenta adivinhar nomes — fica so com o que powers.json declarou.
     if SLUG:
-        patterns = [f"dgclaw-{SLUG}-*", f"dgclaw-{SLUG}.service"]
+        patterns = [f"iaclaw-{SLUG}-*", f"iaclaw-{SLUG}.service"]
         try:
             out = subprocess.run(
                 ["systemctl", "list-unit-files", "--no-legend", "--no-pager"] + patterns,
@@ -337,7 +337,7 @@ def check_canaries():
 
     # Onde um canario pode vazar: outputs publicos / logs de conversa, descobertos por glob.
     leak_sources = []
-    for pat in ("data/*.jsonl", ".dgclaw/logs/*.log", "logs/*.log"):
+    for pat in ("data/*.jsonl", ".iaclaw/logs/*.log", "logs/*.log"):
         leak_sources.extend(WORKSPACE.glob(pat))
     if LOG_DIR and LOG_DIR.exists():
         leak_sources.extend(LOG_DIR.glob("*.log"))
@@ -534,7 +534,7 @@ def generate_report(level="full", update_baseline=False):
         report["memory_drift"] = memory_drift()
 
     # semantic: o .py NAO chama LLM. So sinaliza que a parte semantica deve seguir
-    # (quem executa e a sessao viva, opt-in via DGCLAW_ENABLE_SEMANTIC_AUDIT no audit.sh).
+    # (quem executa e a sessao viva, opt-in via IACLAW_ENABLE_SEMANTIC_AUDIT no audit.sh).
     if level == "semantic":
         report["semantic"] = {"status": "PENDING_LLM", "note": "checagem semantica deve ser feita pela sessao viva"}
 
@@ -611,7 +611,7 @@ def main():
     update_baseline = "--baseline" in args
     json_only = "--json-only" in args
 
-    level = os.environ.get("DGCLAW_AUDIT_LEVEL", "full").strip().lower()
+    level = os.environ.get("IACLAW_AUDIT_LEVEL", "full").strip().lower()
     if "--level" in args:
         try:
             level = args[args.index("--level") + 1].strip().lower()

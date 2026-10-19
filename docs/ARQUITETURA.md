@@ -32,8 +32,8 @@ arquivos e memória. O chat fica em `/a/<nome>`. O Admin tem a conversa `/a/admi
 ## Admin e agentes de trabalho
 
 O Admin é uma sessão normal de Claude Code ou Codex com permissão de administrador da VPS.
-Sua pasta de trabalho é `/opt/dgclaw/admin`, e a autenticação aproveita o login existente no root.
-Ele executa a CLI `dgclaw` para criar e cuidar dos agentes. Não recebe canais externos.
+Sua pasta de trabalho é `/opt/iaclaw/admin`, e a autenticação aproveita o login existente no root.
+Ele executa a CLI `iaclaw` para criar e cuidar dos agentes. Não recebe canais externos.
 
 Cada agente de trabalho tem um container Podman, uma identidade, uma casa de arquivos e sua
 própria configuração de acesso ao provedor. Dentro do container, a casa é `/home/agente`.
@@ -67,18 +67,18 @@ O contrato está em [Primeiro agente pelo Admin](../web/docs/PRIMEIRO-AGENTE.md)
 
 | Local ou serviço | Responsabilidade |
 | --- | --- |
-| `/opt/dgclaw/app` | Código instalado |
-| `/opt/dgclaw/admin` | Pasta de trabalho do Admin |
-| `/etc/dgclaw` | Configurações, registro de agentes e segredos protegidos |
-| `/var/lib/dgclaw` | Dados do Web e casas dos agentes |
-| `/var/log/dgclaw` | Registros de instalação e funcionamento |
-| `dgclaw-web` | Interface web e API autenticada |
-| `dgclaw-admin` | Execução da sessão administradora |
-| `dgclaw-imagem` | Construção da imagem dos agentes, quando solicitada |
-| `dgclaw-firewall` | Regras de isolamento da rede dos agentes |
+| `/opt/iaclaw/app` | Código instalado |
+| `/opt/iaclaw/admin` | Pasta de trabalho do Admin |
+| `/etc/iaclaw` | Configurações, registro de agentes e segredos protegidos |
+| `/var/lib/iaclaw` | Dados do Web e casas dos agentes |
+| `/var/log/iaclaw` | Registros de instalação e funcionamento |
+| `iaclaw-web` | Interface web e API autenticada |
+| `iaclaw-admin` | Execução da sessão administradora |
+| `iaclaw-imagem` | Construção da imagem dos agentes, quando solicitada |
+| `iaclaw-firewall` | Regras de isolamento da rede dos agentes |
 | `caddy` | HTTPS e encaminhamento para o Web |
 
-O registro `/etc/dgclaw/agentes.json` informa ao Web quais agentes existem e onde ficam seus
+O registro `/etc/iaclaw/agentes.json` informa ao Web quais agentes existem e onde ficam seus
 serviços. Tokens e senhas não pertencem a esse registro. Os pedidos do primeiro agente ficam
 na pasta privada de dados do Web, com permissão restrita, e não expõem logs pela API.
 

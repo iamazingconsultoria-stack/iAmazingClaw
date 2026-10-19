@@ -10,11 +10,11 @@
 // diz de onde tirou cada um. Aqui só se desenha. O que a rota mandar como `null` (não
 // medido) aparece como "não consegui ver", nunca como zero.
 //
-// Não depende de nenhum outro script do painel além de window.DGCLAW_BASE, para
+// Não depende de nenhum outro script do painel além de window.IACLAW_BASE, para
 // poder ser levado à mão a painéis instalados antes de 01/10/2026.
 
 (function () {
-  const BASE = window.DGCLAW_BASE || '';
+  const BASE = window.IACLAW_BASE || '';
 
   function esc(s) {
     return String(s == null ? '' : s)

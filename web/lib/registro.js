@@ -69,7 +69,7 @@ function criarRegistro({ caminho, log }) {
       st = fs.statSync(caminho);
     } catch (e) {
       assinatura = 'ausente';
-      falha(`Não achei o registro de agentes em ${caminho} (${e.code || e.name}). Rode o instalador do IAClaw para criá-lo ou aponte DGCLAW_AGENTES para o arquivo certo.`);
+      falha(`Não achei o registro de agentes em ${caminho} (${e.code || e.name}). Rode o instalador do IAClaw para criá-lo ou aponte IACLAW_AGENTES para o arquivo certo.`);
       return;
     }
     const nova = `${st.mtimeMs}:${st.size}`;

@@ -86,7 +86,7 @@ function listaPt(xs: string[]): string {
 }
 
 export function caminhoDoCatalogo(): string {
-  return process.env.DGCLAW_CATALOGO?.trim() || CATALOGO_PADRAO;
+  return process.env.IACLAW_CATALOGO?.trim() || CATALOGO_PADRAO;
 }
 
 export function carregar(arquivo: string = caminhoDoCatalogo()): Catalogo {

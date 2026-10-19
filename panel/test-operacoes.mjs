@@ -154,7 +154,7 @@ console.log('\nServiço contínuo (fica de pé o tempo todo)');
 
 // ─── o módulo inteiro, com systemd falso ─────────────────────────────────────
 const RAIZ = fs.mkdtempSync(path.join(os.tmpdir(), 'operacoes-teste-'));
-fs.mkdirSync(path.join(RAIZ, '.dgclaw', 'logs', 'pulso'), { recursive: true });
+fs.mkdirSync(path.join(RAIZ, '.iaclaw', 'logs', 'pulso'), { recursive: true });
 const SLUG = 'teste';
 
 function linhaDoDiario(unit, t, id, jobResult = 'done', jobType = 'start') {
@@ -177,27 +177,27 @@ function montar({ diario, stderr = '', semJournal = false, rotinas }) {
     agora: () => AGORA,
     listarRotinas: async () => ({ rotinas, inconsistencias: [] }),
     pulsoStatus: async () => ({ processos: [
-      { nome: 'canal (runtime)', kind: 'servico', unit: `dgclaw-${SLUG}.service`, grupo: 'runtime', crit: 'alta', oQueE: 'O agente em si.', praQueServe: 'É o processo onde ele pensa.' },
-      { nome: 'heartbeat', kind: 'timer', unit: `dgclaw-${SLUG}-heartbeat.timer`, grupo: 'vida', crit: 'media', oQueE: 'O batimento.', praQueServe: 'Cutuca o agente.' },
+      { nome: 'canal (runtime)', kind: 'servico', unit: `iaclaw-${SLUG}.service`, grupo: 'runtime', crit: 'alta', oQueE: 'O agente em si.', praQueServe: 'É o processo onde ele pensa.' },
+      { nome: 'heartbeat', kind: 'timer', unit: `iaclaw-${SLUG}-heartbeat.timer`, grupo: 'vida', crit: 'media', oQueE: 'O batimento.', praQueServe: 'Cutuca o agente.' },
     ] }),
   });
 }
 
 const ROTINAS = [
-  { unit: `dgclaw-${SLUG}-heartbeat.timer`, nome: 'heartbeat', tipo: 'vida', ativo: true, horario: 'cada:30min', quando: 'a cada 30 minutos', proxima: null, ultima: null, descricao: '' },
-  { unit: `dgclaw-${SLUG}-self-resumo.timer`, nome: 'resumo', tipo: 'marcada', ativo: true, horario: '*-*-* 09:00:00', quando: 'todo dia às 09:00', proxima: null, ultima: null, descricao: 'resumo do dia', recado: 'manda o resumo' },
+  { unit: `iaclaw-${SLUG}-heartbeat.timer`, nome: 'heartbeat', tipo: 'vida', ativo: true, horario: 'cada:30min', quando: 'a cada 30 minutos', proxima: null, ultima: null, descricao: '' },
+  { unit: `iaclaw-${SLUG}-self-resumo.timer`, nome: 'resumo', tipo: 'marcada', ativo: true, horario: '*-*-* 09:00:00', quando: 'todo dia às 09:00', proxima: null, ultima: null, descricao: 'resumo do dia', recado: 'manda o resumo' },
 ];
 
 console.log('\nO módulo inteiro (systemd falso)');
 {
-  const hb = `dgclaw-${SLUG}-heartbeat.service`;
+  const hb = `iaclaw-${SLUG}-heartbeat.service`;
   const diario = [];
   for (let t = AGORA - 6 * 30 * MIN; t < AGORA; t += 30 * MIN) {
     diario.push(linhaDoDiario(hb, t, ID.COMECOU), linhaDoDiario(hb, t + 1000, ID.TERMINOU));
   }
   const dia = new Date(AGORA);
   const nove = new Date(dia.getFullYear(), dia.getMonth(), dia.getDate(), 9, 0).getTime();
-  diario.push(linhaDoDiario(`dgclaw-${SLUG}-self-resumo.service`, nove, ID.COMECOU), linhaDoDiario(`dgclaw-${SLUG}-self-resumo.service`, nove + 4000, ID.FALHOU_AO_RODAR, 'failed'));
+  diario.push(linhaDoDiario(`iaclaw-${SLUG}-self-resumo.service`, nove, ID.COMECOU), linhaDoDiario(`iaclaw-${SLUG}-self-resumo.service`, nove + 4000, ID.FALHOU_AO_RODAR, 'failed'));
 
   const r = await montar({ diario, rotinas: ROTINAS }).retrato();
   const todas = r.grupos.flatMap((g) => g.operacoes);
@@ -210,7 +210,7 @@ console.log('\nO módulo inteiro (systemd falso)');
   ok(r.resumo.estado === 'ok' && r.resumo.frase === 'Tudo funcionando', 'tudo verde no sistema: "Tudo funcionando"');
 }
 {
-  const hb = `dgclaw-${SLUG}-heartbeat.service`;
+  const hb = `iaclaw-${SLUG}-heartbeat.service`;
   const diario = [linhaDoDiario(hb, AGORA - 10 * MIN, ID.COMECOU), linhaDoDiario(hb, AGORA - 10 * MIN + 1000, ID.FALHOU_AO_RODAR, 'failed')];
   const r = await montar({ diario, rotinas: ROTINAS }).retrato();
   ok(r.resumo.estado === 'atencao' && /1 operação pede atenção: O batimento/.test(r.resumo.frase), `com o batimento falhando, a frase diz qual (${r.resumo.frase})`);
@@ -238,7 +238,7 @@ console.log('\nO diagnóstico de saúde vence o "de pé" do agente');
     executar, agora: () => AGORA, diagnostico,
     listarRotinas: async () => ({ rotinas: ROTINAS, inconsistencias: [] }),
     pulsoStatus: async () => ({ processos: [
-      { nome: 'canal (runtime)', kind: 'servico', unit: `dgclaw-${SLUG}.service`, grupo: 'runtime', crit: 'alta', oQueE: 'O agente em si.', praQueServe: 'x' },
+      { nome: 'canal (runtime)', kind: 'servico', unit: `iaclaw-${SLUG}.service`, grupo: 'runtime', crit: 'alta', oQueE: 'O agente em si.', praQueServe: 'x' },
     ] }),
   });
   const achar = (r) => r.grupos.flatMap((g) => g.operacoes).find((o) => o.chave === 'canal (runtime)');

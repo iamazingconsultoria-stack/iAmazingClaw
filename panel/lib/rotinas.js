@@ -9,11 +9,11 @@
  *
  * Duas familias, mesmo lugar:
  *   - rotinas de VIDA: as que o plugin instala junto com o agente (reflexao noturna,
- *     auditoria, batimento, pulso). Nome `dgclaw-<slug>-<coisa>`.
+ *     auditoria, batimento, pulso). Nome `iaclaw-<slug>-<coisa>`.
  *   - rotinas MARCADAS pelo agente: as que ele mesmo cria quando o dono pede, pelo
- *     persona-cron-mgr.py. Nome `dgclaw-<slug>-self-<coisa>`.
+ *     persona-cron-mgr.py. Nome `iaclaw-<slug>-self-<coisa>`.
  *
- * O manifesto (.dgclaw/self-crons.json) entra so pra enfeitar: dele vem o RECADO que o
+ * O manifesto (.iaclaw/self-crons.json) entra so pra enfeitar: dele vem o RECADO que o
  * agente vai receber quando a rotina disparar. Se o manifesto discordar do systemd, quem
  * manda e o systemd, e a diferenca e reportada em `inconsistencias` em vez de escondida.
  */
@@ -102,7 +102,7 @@ function paraISO(texto) {
  * O `list-timers --output=json` ja entrega microssegundos desde 1970 pros dois tipos.
  */
 async function horarios(slug) {
-  const bruto = (await systemctl(['list-timers', `dgclaw-${slug}-*`, '--all', '--output=json', '--no-pager'])).saida;
+  const bruto = (await systemctl(['list-timers', `iaclaw-${slug}-*`, '--all', '--output=json', '--no-pager'])).saida;
   const mapa = {};
   let lista;
   try {
@@ -191,7 +191,7 @@ function horario(mapa) {
 
 /** Lê o manifesto dos crons que o proprio agente marcou (só pra pegar o recado e a descricao). */
 function lerManifesto(workspace) {
-  const arq = path.join(workspace, '.dgclaw', 'self-crons.json');
+  const arq = path.join(workspace, '.iaclaw', 'self-crons.json');
   let bruto;
   try {
     bruto = fs.readFileSync(arq, 'utf8');
@@ -242,7 +242,7 @@ function listar(slug, workspace) {
 async function listarAgora(slug, workspace) {
   if (!slug) return { rotinas: [], inconsistencias: [], erro: 'agente sem slug na config do painel' };
 
-  const lista = await systemctl(['list-unit-files', `dgclaw-${slug}-*.timer`, '--no-legend', '--no-pager']);
+  const lista = await systemctl(['list-unit-files', `iaclaw-${slug}-*.timer`, '--no-legend', '--no-pager']);
   if (lista.falhou) return { rotinas: [], inconsistencias: [], total: 0, erro: lista.motivo };
   const units = lista.saida.split('\n')
     .map((l) => l.trim().split(/\s+/)[0])
@@ -250,7 +250,7 @@ async function listarAgora(slug, workspace) {
 
   const manifesto = lerManifesto(workspace);
   const [quando, props] = await Promise.all([horarios(slug), propriedadesEmLote(units)]);
-  const prefixoSelf = `dgclaw-${slug}-self-`;
+  const prefixoSelf = `iaclaw-${slug}-self-`;
   const rotinas = [];
   const vistas = new Set();
 
@@ -258,7 +258,7 @@ async function listarAgora(slug, workspace) {
     const mapa = props[unit] || {};
     const base = unit.replace(/\.timer$/, '');
     const marcada = base.startsWith(prefixoSelf);
-    const nomeCurto = marcada ? base.slice(prefixoSelf.length) : base.slice(`dgclaw-${slug}-`.length);
+    const nomeCurto = marcada ? base.slice(prefixoSelf.length) : base.slice(`iaclaw-${slug}-`.length);
     if (marcada) vistas.add(nomeCurto);
     const doManifesto = marcada ? (manifesto[nomeCurto] || {}) : {};
     const spec = horario(mapa);

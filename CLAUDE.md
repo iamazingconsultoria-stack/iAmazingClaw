@@ -9,7 +9,7 @@ contém o procedimento de instalação.
 | Caminho | Conteúdo |
 | --- | --- |
 | `install.sh`, `lib/` | Instalador e funções de administração |
-| `bin/dgclaw` | CLI de administração dos agentes |
+| `bin/iaclaw` | CLI de administração dos agentes |
 | `runner/` | Execução de sessões Claude Code e Codex |
 | `web/` | Interface web, autenticação e chat |
 | `panel/` | Configurações e recursos de cada agente |
@@ -21,7 +21,7 @@ contém o procedimento de instalação.
 
 A [arquitetura](docs/ARQUITETURA.md) descreve o funcionamento e os limites entre os componentes.
 `tests/rodar.sh` executa as baterias automatizadas. Os testes do instalador usam uma raiz temporária
-(`DGCLAW_RAIZ`) e substitutos dos comandos do sistema.
+(`IACLAW_RAIZ`) e substitutos dos comandos do sistema.
 
 ## Contexto de uso
 

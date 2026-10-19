@@ -48,7 +48,7 @@ function painelFalso() {
 async function cenario(extra) {
   const painel = painelFalso();
   const porta = await painel.ouvir();
-  const dirTmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'dgclaw-proxy-'));
+  const dirTmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'iaclaw-proxy-'));
   const arquivoProxy = path.join(dirTmp, 'proxy.txt');
   fs.writeFileSync(arquivoProxy, `${VALOR_PROXY}\n`);
   const agentes = [
@@ -75,20 +75,20 @@ test('proxy: sem sessão não passa (401 para API, 302 para navegador)', async (
   } finally { await s.fechar(); }
 });
 
-test('proxy: apaga X-DGClaw-* do navegador (em qualquer caixa) e acrescenta os dois certos', async () => {
+test('proxy: apaga X-IAClaw-* do navegador (em qualquer caixa) e acrescenta os dois certos', async () => {
   const s = await cenario();
   try {
-    const r = await s.t.c.get('/p/ana/api/estado?x=1', { headers: { 'X-DGClaw-Proxy': 'forjado', 'x-dgclaw-usuario': 'invasor', 'X-DGCLAW-PROXY': 'forjado2', Accept: 'application/json' } });
+    const r = await s.t.c.get('/p/ana/api/estado?x=1', { headers: { 'X-IAClaw-Proxy': 'forjado', 'x-iaclaw-usuario': 'invasor', 'X-IACLAW-PROXY': 'forjado2', Accept: 'application/json' } });
     assert.equal(r.status, 200);
     assert.equal(r.headers['x-do-painel'], 'sim', 'cabeçalhos do painel passam');
     assert.match(r.headers['set-cookie'][0], /^dash=1/);
     const v = s.painel.visto[0];
     assert.equal(v.url, '/p/ana/api/estado?x=1', 'o caminho segue inteiro, com o prefixo do painel');
-    assert.equal(v.headers['x-dgclaw-proxy'], VALOR_PROXY);
-    assert.equal(v.headers['x-dgclaw-usuario'], 'dono');
+    assert.equal(v.headers['x-iaclaw-proxy'], VALOR_PROXY);
+    assert.equal(v.headers['x-iaclaw-usuario'], 'dono');
     assert.ok(!Object.values(v.headers).some((h) => String(h).includes('forjado') || String(h).includes('invasor')));
     assert.equal(v.headers['x-forwarded-for'], '127.0.0.1');
-    assert.ok(!(v.headers.cookie || '').includes('dgclaw_sessao'), 'o cookie de sessão do Web não vai para o painel');
+    assert.ok(!(v.headers.cookie || '').includes('iaclaw_sessao'), 'o cookie de sessão do Web não vai para o painel');
   } finally { await s.fechar(); }
 });
 
@@ -179,11 +179,11 @@ test('proxy: WebSocket (upgrade) passa com os mesmos cabeçalhos de confiança e
       req.on('error', (e) => resolve({ erro: e.code }));
       req.end();
     });
-    const ok = await abre({ Cookie: cookie, Origin: `http://127.0.0.1:${s.t.porta}`, 'X-DGClaw-Proxy': 'forjado' });
+    const ok = await abre({ Cookie: cookie, Origin: `http://127.0.0.1:${s.t.porta}`, 'X-IAClaw-Proxy': 'forjado' });
     assert.equal(ok.status, 101); assert.equal(ok.eco, 'eco:oi');
     const up = s.painel.visto.find((v) => v.metodo === 'UPGRADE');
-    assert.equal(up.headers['x-dgclaw-proxy'], VALOR_PROXY);
-    assert.equal(up.headers['x-dgclaw-usuario'], 'dono');
+    assert.equal(up.headers['x-iaclaw-proxy'], VALOR_PROXY);
+    assert.equal(up.headers['x-iaclaw-usuario'], 'dono');
     const semSessao = await abre({ Origin: `http://127.0.0.1:${s.t.porta}` });
     assert.notEqual(semSessao.status, 101);
     const origemRuim = await abre({ Cookie: cookie, Origin: 'https://mal.com' });

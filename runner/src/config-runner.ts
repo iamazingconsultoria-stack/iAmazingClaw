@@ -199,7 +199,7 @@ function exigir(nome: string): string {
     log.erro(
       "config",
       `a variável ${nome} não veio no ambiente deste processo`,
-      `conferir o EnvironmentFile da unidade (systemctl cat dgclaw-agent-<slug>) — ` +
+      `conferir o EnvironmentFile da unidade (systemctl cat iaclaw-agent-<slug>) — ` +
         `o runner não adivinha qual agente ele serve, e subir com um default aqui seria ` +
         `servir o agente errado em silêncio`,
     );

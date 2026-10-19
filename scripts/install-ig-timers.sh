@@ -2,27 +2,27 @@
 # install-ig-timers.sh — Cria/remove os timers systemd do PODER INSTAGRAM (IAClaw).
 #
 # Deriva os horarios do `schedule` do instagram.json (default 8h/13h/19h). Cria:
-#   dgclaw-<slug>-post-8h.timer    OnCalendar 08:00   -> dgclaw-post.sh ... 8h
-#   dgclaw-<slug>-post-13h.timer   OnCalendar 13:00   -> dgclaw-post.sh ... 13h
-#   dgclaw-<slug>-post-19h.timer   OnCalendar 19:00   -> dgclaw-post.sh ... 19h
-#   dgclaw-<slug>-comments.timer   10/30min apos cada post + de hora em hora
-#                                                        -> dgclaw-comentarios.sh
+#   iaclaw-<slug>-post-8h.timer    OnCalendar 08:00   -> iaclaw-post.sh ... 8h
+#   iaclaw-<slug>-post-13h.timer   OnCalendar 13:00   -> iaclaw-post.sh ... 13h
+#   iaclaw-<slug>-post-19h.timer   OnCalendar 19:00   -> iaclaw-post.sh ... 19h
+#   iaclaw-<slug>-comments.timer   10/30min apos cada post + de hora em hora
+#                                                        -> iaclaw-comentarios.sh
 #
 # Cada .service: User= e HOME= do DONO DA PASTA DO AGENTE (root no plugin classico, `agente` na
 #   v1; ver scripts/_lib/dono_agente.py), IS_SANDBOX=1, TZ=America/Sao_Paulo
 #   (TZ obrigatorio: sem ele OnCalendar dispara em UTC e os horarios saem errados).
-# ExecStart aponta pra $DGCLAW_PLUGIN_ROOT/scripts/cron/ (caminho estavel).
+# ExecStart aponta pra $IACLAW_PLUGIN_ROOT/scripts/cron/ (caminho estavel).
 #
 # Ao final marca o poder:  powers.py enable instagram --timers <nomes criados>
 #
 # Uso:
-#   sudo bash install-ig-timers.sh <.dgclaw/config.sh>            # instala + ativa
-#   sudo bash install-ig-timers.sh <.dgclaw/config.sh> --off      # remove + disable
-#   sudo bash install-ig-timers.sh <.dgclaw/config.sh> --tz <TZ>  # timezone custom
+#   sudo bash install-ig-timers.sh <.iaclaw/config.sh>            # instala + ativa
+#   sudo bash install-ig-timers.sh <.iaclaw/config.sh> --off      # remove + disable
+#   sudo bash install-ig-timers.sh <.iaclaw/config.sh> --tz <TZ>  # timezone custom
 
 set -euo pipefail
 
-CONFIG="${1:?Uso: install-ig-timers.sh <.dgclaw/config.sh> [--off] [--tz TZ]}"
+CONFIG="${1:?Uso: install-ig-timers.sh <.iaclaw/config.sh> [--off] [--tz TZ]}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 
 MODE="install"
@@ -39,18 +39,18 @@ done
 
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-SLUG="$DGCLAW_SLUG"
-WS="$DGCLAW_WORKSPACE"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$WS/.dgclaw/plugin}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+SLUG="$IACLAW_SLUG"
+WS="$IACLAW_WORKSPACE"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$WS/.iaclaw/plugin}"
 ABS_CONFIG="$(readlink -f "$CONFIG")"
 # Pasta das units; em producao e a do systemd, nos testes aponta para uma pasta falsa.
-UNIT_DIR="${DGCLAW_SYSTEMD_DIR:-/etc/systemd/system}"
+UNIT_DIR="${IACLAW_SYSTEMD_DIR:-/etc/systemd/system}"
 # O ajudante vem do lugar deste proprio script, nao de $PLUGIN: na v1 o plugin fica fora do
-# workspace (/opt/dgclaw/app) e $PLUGIN depende do config.sh, que pode estar velho.
+# workspace (/opt/iaclaw/app) e $PLUGIN depende do config.sh, que pode estar velho.
 DONO_PY="$(dirname "${BASH_SOURCE[0]}")/_lib/dono_agente.py"
-IG_JSON="$WS/.dgclaw/instagram.json"
+IG_JSON="$WS/.iaclaw/instagram.json"
 CRON_DIR="$PLUGIN/scripts/cron"
 
 # Lista de timers que este script gerencia (preenchida abaixo).
@@ -67,10 +67,10 @@ devolver_ao_dono() {
 # ---------- modo OFF: parar/remover tudo e travar o poder ----------
 if [ "$MODE" = "off" ]; then
     echo "==> desativando poder instagram para ${SLUG}"
-    for unit in "${UNIT_DIR}"/dgclaw-"${SLUG}"-post-*.timer \
-                "${UNIT_DIR}"/dgclaw-"${SLUG}"-post-*.service \
-                "${UNIT_DIR}"/dgclaw-"${SLUG}"-comments.timer \
-                "${UNIT_DIR}"/dgclaw-"${SLUG}"-comments.service; do
+    for unit in "${UNIT_DIR}"/iaclaw-"${SLUG}"-post-*.timer \
+                "${UNIT_DIR}"/iaclaw-"${SLUG}"-post-*.service \
+                "${UNIT_DIR}"/iaclaw-"${SLUG}"-comments.timer \
+                "${UNIT_DIR}"/iaclaw-"${SLUG}"-comments.service; do
         [ -e "$unit" ] || continue
         base="$(basename "$unit")"
         if [[ "$base" == *.timer ]]; then
@@ -79,8 +79,8 @@ if [ "$MODE" = "off" ]; then
         rm -f "$unit"
     done
     systemctl daemon-reload
-    python3 "$PLUGIN/scripts/powers.py" --file "$WS/.dgclaw/powers.json" disable instagram || true
-    devolver_ao_dono "$WS/.dgclaw/powers.json"
+    python3 "$PLUGIN/scripts/powers.py" --file "$WS/.iaclaw/powers.json" disable instagram || true
+    devolver_ao_dono "$WS/.iaclaw/powers.json"
     echo "==> timers removidos e poder instagram travado (abas POSTS/FOLLOWERS voltam a travar)."
     echo "    Dados preservados (data/posts.jsonl, persona/followers/, etc)."
     exit 0
@@ -109,12 +109,12 @@ UNIT_DONO="$(python3 "$DONO_PY" unidade --ws "$WS")" || {
     exit 1
 }
 
-mkdir -p "$WS/.dgclaw/logs"
-devolver_ao_dono "$WS/.dgclaw" "$WS/.dgclaw/logs"
+mkdir -p "$WS/.iaclaw/logs"
+devolver_ao_dono "$WS/.iaclaw" "$WS/.iaclaw/logs"
 
 make_post_unit() {
     local label="$1" hhmm="$2"   # label ex: 8h ; hhmm ex: 08:00
-    cat > "${UNIT_DIR}/dgclaw-${SLUG}-post-${label}.service" <<EOF
+    cat > "${UNIT_DIR}/iaclaw-${SLUG}-post-${label}.service" <<EOF
 [Unit]
 Description=IAClaw Instagram post ${label}: ${SLUG}
 
@@ -124,9 +124,9 @@ ${UNIT_DONO}
 Environment=IS_SANDBOX=1
 Environment=TZ=${TZ_VAL}
 WorkingDirectory=${WS}
-ExecStart=/bin/bash ${CRON_DIR}/dgclaw-post.sh ${ABS_CONFIG} ${label}
+ExecStart=/bin/bash ${CRON_DIR}/iaclaw-post.sh ${ABS_CONFIG} ${label}
 EOF
-    cat > "${UNIT_DIR}/dgclaw-${SLUG}-post-${label}.timer" <<EOF
+    cat > "${UNIT_DIR}/iaclaw-${SLUG}-post-${label}.timer" <<EOF
 [Unit]
 Description=IAClaw Instagram post ${label} (timer): ${SLUG}
 
@@ -137,7 +137,7 @@ Persistent=true
 [Install]
 WantedBy=timers.target
 EOF
-    TIMER_NAMES+=("dgclaw-${SLUG}-post-${label}.timer")
+    TIMER_NAMES+=("iaclaw-${SLUG}-post-${label}.timer")
 }
 
 # Monta os timers de post + acumula gatilhos de comentarios (10/30min apos cada post).
@@ -155,7 +155,7 @@ done
 COMMENT_ONCALENDAR+=("*-*-* *:05:00")
 
 # ---------- timer de comentarios (multiplos OnCalendar) ----------
-cat > "${UNIT_DIR}/dgclaw-${SLUG}-comments.service" <<EOF
+cat > "${UNIT_DIR}/iaclaw-${SLUG}-comments.service" <<EOF
 [Unit]
 Description=IAClaw Instagram comentarios: ${SLUG}
 
@@ -165,7 +165,7 @@ ${UNIT_DONO}
 Environment=IS_SANDBOX=1
 Environment=TZ=${TZ_VAL}
 WorkingDirectory=${WS}
-ExecStart=/bin/bash ${CRON_DIR}/dgclaw-comentarios.sh ${ABS_CONFIG}
+ExecStart=/bin/bash ${CRON_DIR}/iaclaw-comentarios.sh ${ABS_CONFIG}
 EOF
 
 {
@@ -180,8 +180,8 @@ EOF
     echo
     echo "[Install]"
     echo "WantedBy=timers.target"
-} > "${UNIT_DIR}/dgclaw-${SLUG}-comments.timer"
-TIMER_NAMES+=("dgclaw-${SLUG}-comments.timer")
+} > "${UNIT_DIR}/iaclaw-${SLUG}-comments.timer"
+TIMER_NAMES+=("iaclaw-${SLUG}-comments.timer")
 
 # ---------- ativar ----------
 systemctl daemon-reload
@@ -190,11 +190,11 @@ for tm in "${TIMER_NAMES[@]}"; do
 done
 
 echo "==> timers de Instagram instalados e ativos:"
-systemctl list-timers "dgclaw-${SLUG}-post-*" "dgclaw-${SLUG}-comments*" --no-pager 2>/dev/null | head -12 || true
+systemctl list-timers "iaclaw-${SLUG}-post-*" "iaclaw-${SLUG}-comments*" --no-pager 2>/dev/null | head -12 || true
 
 # ---------- marcar o poder como ativo ----------
 TIMERS_CSV=$(IFS=,; echo "${TIMER_NAMES[*]}")
-python3 "$PLUGIN/scripts/powers.py" --file "$WS/.dgclaw/powers.json" enable instagram --timers "$TIMERS_CSV"
-devolver_ao_dono "$WS/.dgclaw/powers.json"
+python3 "$PLUGIN/scripts/powers.py" --file "$WS/.iaclaw/powers.json" enable instagram --timers "$TIMERS_CSV"
+devolver_ao_dono "$WS/.iaclaw/powers.json"
 echo "==> poder instagram ativado (abas POSTS/FOLLOWERS destravadas no painel)."
 echo "    timers: $TIMERS_CSV"

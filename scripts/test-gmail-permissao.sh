@@ -13,9 +13,9 @@ FALHAS=0
 ok()     { echo "✅ $1"; }
 falhou() { echo "❌ $1" >&2; FALHAS=$((FALHAS + 1)); }
 
-RAIZ="$(mktemp -d /tmp/dgclaw-gmail-XXXXXX)"
+RAIZ="$(mktemp -d /tmp/iaclaw-gmail-XXXXXX)"
 trap 'rm -rf "$RAIZ"' EXIT
-mkdir -p "$RAIZ/scripts" "$RAIZ/ws/.dgclaw"
+mkdir -p "$RAIZ/scripts" "$RAIZ/ws/.iaclaw"
 cp "$AQUI/gmail-permissao.sh" "$RAIZ/scripts/"
 cat > "$RAIZ/scripts/notify-owner.sh" <<'N'
 #!/bin/bash
@@ -25,10 +25,10 @@ N
 export FAKE_AVISOS="$RAIZ/avisos.txt"
 S="$RAIZ/scripts/gmail-permissao.sh"
 WS="$RAIZ/ws"
-CFG="$WS/.dgclaw/config.sh"
-echo "DGCLAW_WORKSPACE=\"$WS\"" > "$CFG"
+CFG="$WS/.iaclaw/config.sh"
+echo "IACLAW_WORKSPACE=\"$WS\"" > "$CFG"
 SET="$WS/.claude/settings.local.json"
-export DGCLAW_GMAIL_SEM_AVISO=1
+export IACLAW_GMAIL_SEM_AVISO=1
 
 py() { python3 -c "import json,sys; d=json.load(open('$SET')); $1"; }
 conta() { py "print(sum(1 for r in d['permissions']['deny'] if r.startswith('mcp__claude_ai_Gmail__')))"; }
@@ -88,21 +88,21 @@ bash "$S" "$CFG" talvez >/dev/null 2>&1; [ "$?" = 2 ] && ok "acao invalida sai 2
 bash "$S" "$RAIZ/nao-existe.sh" estado >/dev/null 2>&1; [ "$?" != 0 ] && ok "config inexistente falha" || falhou "config inexistente"
 
 # 9. registro gravado
-LOG="$WS/.dgclaw/logs/permissoes.log"
+LOG="$WS/.iaclaw/logs/permissoes.log"
 [ -s "$LOG" ] && grep -qE '^\[[0-9-]+ [0-9:]+\] gmail: ' "$LOG" && ok "registro gravado com data" || falhou "registro gravado"
 
 # 10. aviso: pulado, enviado, falha
 echo '{}' > "$SET"; bash "$S" "$CFG" leitura >/dev/null; rm -f "$FAKE_AVISOS"
 bash "$S" "$CFG" envio >/dev/null
-[ ! -e "$FAKE_AVISOS" ] && ok "DGCLAW_GMAIL_SEM_AVISO=1 pula o aviso" || falhou "aviso nao foi pulado"
+[ ! -e "$FAKE_AVISOS" ] && ok "IACLAW_GMAIL_SEM_AVISO=1 pula o aviso" || falhou "aviso nao foi pulado"
 bash "$S" "$CFG" leitura >/dev/null
-(unset DGCLAW_GMAIL_SEM_AVISO; bash "$S" "$CFG" envio >/dev/null)
+(unset IACLAW_GMAIL_SEM_AVISO; bash "$S" "$CFG" envio >/dev/null)
 grep -q "Aviso de seguranca" "$FAKE_AVISOS" 2>/dev/null && ok "avisa o dono ao liberar envio" || falhou "nao avisou o dono"
 N=$(wc -l < "$FAKE_AVISOS")
-(unset DGCLAW_GMAIL_SEM_AVISO; bash "$S" "$CFG" envio >/dev/null)
+(unset IACLAW_GMAIL_SEM_AVISO; bash "$S" "$CFG" envio >/dev/null)
 [ "$(wc -l < "$FAKE_AVISOS")" = "$N" ] && ok "sem mudanca, sem novo aviso" || falhou "avisou sem mudanca"
 bash "$S" "$CFG" leitura >/dev/null
-(unset DGCLAW_GMAIL_SEM_AVISO; FAKE_NOTIFY_FALHA=1 bash "$S" "$CFG" envio >/dev/null 2>"$RAIZ/err2.txt"; echo $? > "$RAIZ/rc")
+(unset IACLAW_GMAIL_SEM_AVISO; FAKE_NOTIFY_FALHA=1 bash "$S" "$CFG" envio >/dev/null 2>"$RAIZ/err2.txt"; echo $? > "$RAIZ/rc")
 [ "$(cat "$RAIZ/rc")" = 0 ] && grep -q "NAO saiu" "$RAIZ/err2.txt" && grep -q "FALHA ao avisar" "$LOG" \
     && ok "falha do aviso: segue, diz na saida e registra" || falhou "falha do aviso"
 

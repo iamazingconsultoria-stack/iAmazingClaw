@@ -1908,7 +1908,7 @@ if (typeof IntersectionObserver !== 'undefined') {
 
 /* Cache no aparelho: ao abrir, a conversa aparece NA HORA com o que estava na
    tela da última vez, e a página nova chega por cima em seguida. Sai no logout. */
-const CHAVE_CACHE = 'dgclaw:' + AGENTE.id + ':ultimas';
+const CHAVE_CACHE = 'iaclaw:' + AGENTE.id + ':ultimas';
 let cacheTimer = null;
 function guardaCache() {
   if (cacheTimer) return;
@@ -1935,7 +1935,7 @@ function leCache() {
 $('formSair').addEventListener('submit', async ev => {
   ev.preventDefault();
   try {
-    for (const k of Object.keys(localStorage)) if (k.indexOf('dgclaw:') === 0) localStorage.removeItem(k);
+    for (const k of Object.keys(localStorage)) if (k.indexOf('iaclaw:') === 0) localStorage.removeItem(k);
   } catch (e) { console.warn('não consegui limpar o aparelho ao sair:', e.message); }
   await cacheMidias.limpar();
   ev.target.submit();
@@ -2254,7 +2254,7 @@ const ehToque = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches)
 
 /* ── Mandar arquivo (qualquer tipo: foto, vídeo, áudio, PDF, zip, planilha, código...) ── */
 /* Um arquivo por pedido (POST /upload, multipart). O limite real é o do servidor
-   (DGCLAW_WEB_MAX_UPLOAD_MB) e vem em /api/v1/agents; recusar aqui, antes de subir, evita
+   (IACLAW_WEB_MAX_UPLOAD_MB) e vem em /api/v1/agents; recusar aqui, antes de subir, evita
    gastar o 4G do celular num envio que o servidor ia devolver com 413. */
 const TETO_UPLOAD = caps.limiteUpload > 0 ? caps.limiteUpload : 50 * 1024 * 1024;
 

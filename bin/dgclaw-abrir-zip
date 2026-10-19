@@ -1,16 +1,16 @@
 #!/usr/bin/env -S python3 -I
 """Extrai um .zip com segurança numa pasta NOVA ao lado dele.
 
-Uso: dgclaw-abrir-zip <arquivo.zip>
+Uso: iaclaw-abrir-zip <arquivo.zip>
 
 Cria <nome>-extraido/ (se já existir, <nome>-extraido-1/, -2...). Nunca escreve numa
 pasta que já existe e nunca mexe no zip original. Antes de extrair qualquer byte, confere
 a listagem inteira e recusa o zip todo se encontrar:
   - caminho absoluto, letra de unidade ou ".." (zip slip: escrever fora da pasta nova);
   - link simbólico (poderia apontar para fora e ser seguido depois);
-  - mais arquivos que DGCLAW_ZIP_MAX_ARQUIVOS (padrão 10000);
-  - mais bytes descompactados que DGCLAW_ZIP_MAX_MB (padrão 1024);
-  - razão de compressão acima de DGCLAW_ZIP_MAX_RAZAO (padrão 200), por membro ou no total
+  - mais arquivos que IACLAW_ZIP_MAX_ARQUIVOS (padrão 10000);
+  - mais bytes descompactados que IACLAW_ZIP_MAX_MB (padrão 1024);
+  - razão de compressão acima de IACLAW_ZIP_MAX_RAZAO (padrão 200), por membro ou no total
     (zip bomba).
 Saída final, em duas linhas: "pasta: <caminho>" e "arquivos: <N>". Falha sai com 1 (zip
 recusado) ou 2 (uso errado), com a causa em português no stderr.
@@ -74,7 +74,7 @@ def pasta_nova(zip_path):
 
 def main():
     if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
-        print(__doc__.strip().split("\n\n")[0] + "\n\nUso: dgclaw-abrir-zip <arquivo.zip>",
+        print(__doc__.strip().split("\n\n")[0] + "\n\nUso: iaclaw-abrir-zip <arquivo.zip>",
               file=sys.stderr)
         sys.exit(2)
     caminho = os.path.abspath(sys.argv[1])
@@ -82,9 +82,9 @@ def main():
     if not zip_path.is_file():
         recusa(f"não achei o arquivo {caminho}. Confira o caminho que veio no texto da mensagem.", 2)
 
-    max_arq = int(limite("DGCLAW_ZIP_MAX_ARQUIVOS", 10000))
-    max_bytes = int(limite("DGCLAW_ZIP_MAX_MB", 1024) * 1024 * 1024)
-    max_razao = limite("DGCLAW_ZIP_MAX_RAZAO", 200)
+    max_arq = int(limite("IACLAW_ZIP_MAX_ARQUIVOS", 10000))
+    max_bytes = int(limite("IACLAW_ZIP_MAX_MB", 1024) * 1024 * 1024)
+    max_razao = limite("IACLAW_ZIP_MAX_RAZAO", 200)
 
     try:
         zf = zipfile.ZipFile(zip_path)
@@ -98,7 +98,7 @@ def main():
         membros = zf.infolist()
         if len(membros) > max_arq:
             recusa(f"{zip_path.name} tem {len(membros)} entradas e o limite é {max_arq} "
-                   "(DGCLAW_ZIP_MAX_ARQUIVOS). Nada foi extraído.")
+                   "(IACLAW_ZIP_MAX_ARQUIVOS). Nada foi extraído.")
         total = 0
         comprimido = 0
         for m in membros:
@@ -117,10 +117,10 @@ def main():
             if m.file_size > 1024 * 1024 and m.file_size > max_razao * max(m.compress_size, 1):
                 recusa(f'a entrada "{m.filename}" descompacta {m.file_size} bytes a partir de '
                        f"{m.compress_size} (razão acima de {max_razao:g}, típica de zip bomba). "
-                       "Nada foi extraído; suba a razão em DGCLAW_ZIP_MAX_RAZAO só se confiar no zip.")
+                       "Nada foi extraído; suba a razão em IACLAW_ZIP_MAX_RAZAO só se confiar no zip.")
             if total > max_bytes:
                 recusa(f"{zip_path.name} descompacta mais de {max_bytes // 1048576} MB "
-                       "(DGCLAW_ZIP_MAX_MB). Nada foi extraído.")
+                       "(IACLAW_ZIP_MAX_MB). Nada foi extraído.")
         if total > 1024 * 1024 and total > max_razao * max(comprimido, 1):
             recusa(f"{zip_path.name} descompacta {total} bytes a partir de {comprimido} "
                    f"(razão acima de {max_razao:g}, típica de zip bomba). Nada foi extraído.")

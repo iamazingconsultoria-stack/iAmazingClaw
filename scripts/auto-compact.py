@@ -2,17 +2,17 @@
 """auto-compact.py (IAClaw) — Auto-compacta a sessao --channels VIVA da persona
 quando o contexto passa de um teto, sem reiniciar nem intervencao manual.
 
-A sessao viva e a MESMA que serve o canal (claude --channels ... --name dgclaw-<slug>,
-subida pelo dgclaw-<slug>.service). Quando o contexto cresce, o motor compacta sozinho
+A sessao viva e a MESMA que serve o canal (claude --channels ... --name iaclaw-<slug>,
+subida pelo iaclaw-<slug>.service). Quando o contexto cresce, o motor compacta sozinho
 no limite duro — mas isso costuma cair NO MEIO de um turno e custa caro/lento. Este cron
 antecipa: estima o tamanho do contexto lendo o transcript .jsonl da sessao e, se passar
-de DGCLAW_COMPACT_THRESHOLD, INJETA "/compact" na sessao viva (via _lib/inject, NUNCA
+de IACLAW_COMPACT_THRESHOLD, INJETA "/compact" na sessao viva (via _lib/inject, NUNCA
 claude -p — assim a sumarizacao roda na assinatura FLAT do dono, sem queimar credito API).
 
-Generalizado pro contrato IAClaw: ZERO hardcode de persona/paths. Tudo por env DGCLAW_*.
+Generalizado pro contrato IAClaw: ZERO hardcode de persona/paths. Tudo por env IACLAW_*.
 
 Salvaguardas:
-  - COOLDOWN (DGCLAW_COMPACT_COOLDOWN_MIN, default 20min) gravado em state file: o
+  - COOLDOWN (IACLAW_COMPACT_COOLDOWN_MIN, default 20min) gravado em state file: o
     /compact demora ~min pra baixar o contexto; sem cooldown o cron re-dispararia em cima.
   - So injeta quando a sessao parece OCIOSA (ultimo evento do transcript = assistant, e
     nenhuma escrita recente no .jsonl). Compactar no meio de um turno atrapalha a resposta.
@@ -26,15 +26,15 @@ Salvaguardas:
     fotografa o que a persona estava fazendo, grava num arquivo e manda ela retomar depois
     que a compactacao assenta. Sem isso ela acorda muda e o dono tem que repetir o pedido.
   - Degrada gracioso: sessao morta / sem transcript / sem usage -> no-op (exit 0).
-  - Notifica o dono (curto, opcional) que compactou — desliga com DGCLAW_COMPACT_NOTIFY=0.
+  - Notifica o dono (curto, opcional) que compactou — desliga com IACLAW_COMPACT_NOTIFY=0.
 
-Threshold (DGCLAW_COMPACT_THRESHOLD) aceita:
-  - fracao 0<f<=1   -> fracao do limite do modelo (DGCLAW_CONTEXT_LIMIT, default 200000).
+Threshold (IACLAW_COMPACT_THRESHOLD) aceita:
+  - fracao 0<f<=1   -> fracao do limite do modelo (IACLAW_CONTEXT_LIMIT, default 200000).
                        Ex.: 0.70 -> compacta a 70% do limite.
   - numero > 1      -> teto absoluto em tokens. Ex.: 400000.
   Default: 0.70 (= 70% do limite).
 
-Modos (DGCLAW_COMPACT_MODE):
+Modos (IACLAW_COMPACT_MODE):
   inject   (default) injeta "/compact" na sessao viva via _lib/inject (bunker/TIOCSTI/tmux).
            Preserva a sessao; ideal onde a injecao funciona (painel, tmux, ou TIOCSTI vivo).
            No modo bunker (card do painel ou agente de runner proprio) o painel enfileira o
@@ -58,40 +58,40 @@ Modos (DGCLAW_COMPACT_MODE):
            canal chega como texto e nao executa).
 
 Env:
-  DGCLAW_WORKSPACE              raiz do workspace da persona (default: cwd).
-  DGCLAW_SLUG                   slug da persona (lock, --name default, state). Default "agente".
-  DGCLAW_CHANNEL_NAME          override do --name alvo (default dgclaw-<slug>).
-  DGCLAW_COMPACT_MODE          "inject" (default) ou "restart". Ver "Modos" acima.
-  DGCLAW_CHANNEL_SERVICE       (modo restart) unit da sessao. Default dgclaw-<slug>.service.
-  DGCLAW_WORKING_MEMORY        (modo restart) caminho do working-memory.md. Default
+  IACLAW_WORKSPACE              raiz do workspace da persona (default: cwd).
+  IACLAW_SLUG                   slug da persona (lock, --name default, state). Default "agente".
+  IACLAW_CHANNEL_NAME          override do --name alvo (default iaclaw-<slug>).
+  IACLAW_COMPACT_MODE          "inject" (default) ou "restart". Ver "Modos" acima.
+  IACLAW_CHANNEL_SERVICE       (modo restart) unit da sessao. Default iaclaw-<slug>.service.
+  IACLAW_WORKING_MEMORY        (modo restart) caminho do working-memory.md. Default
                                  <ws>/working-memory.md ou <ws>/persona/working-memory.md.
-  DGCLAW_CARRYOVER_THREAD_N    (modo restart) nº de msgs da thread no carry-over. Default 14.
-  DGCLAW_SESSION_DIR           dir dos transcripts .jsonl (default ~/.claude/projects/<enc>).
-  DGCLAW_COMPACT_THRESHOLD     fracao (<=1) ou tokens absolutos (>1). Default 0.70.
-  DGCLAW_CONTEXT_LIMIT         limite de contexto do modelo, p/ fracao. Default 200000.
-  DGCLAW_COMPACT_COOLDOWN_MIN  minutos de cooldown pos-compact. Default 20.
-  DGCLAW_COMPACT_IDLE_SEC      quietude minima do transcript p/ considerar ocioso. Default 45.
-  DGCLAW_COMPACT_STATE         state file (cooldown). Default <ws>/.dgclaw/logs/.<slug>-compact-state.json
-  DGCLAW_COMPACT_NOTIFY        "0" desliga a notificacao ao dono. Default ligado.
-  DGCLAW_COMPACT_HOT_FACTOR    multiplo do teto que liga o nivel "quente" (espera cai
+  IACLAW_CARRYOVER_THREAD_N    (modo restart) nº de msgs da thread no carry-over. Default 14.
+  IACLAW_SESSION_DIR           dir dos transcripts .jsonl (default ~/.claude/projects/<enc>).
+  IACLAW_COMPACT_THRESHOLD     fracao (<=1) ou tokens absolutos (>1). Default 0.70.
+  IACLAW_CONTEXT_LIMIT         limite de contexto do modelo, p/ fracao. Default 200000.
+  IACLAW_COMPACT_COOLDOWN_MIN  minutos de cooldown pos-compact. Default 20.
+  IACLAW_COMPACT_IDLE_SEC      quietude minima do transcript p/ considerar ocioso. Default 45.
+  IACLAW_COMPACT_STATE         state file (cooldown). Default <ws>/.iaclaw/logs/.<slug>-compact-state.json
+  IACLAW_COMPACT_NOTIFY        "0" desliga a notificacao ao dono. Default ligado.
+  IACLAW_COMPACT_HOT_FACTOR    multiplo do teto que liga o nivel "quente" (espera cai
                                  pra 1/4). Default 2.0. Vale a regua que disparar antes:
                                  esta, ou 40% da folga entre teto e limite.
-  DGCLAW_COMPACT_CRITICAL_FACTOR multiplo do teto que liga o nivel "critico" (compacta
+  IACLAW_COMPACT_CRITICAL_FACTOR multiplo do teto que liga o nivel "critico" (compacta
                                  mesmo com turno em voo). Default 3.0. Idem: ou 75% da folga.
-  DGCLAW_COMPACT_RESUME_POKE   "0" desliga o poke de retomada. Default ligado.
-  DGCLAW_RESUME_POKE_WAIT_S    (modo restart) segundos de espera antes de acordar a sessao
+  IACLAW_COMPACT_RESUME_POKE   "0" desliga o poke de retomada. Default ligado.
+  IACLAW_RESUME_POKE_WAIT_S    (modo restart) segundos de espera antes de acordar a sessao
                                  nova pro poke. Default 25.
-  DGCLAW_RESUME_POKE_TTL_MIN   (modo inject) minutos que o poke pendente espera a
+  IACLAW_RESUME_POKE_TTL_MIN   (modo inject) minutos que o poke pendente espera a
                                  compactacao assentar antes de ser descartado. Default 60.
-  DGCLAW_COMPACT_SETTLE_WAIT_S (modo inject) segundos que o run que injetou o /compact
+  IACLAW_COMPACT_SETTLE_WAIT_S (modo inject) segundos que o run que injetou o /compact
                                  espera o recibo pra mandar o "Voltei" na hora. Default 600;
                                  0 deixa o fechamento pro proximo ciclo do timer.
-  DGCLAW_INJECT_CMD            comando do HOST pra escrever na sessao viva, quando nenhum
+  IACLAW_INJECT_CMD            comando do HOST pra escrever na sessao viva, quando nenhum
                                  transporte do plugin funciona (TIOCSTI morto + sem tmux +
                                  sem Bunker). Vence tiocsti/tmux. Destrava o modo inject
                                  nesses hosts, e serve tambem pro poke de retomada (uma env
                                  so). Placeholders {text}, {text_json}, {file}; o comando
-                                 tambem recebe o texto no STDIN e em DGCLAW_POKE_TEXT.
+                                 tambem recebe o texto no STDIN e em IACLAW_POKE_TEXT.
                                  No agent-runner do IAClaw voce NAO precisa desta env: ele
                                  fala o protocolo do painel, entao o modo bunker (abaixo) ja
                                  resolve, e resolve pros 13 timers, nao so pra este.
@@ -117,26 +117,26 @@ Env:
                                  escreve na sessao depois de ja ter decidido que ela esta
                                  ociosa (looks_idle), ou de proposito no nivel critico, onde
                                  esperar e justamente o que nao se quer.
-  DGCLAW_INJECT_MODE           "bunker" | "tiocsti" (default) | "tmux". Resolvido pelo
-                                 _lib/inject: ter DGCLAW_BUNKER_CARD definido ja liga o
-                                 bunker sozinho. Ver DGCLAW_BUNKER_CARD/URL no _lib/inject.py.
-  DGCLAW_RESUME_POKE_ENVELOPE  "auto" (default) embrulha o poke em <plataforma> quando a
+  IACLAW_INJECT_MODE           "bunker" | "tiocsti" (default) | "tmux". Resolvido pelo
+                                 _lib/inject: ter IACLAW_BUNKER_CARD definido ja liga o
+                                 bunker sozinho. Ver IACLAW_BUNKER_CARD/URL no _lib/inject.py.
+  IACLAW_RESUME_POKE_ENVELOPE  "auto" (default) embrulha o poke em <plataforma> quando a
                                  persona usa o canal dgchat; "plataforma" forca; "none" manda
                                  cru. Sem isso, no agente entregue o hook stop-force-reply le
                                  o poke como a PESSOA falando e cobra resposta pelo canal.
-  DGCLAW_RESUME_POKE_CMD       comando do host pra entregar o poke quando a injecao do
+  IACLAW_RESUME_POKE_CMD       comando do host pra entregar o poke quando a injecao do
                                  plugin nao funciona (TIOCSTI morto, sem tmux, sem Bunker).
                                  Placeholders: {file} = caminho do arquivo do poke (texto),
                                  {text} = mensagem pronta, {text_json} = a mesma mensagem
                                  como string JSON (com aspas). O comando tambem recebe a
-                                 mensagem no STDIN e nas envs DGCLAW_POKE_FILE/DGCLAW_POKE_TEXT.
+                                 mensagem no STDIN e nas envs IACLAW_POKE_FILE/IACLAW_POKE_TEXT.
                                  Ex. (runner proprio, POST /api/agents/<id>/input) — de novo
                                  com aspas SIMPLES no corpo, pelo mesmo motivo de cima:
                                    curl -sf --noproxy '*' -X POST 127.0.0.1:4311/api/agents/<id>/input \
                                      -H 'Content-Type: application/json' \
                                      -d '{"text": {text_json}}'
 
-  DGCLAW_NAME                  nome da persona (so pra mensagem ao dono).
+  IACLAW_NAME                  nome da persona (so pra mensagem ao dono).
 
 CLI:
   auto-compact.py                       checa e compacta se acima do teto
@@ -172,15 +172,15 @@ def env(name, default=""):
 
 
 def resolve_workspace() -> Path:
-    return Path(env("DGCLAW_WORKSPACE") or os.getcwd()).resolve()
+    return Path(env("IACLAW_WORKSPACE") or os.getcwd()).resolve()
 
 
 def resolve_slug() -> str:
-    return env("DGCLAW_SLUG") or "agente"
+    return env("IACLAW_SLUG") or "agente"
 
 
 def resolve_session_dir(workspace: Path) -> Path:
-    override = env("DGCLAW_SESSION_DIR")
+    override = env("IACLAW_SESSION_DIR")
     if override:
         return Path(override).resolve()
     encoded = str(workspace).replace("/", "-")
@@ -189,15 +189,15 @@ def resolve_session_dir(workspace: Path) -> Path:
 
 def resolve_logs_dir(workspace: Path) -> Path:
     # Mesma resolucao do watchdog.py: honra ambos os aliases (com e sem S). Se nao,
-    # admin customiza DGCLAW_LOG_DIR e o state file vai parar em lugar que o doctor nao acha.
-    override = env("DGCLAW_LOGS_DIR") or env("DGCLAW_LOG_DIR")
+    # admin customiza IACLAW_LOG_DIR e o state file vai parar em lugar que o doctor nao acha.
+    override = env("IACLAW_LOGS_DIR") or env("IACLAW_LOG_DIR")
     if override:
         return Path(override).resolve()
-    return workspace / ".dgclaw" / "logs"
+    return workspace / ".iaclaw" / "logs"
 
 
 def resolve_state_file(workspace: Path, slug: str) -> Path:
-    override = env("DGCLAW_COMPACT_STATE")
+    override = env("IACLAW_COMPACT_STATE")
     if override:
         return Path(override).resolve()
     # Nome ALINHADO com auto-compact.sh e doctor.sh (.auto-compact-state.json). Se divergir,
@@ -207,13 +207,13 @@ def resolve_state_file(workspace: Path, slug: str) -> Path:
 
 def resolve_threshold(cli_threshold) -> int:
     """Resolve o teto absoluto em tokens. Aceita fracao (<=1) do CONTEXT_LIMIT ou tokens (>1)."""
-    raw = cli_threshold if cli_threshold is not None else env("DGCLAW_COMPACT_THRESHOLD", "0.70")
+    raw = cli_threshold if cli_threshold is not None else env("IACLAW_COMPACT_THRESHOLD", "0.70")
     try:
         val = float(raw)
     except (TypeError, ValueError):
         val = 0.70
     try:
-        limit = int(float(env("DGCLAW_CONTEXT_LIMIT", "200000")))
+        limit = int(float(env("IACLAW_CONTEXT_LIMIT", "200000")))
     except (TypeError, ValueError):
         limit = 200000
     if val <= 1.0:
@@ -361,8 +361,8 @@ def escalation_marks(threshold: int, limit: int):
          existe "2x o teto" dentro da janela.
     Sem isso a escalada nunca dispararia numa das duas configuracoes."""
     try:
-        hot_f = float(env("DGCLAW_COMPACT_HOT_FACTOR", "2.0"))
-        crit_f = float(env("DGCLAW_COMPACT_CRITICAL_FACTOR", "3.0"))
+        hot_f = float(env("IACLAW_COMPACT_HOT_FACTOR", "2.0"))
+        crit_f = float(env("IACLAW_COMPACT_CRITICAL_FACTOR", "3.0"))
     except (TypeError, ValueError):
         hot_f, crit_f = 2.0, 3.0
     folga = max(0, limit - threshold)
@@ -512,14 +512,14 @@ def background_tasks(transcript: Path) -> list:
     serve: às 20:40 o aviso entrou e saiu da fila no mesmo segundo ("remove") e
     mesmo assim ela nunca chegou a responder.
 
-    Passou de DGCLAW_COMPACT_BG_MAX_AGE_MIN (180) sem aviso, é órfã e não segura (senão uma perdida
+    Passou de IACLAW_COMPACT_BG_MAX_AGE_MIN (180) sem aviso, é órfã e não segura (senão uma perdida
     travava a dieta para sempre). Devolve [{id, tipo, descricao, idade_min}]."""
     try:
-        max_age = float(env("DGCLAW_COMPACT_BG_MAX_AGE_MIN", "180"))
+        max_age = float(env("IACLAW_COMPACT_BG_MAX_AGE_MIN", "180"))
     except (TypeError, ValueError):
         max_age = 180.0
     try:
-        stale_min = float(env("DGCLAW_COMPACT_SUBAGENT_STALE_MIN", "45"))
+        stale_min = float(env("IACLAW_COMPACT_SUBAGENT_STALE_MIN", "45"))
     except (TypeError, ValueError):
         stale_min = 45.0
     estado, fila, ultima_fala = {}, [], ""
@@ -717,7 +717,7 @@ def cooldown_remaining(st: dict, cooldown_min: int) -> float:
 # ─── notificacao opcional ao dono ─────────────────────────────────────────────
 
 def notify_owner(msg: str):
-    if env("DGCLAW_COMPACT_NOTIFY", "1") == "0":
+    if env("IACLAW_COMPACT_NOTIFY", "1") == "0":
         return
     notifier = Path(__file__).resolve().parent / "notify-owner.sh"
     if not notifier.exists():
@@ -749,14 +749,14 @@ def rodar_comando_de_host(cmd_tmpl: str, text: str, path=None, dry_run: bool = F
     como texto e nao executa. Por isso o transporte de host destrava o modo inject.
 
     Placeholders: {text}, {text_json} (string JSON, com aspas), {file} (se houver arquivo).
-    O comando tambem recebe o texto no STDIN e nas envs DGCLAW_POKE_TEXT/DGCLAW_POKE_FILE."""
+    O comando tambem recebe o texto no STDIN e nas envs IACLAW_POKE_TEXT/IACLAW_POKE_FILE."""
     cmd = (cmd_tmpl.replace("{text_json}", json.dumps(text))
                    .replace("{file}", str(path) if path else "")
                    .replace("{text}", text))
     if dry_run:
         log(f"DRY-RUN — rodaria {rotulo}: {cmd}")
         return 0
-    amb = dict(os.environ, DGCLAW_POKE_TEXT=text, DGCLAW_POKE_FILE=str(path or ""))
+    amb = dict(os.environ, IACLAW_POKE_TEXT=text, IACLAW_POKE_FILE=str(path or ""))
     try:
         r = subprocess.run(["bash", "-lc", cmd], capture_output=True, text=True,
                            timeout=120, input=text, env=amb)
@@ -772,18 +772,18 @@ def rodar_comando_de_host(cmd_tmpl: str, text: str, path=None, dry_run: bool = F
 
 
 def inject_text(slug: str, channel: str, text: str, dry_run: bool) -> int:
-    """Injeta um texto qualquer na sessao viva: comando de host (DGCLAW_INJECT_CMD), painel
+    """Injeta um texto qualquer na sessao viva: comando de host (IACLAW_INJECT_CMD), painel
     (bunker), TIOCSTI (default) ou tmux. Reusa a logica de _lib/inject pra achar o pts, pegar
     o lock por-slug e injetar. Retorna 0 (ok), 2 (sessao morta), 3 (sem permissao), 4 (sem
     lock), 5 (transporte falhou), 7 (comando de host falhou)."""
     # Comando de host vence os demais: configurar essa env ja e um ato explicito, e ela so
     # existe em host onde os transportes nativos nao funcionam.
-    cmd_host = env("DGCLAW_INJECT_CMD")
+    cmd_host = env("IACLAW_INJECT_CMD")
     if cmd_host:
         return rodar_comando_de_host(cmd_host, text, dry_run=dry_run,
-                                     rotulo="DGCLAW_INJECT_CMD")
+                                     rotulo="IACLAW_INJECT_CMD")
     # O modo sai do _lib (inj.resolve_mode), e nao de uma leitura propria da env: ter um card
-    # configurado ja diz qual e o mundo, e ler DGCLAW_INJECT_MODE por conta fazia este script
+    # configurado ja diz qual e o mundo, e ler IACLAW_INJECT_MODE por conta fazia este script
     # cair no tiocsti (e reportar "sessao morta") em host onde todos os outros timers estavam
     # falando com o painel sem problema nenhum.
     mode = inj.resolve_mode()
@@ -865,7 +865,7 @@ def inject_text(slug: str, channel: str, text: str, dry_run: bool) -> int:
 # a sessao volta history-zero (~base) e a continuidade vem do working-memory.md, que o
 # CLAUDE.md manda reler no boot. Antes de reiniciar, gravamos no working-memory um bloco
 # CARRY-OVER com o LOG CANONICO da thread do canal (o que o dono VE), pra a sessao fresca
-# acordar sabendo a conversa recente. Opt-in via DGCLAW_COMPACT_MODE=restart.
+# acordar sabendo a conversa recente. Opt-in via IACLAW_COMPACT_MODE=restart.
 
 CARRYOVER_START = "<!-- DG-ALIVE-CARRYOVER START (auto-compact) -->"
 CARRYOVER_END = "<!-- DG-ALIVE-CARRYOVER END -->"
@@ -874,21 +874,21 @@ CARRYOVER_END = "<!-- DG-ALIVE-CARRYOVER END -->"
 def resolve_compact_mode() -> str:
     """'restart' (restart-com-carry-over) ou 'inject' (/compact via _lib/inject, default).
     Default 'inject' pra nao mudar o comportamento de instalacoes existentes; quem roda em
-    host com TIOCSTI morto e sem tmux deve setar DGCLAW_COMPACT_MODE=restart."""
-    return (env("DGCLAW_COMPACT_MODE", "inject") or "inject").strip().lower()
+    host com TIOCSTI morto e sem tmux deve setar IACLAW_COMPACT_MODE=restart."""
+    return (env("IACLAW_COMPACT_MODE", "inject") or "inject").strip().lower()
 
 
 def resolve_channel_service(slug: str) -> str:
     """Nome da unit systemd da sessao --channels viva. Override por
-    DGCLAW_CHANNEL_SERVICE; default segue o contrato do IAClaw: dgclaw-<slug>.service."""
-    return env("DGCLAW_CHANNEL_SERVICE") or f"dgclaw-{slug}.service"
+    IACLAW_CHANNEL_SERVICE; default segue o contrato do IAClaw: iaclaw-<slug>.service."""
+    return env("IACLAW_CHANNEL_SERVICE") or f"iaclaw-{slug}.service"
 
 
 def resolve_working_memory(workspace: Path) -> Path:
     """working-memory.md da persona — o carregador de continuidade que a sessao fresca
     rele no boot. Mesma resolucao do reflection.sh: env, <ws>/working-memory.md, ou
     <ws>/persona/working-memory.md."""
-    override = env("DGCLAW_WORKING_MEMORY")
+    override = env("IACLAW_WORKING_MEMORY")
     if override:
         return Path(override).resolve()
     flat = workspace / "working-memory.md"
@@ -913,12 +913,12 @@ def _load_thread_log():
 def build_carryover_block(channel: str, ctx: int, threshold: int, reason: str = None) -> str:
     """Monta o bloco CARRY-OVER: nota de restart + log canonico da thread do canal."""
     now = datetime.now(timezone.utc).astimezone().strftime("%Y-%m-%d %H:%M")
-    name = env("DGCLAW_NAME") or "voce"
+    name = env("IACLAW_NAME") or "voce"
     if reason is None:
         reason = (f"Reiniciada em {now} porque o contexto cruzou {ctx // 1000}k "
                   f"(teto {threshold // 1000}k).")
     try:
-        last_n = int(float(env("DGCLAW_CARRYOVER_THREAD_N", "14")))
+        last_n = int(float(env("IACLAW_CARRYOVER_THREAD_N", "14")))
     except (TypeError, ValueError):
         last_n = 14
 
@@ -1083,7 +1083,7 @@ def restart_and_verify(svc: str, before_ctx: int, dry_run: bool = False,
 # escreve num arquivo e, depois que a compactacao assenta, manda ela ler e retomar.
 
 def resume_poke_enabled() -> bool:
-    return (env("DGCLAW_COMPACT_RESUME_POKE", "1") or "1").strip().lower() not in ("0", "off", "no")
+    return (env("IACLAW_COMPACT_RESUME_POKE", "1") or "1").strip().lower() not in ("0", "off", "no")
 
 
 def write_resume_poke(workspace: Path, slug: str, snap: dict, ctx: int, dry_run: bool):
@@ -1111,7 +1111,7 @@ def write_resume_poke(workspace: Path, slug: str, snap: dict, ctx: int, dry_run:
             ultima = "(fora deste recado: esta em quarentena pelo modo de seguranca)"
         aviso_seguro = """
 MODO DE SEGURANCA LIGADO: nao abra nem leia transcripts de conversas anteriores (.jsonl
-em ~/.claude/projects), nao abra .dgclaw/quarentena e nao reprocesse audios, anexos ou
+em ~/.claude/projects), nao abra .iaclaw/quarentena e nao reprocesse audios, anexos ou
 transcricoes de antes do reinicio. Retome so o que esta neste recado e na working-memory.
 """
     tools = ", ".join(snap.get("tools") or []) or "(nenhuma registrada)"
@@ -1200,7 +1200,7 @@ def usa_canal_dgchat(workspace=None, transcript=None) -> bool:
             ws = Path(workspace)
             if (ws / ".plataforma" / "dgchat.mcp.json").exists():
                 return True
-            cfg = ws / ".dgclaw" / "panel" / "config.json"
+            cfg = ws / ".iaclaw" / "panel" / "config.json"
             if cfg.exists():
                 try:
                     if (json.loads(cfg.read_text()) or {}).get("chat"):
@@ -1233,8 +1233,8 @@ def envelope_poke(texto: str, transcript=None, workspace=None) -> str:
     timestamp: nao le `recado`, nao le `tipo`, e nao tem conceito de recibo. Por isso NAO
     incluimos a linha de ack do poker.ts: aquele ack e do ledger do manager-api, e recado
     que nao nasceu la nao tem o que confirmar.
-    Controle: DGCLAW_RESUME_POKE_ENVELOPE = auto (default) | plataforma | none."""
-    modo = (env("DGCLAW_RESUME_POKE_ENVELOPE", "auto") or "auto").strip().lower()
+    Controle: IACLAW_RESUME_POKE_ENVELOPE = auto (default) | plataforma | none."""
+    modo = (env("IACLAW_RESUME_POKE_ENVELOPE", "auto") or "auto").strip().lower()
     if modo in ("none", "0", "off", "cru"):
         return texto
     if modo == "auto" and not usa_canal_dgchat(workspace, transcript):
@@ -1248,7 +1248,7 @@ def envelope_poke(texto: str, transcript=None, workspace=None) -> str:
 def send_resume_poke(slug: str, channel: str, path, dry_run: bool, transcript=None,
                      workspace=None) -> int:
     """Acorda a sessao pra retomar. Tenta o transporte de injecao do plugin
-    (tiocsti/tmux/bunker) e, se falhar, o comando do host em DGCLAW_RESUME_POKE_CMD
+    (tiocsti/tmux/bunker) e, se falhar, o comando do host em IACLAW_RESUME_POKE_CMD
     ({file} vira o caminho do poke). Em host sem nenhum transporte (TIOCSTI morto, sem
     tmux, sem Bunker) o dono precisa configurar esse comando, senao a persona nao volta
     sozinha e a gente avisa em vez de fingir que deu certo."""
@@ -1259,14 +1259,14 @@ def send_resume_poke(slug: str, channel: str, path, dry_run: bool, transcript=No
     if rc == 0:
         log("poke de retomada despachado pela injecao do plugin")
         return 0
-    # Se DGCLAW_INJECT_CMD estiver configurada, o inject_text acima JA usou o transporte do
+    # Se IACLAW_INJECT_CMD estiver configurada, o inject_text acima JA usou o transporte do
     # host: a env abaixo e so pra quem quer um caminho DIFERENTE pro poke (raro).
-    cmd = env("DGCLAW_RESUME_POKE_CMD")
+    cmd = env("IACLAW_RESUME_POKE_CMD")
     if cmd and rodar_comando_de_host(cmd, texto, path, dry_run,
-                                     "DGCLAW_RESUME_POKE_CMD") == 0:
+                                     "IACLAW_RESUME_POKE_CMD") == 0:
         return 0
     if not dry_run:
-        name = env("DGCLAW_NAME") or slug
+        name = env("IACLAW_NAME") or slug
         notify_owner(f"auto-compact ({name}): compactei no meio de uma tarefa e NAO consegui "
                      f"acordar a sessao pra retomar (rc={rc}). Ela nao volta sozinha. "
                      f"O que ela estava fazendo esta em {path}")
@@ -1281,7 +1281,7 @@ def do_restart_compact(workspace: Path, slug: str, channel: str, ctx: int, thres
     Se o corte pegou tarefa pela metade, escreve o poke de retomada ANTES do restart (o
     transcript morre com ele) e manda depois que a sessao nova sobe."""
     svc = resolve_channel_service(slug)
-    name = env("DGCLAW_NAME") or slug
+    name = env("IACLAW_NAME") or slug
     log(f"{ctx // 1000}k > teto -> carry-over + restart-com-verificacao ({svc})")
     # Carry-over ANTES do aviso e seguido de reconferencia (25/09/2026). Montar o bloco
     # leva ate ~18s, e na Isa era nessa janela que ela acordava sem ninguem ver. O bloco
@@ -1327,7 +1327,7 @@ def do_restart_compact(workspace: Path, slug: str, channel: str, ctx: int, thres
         # O "voltei" fecha o ciclo do "ja volto". Quando houve retomada quem fala e a
         # PERSONA (o poke manda responder a pessoa), entao a maquina nao repete o recado.
         if mid_task:
-            time.sleep(int(float(env("DGCLAW_RESUME_POKE_WAIT_S", "25"))))
+            time.sleep(int(float(env("IACLAW_RESUME_POKE_WAIT_S", "25"))))
             entregue = send_resume_poke(slug, channel, poke_path, dry_run,
                                         transcript=transcript, workspace=workspace) == 0
             if not entregue:
@@ -1359,7 +1359,7 @@ def fechar_ciclo_pendente(st: dict, state_file: Path, session_dir: Path, slug: s
         return True
     if not had_compact_since(session_dir, pend.get("since") or ""):
         return False
-    nome = env("DGCLAW_NAME") or slug
+    nome = env("IACLAW_NAME") or slug
     arquivo = pend.get("file")
     if arquivo:
         # O modo de seguranca pode ter ligado durante a espera: poke nascido antes dele
@@ -1390,15 +1390,15 @@ def fechar_ciclo_pendente(st: dict, state_file: Path, session_dir: Path, slug: s
 
 def esperar_assentar_e_fechar(st: dict, state_file: Path, session_dir: Path, slug: str,
                               channel: str, workspace: Path, idle_sec: int):
-    """Depois de injetar o /compact, espera ate DGCLAW_COMPACT_SETTLE_WAIT_S (default 600 s;
+    """Depois de injetar o /compact, espera ate IACLAW_COMPACT_SETTLE_WAIT_S (default 600 s;
     0 desliga) o recibo da compactacao, olhando a cada 10 s, e fecha o ciclo no mesmo run.
     Se nao assentar a tempo, o pendente fica no state e o proximo ciclo tenta de novo."""
     try:
-        limite = float(env("DGCLAW_COMPACT_SETTLE_WAIT_S", "600"))
+        limite = float(env("IACLAW_COMPACT_SETTLE_WAIT_S", "600"))
     except (TypeError, ValueError):
         limite = 600.0
     if limite <= 0:
-        log("DGCLAW_COMPACT_SETTLE_WAIT_S=0: o fechamento do ciclo fica pro proximo run")
+        log("IACLAW_COMPACT_SETTLE_WAIT_S=0: o fechamento do ciclo fica pro proximo run")
         return
     inicio = time.monotonic()
     while time.monotonic() - inicio < limite:
@@ -1415,9 +1415,9 @@ def esperar_assentar_e_fechar(st: dict, state_file: Path, session_dir: Path, slu
 # ─── orquestracao ─────────────────────────────────────────────────────────────
 
 def _modo_seguro(workspace: Path):
-    """A marca do modo de seguranca (<ws>/.dgclaw/modo-seguro.json), ou None. Marca
+    """A marca do modo de seguranca (<ws>/.iaclaw/modo-seguro.json), ou None. Marca
     ilegivel conta como ligada AGORA: na duvida, o poke antigo nao sai."""
-    p = workspace / ".dgclaw" / "modo-seguro.json"
+    p = workspace / ".iaclaw" / "modo-seguro.json"
     if not p.exists():
         return None
     try:
@@ -1454,14 +1454,14 @@ def main():
                     help="fura so o cooldown, mantendo a checagem de ociosidade "
                          "(uso: restart-fresh noturno da reflexao)")
     # O runner do timer chama 'python3 auto-compact.py <config.sh>' (o config ja foi sourceado
-    # pro env antes do exec). Aceitamos esse positional e o IGNORAMOS — tudo vem de DGCLAW_*.
+    # pro env antes do exec). Aceitamos esse positional e o IGNORAMOS — tudo vem de IACLAW_*.
     ap.add_argument("config", nargs="?", default=None, help=argparse.SUPPRESS)
     args = ap.parse_args()
 
     # OPT-IN do auto-recovery (mesmo flag do watchdog e do .sh aposentado): off = no-op puro.
     # --force NAO fura isto: se o dono desligou a auto-recuperacao, nem manual via timer compacta.
-    if (env("DGCLAW_AUTO_RECOVERY", "on") or "on").lower() == "off":
-        log("DGCLAW_AUTO_RECOVERY=off — auto-compact desligado (no-op)")
+    if (env("IACLAW_AUTO_RECOVERY", "on") or "on").lower() == "off":
+        log("IACLAW_AUTO_RECOVERY=off — auto-compact desligado (no-op)")
         return 0
 
     workspace = resolve_workspace()
@@ -1472,11 +1472,11 @@ def main():
     threshold, limit, frac = resolve_threshold(args.threshold)
 
     try:
-        idle_sec = int(float(env("DGCLAW_COMPACT_IDLE_SEC", "45")))
+        idle_sec = int(float(env("IACLAW_COMPACT_IDLE_SEC", "45")))
     except (TypeError, ValueError):
         idle_sec = 45
     try:
-        cooldown_min = int(float(env("DGCLAW_COMPACT_COOLDOWN_MIN", "20")))
+        cooldown_min = int(float(env("IACLAW_COMPACT_COOLDOWN_MIN", "20")))
     except (TypeError, ValueError):
         cooldown_min = 20
 
@@ -1531,7 +1531,7 @@ def main():
         try:
             idade = (datetime.now(timezone.utc)
                      - datetime.fromisoformat(nascido)).total_seconds() / 60
-            expirou = idade > float(env("DGCLAW_RESUME_POKE_TTL_MIN", "60"))
+            expirou = idade > float(env("IACLAW_RESUME_POKE_TTL_MIN", "60"))
         except Exception:
             pass
         if expirou:
@@ -1540,7 +1540,7 @@ def main():
             log("retomada pendente expirou sem a compactacao assentar — descartando e avisando")
             notify_owner(f"Falei que ja voltava da compactacao e ela nao assentou a tempo. "
                          f"Se eu estava no meio de alguma coisa, me lembra o que era. "
-                         f"— {env('DGCLAW_NAME') or slug}")
+                         f"— {env('IACLAW_NAME') or slug}")
             st.pop("pending_resume_poke", None)
             save_state(state_file, st)
         elif not fechar_ciclo_pendente(st, state_file, session_dir, slug, channel,
@@ -1612,7 +1612,7 @@ def main():
     prev = st.get("last_compact_ts")
     if prev and not args.force:
         try:
-            fail_k = max(1, int(float(env("DGCLAW_COMPACT_FAIL_ALERT", "2"))))
+            fail_k = max(1, int(float(env("IACLAW_COMPACT_FAIL_ALERT", "2"))))
         except (TypeError, ValueError):
             fail_k = 2
         if had_compact_since(session_dir, prev):
@@ -1622,7 +1622,7 @@ def main():
             log(f"injecao anterior de /compact nao deixou compact_boundary "
                 f"(falha {st['consecutive_fail']}/{fail_k})")
             if st["consecutive_fail"] == fail_k:
-                name = env("DGCLAW_NAME") or slug
+                name = env("IACLAW_NAME") or slug
                 notify_owner(
                     f"auto-compact ({name}): injetei /compact {st['consecutive_fail']}x e o "
                     f"contexto nao baixou ({ctx // 1000}k > teto). A sessao pode estar sempre "
@@ -1635,7 +1635,7 @@ def main():
     # ela e nao recebe nada, sem saber por que.
     if not args.dry_run:
         notify_owner(f"Compactando nossa conversa pra rodar leve... ja volto. "
-                     f"— {env('DGCLAW_NAME') or slug}")
+                     f"— {env('IACLAW_NAME') or slug}")
     rc = inject_compact(slug, channel, args.dry_run)
 
     if args.dry_run:
@@ -1663,7 +1663,7 @@ def main():
         log("sessao ficou indisponivel na hora de injetar — no-op gracioso")
         return 0
     if rc == 3:
-        log("PermissionError no TIOCSTI — precisa ser root ou use DGCLAW_INJECT_MODE=tmux")
+        log("PermissionError no TIOCSTI — precisa ser root ou use IACLAW_INJECT_MODE=tmux")
         return 3
     if rc == 4:
         log("nao consegui o lock de injecao a tempo — pulando (evita colisao de keystrokes)")

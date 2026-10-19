@@ -2,7 +2,7 @@
 """
 build-working-memory.py (IAClaw) — regenera a working-memory.md viva do agente.
 
-Escreve em $DGCLAW_WORKSPACE/working-memory.md (a RAIZ do workspace), que e o arquivo que
+Escreve em $IACLAW_WORKSPACE/working-memory.md (a RAIZ do workspace), que e o arquivo que
 entra no inicio de cada sessao e depois de cada compactacao. E por aqui que o "agora" do
 agente chega na conversa, sem precisar de hook novo no caminho quente.
 
@@ -60,13 +60,13 @@ Roda pelo timer build-wm (07:00) e, com --agora-only, pelo batimento a cada 30 m
 refresca "Agora" e "Ultimas conversas" sem virar o dia).
 
 Envs:
-  DGCLAW_WORKSPACE  (obrigatorio)  raiz do workspace do agente
-  DGCLAW_OWNER      (opcional)     nome do dono (default: "o dono")
-  DGCLAW_NAME       (opcional)     nome do agente (default: "a assistente")
-  DGCLAW_TZ         (opcional)     fuso do dono (default: America/Sao_Paulo)
-  DGCLAW_SESSION_DIR (opcional)    onde estao os transcripts (ver _lib/thread_log.py)
-  DGCLAW_WM_SEM_CONVERSAS=1        nao le os transcripts (testes e diagnostico)
-  DGCLAW_WM_AGORA=AAAA-MM-DDTHH:MM finge o relogio (teste da virada do dia)
+  IACLAW_WORKSPACE  (obrigatorio)  raiz do workspace do agente
+  IACLAW_OWNER      (opcional)     nome do dono (default: "o dono")
+  IACLAW_NAME       (opcional)     nome do agente (default: "a assistente")
+  IACLAW_TZ         (opcional)     fuso do dono (default: America/Sao_Paulo)
+  IACLAW_SESSION_DIR (opcional)    onde estao os transcripts (ver _lib/thread_log.py)
+  IACLAW_WM_SEM_CONVERSAS=1        nao le os transcripts (testes e diagnostico)
+  IACLAW_WM_AGORA=AAAA-MM-DDTHH:MM finge o relogio (teste da virada do dia)
 
 Flags:
   --agora-only   refresca "Agora" e "Ultimas conversas" e garante que as secoes novas
@@ -121,17 +121,17 @@ def env(name, default=""):
     return os.environ.get(name, default)
 
 
-WORKSPACE = Path(env("DGCLAW_WORKSPACE") or os.getcwd())
-OWNER = env("DGCLAW_OWNER", "o dono")
-NAME = env("DGCLAW_NAME", "a assistente")
+WORKSPACE = Path(env("IACLAW_WORKSPACE") or os.getcwd())
+OWNER = env("IACLAW_OWNER", "o dono")
+NAME = env("IACLAW_NAME", "a assistente")
 WM_FILE = WORKSPACE / "working-memory.md"
-EXT_DIR = WORKSPACE / ".dgclaw" / "ext"
+EXT_DIR = WORKSPACE / ".iaclaw" / "ext"
 TRANSBORDO = WORKSPACE / "memory" / "wm-transbordo.md"
-LOG_FILE = WORKSPACE / ".dgclaw" / "logs" / "build-wm.log"
+LOG_FILE = WORKSPACE / ".iaclaw" / "logs" / "build-wm.log"
 
 
 def _tz():
-    nome = env("DGCLAW_TZ") or env("TZ") or "America/Sao_Paulo"
+    nome = env("IACLAW_TZ") or env("TZ") or "America/Sao_Paulo"
     if ZoneInfo is not None:
         try:
             return ZoneInfo(nome)
@@ -144,8 +144,8 @@ TZ = _tz()
 
 
 def agora():
-    # DGCLAW_WM_AGORA=AAAA-MM-DDTHH:MM finge o relogio (so para teste da virada do dia)
-    fingido = env("DGCLAW_WM_AGORA")
+    # IACLAW_WM_AGORA=AAAA-MM-DDTHH:MM finge o relogio (so para teste da virada do dia)
+    fingido = env("IACLAW_WM_AGORA")
     if fingido:
         return datetime.fromisoformat(fingido).replace(tzinfo=TZ)
     return datetime.now(TZ)
@@ -388,7 +388,7 @@ def carry_curada(sections, heading, placeholder, teto, *aliases):
 
 # ─── extensoes ──────────────────────────────────────────────────────────────
 def ext_blocks(hook_name, timeout=5):
-    """Roda o gancho <hook_name> de cada extensao em .dgclaw/ext/<nome>/hooks/ e devolve o
+    """Roda o gancho <hook_name> de cada extensao em .iaclaw/ext/<nome>/hooks/ e devolve o
     markdown que cada uma imprimir. Extensao que falha nao derruba o build: o erro sai no
     stderr/log dizendo qual extensao, qual gancho e o que aconteceu."""
     out = []
@@ -401,7 +401,7 @@ def ext_blocks(hook_name, timeout=5):
         try:
             r = subprocess.run([sys.executable, str(hook)], capture_output=True, text=True,
                                timeout=timeout,
-                               env={**os.environ, "DGCLAW_WORKSPACE": str(WORKSPACE)})
+                               env={**os.environ, "IACLAW_WORKSPACE": str(WORKSPACE)})
             if r.returncode != 0:
                 log(f"working-memory: a extensao '{ext.name}' falhou no gancho {hook_name} "
                     f"(codigo {r.returncode}) e foi ignorada nesta rodada. Mensagem dela: "
@@ -423,7 +423,7 @@ def ext_blocks(hook_name, timeout=5):
 def carregar_conversa():
     """Eventos da thread do dono (painel + Telegram), em ordem, de todos os transcripts do
     agente. Devolve (eventos, erro). Lista vazia sem erro = ainda nao houve conversa."""
-    if env("DGCLAW_WM_SEM_CONVERSAS") == "1":
+    if env("IACLAW_WM_SEM_CONVERSAS") == "1":
         return [], None
     try:
         import thread_log  # noqa: WPS433  (mora em _lib, ja no sys.path)
@@ -491,7 +491,7 @@ def montar_conversas(eventos, erro):
     linha propria, porque e pergunta minha esperando resposta dele."""
     if erro:
         log(f"working-memory: nao consegui ler as conversas para 'Ultimas conversas': {erro}")
-        return f"- (nao consegui ler as conversas: {erro}. Ver .dgclaw/logs/build-wm.log)"
+        return f"- (nao consegui ler as conversas: {erro}. Ver .iaclaw/logs/build-wm.log)"
     linhas, aberta = [], None
     for e in eventos:
         quando = _local(e.get("ts") or "")
@@ -547,7 +547,7 @@ def build_agora(eventos):
                     f"({ultima.strftime('%d/%m %H:%M')})")
     else:
         # sem transcript legivel, cai no fio do Telegram do modo classico
-        tail = WORKSPACE / ".dgclaw" / "chat-tail.md"
+        tail = WORKSPACE / ".iaclaw" / "chat-tail.md"
         try:
             if tail.is_file() and tail.stat().st_size > 0:
                 body.append(f"- **Ultima conversa com {OWNER}:** "

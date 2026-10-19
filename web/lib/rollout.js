@@ -27,7 +27,7 @@ const { criarMontagem, lerIncremental, parseDgchat, parseCanalExterno, paraHost 
 const { descreveUso, descreveResultado } = require('./trilha');
 
 const CONTEXTO_INJETADO = ['<environment_context>', '<user_instructions>', '# AGENTS.md'];
-const POKE = /\/tmp\/dgclaw-poke-([a-zA-Z0-9_.-]+?)-\d{8}-\d{6}\.txt/;
+const POKE = /\/tmp\/iaclaw-poke-([a-zA-Z0-9_.-]+?)-\d{8}-\d{6}\.txt/;
 const RX_SESSAO = /^[0-9a-fA-F-]{8,64}$/;
 const ROLLOUT_NOME = /^rollout-.*\.jsonl$/i;
 const FIM_DE_TURNO = new Set(['task_complete', 'task_aborted', 'turn_aborted']);

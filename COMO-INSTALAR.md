@@ -11,7 +11,7 @@ rodar:
 
 ```sh
 git clone https://github.com/DGatoM/DG-Claw
-cd DG-Claw
+cd IA-Claw
 sudo ./install.sh --usuario admin --com-imagem
 ```
 
@@ -21,7 +21,7 @@ O instalador não pede senha. Espere o final: ele mostra o **link do painel**, o
 Abra o **link de primeiro acesso** no navegador. Ele vale por 30 minutos e funciona uma única vez. Nele
 você cadastra a sua senha (pelo menos 12 caracteres) e já entra no chat do **Admin**. Essa senha serve
 para entrar no IAClaw, não é a senha da sua conta Claude. Se o link expirar, gere outro com
-`sudo dgclaw primeiro-acesso`.
+`sudo iaclaw primeiro-acesso`.
 
 Se estiver instalando pelo Claude Code ou pelo Codex, ele roda `sudo ./install.sh --usuario admin --com-imagem`
 sem senha nenhuma e mostra os dois links no fim. Ele não pergunta a senha no chat.
@@ -41,7 +41,7 @@ O botão **Tutorial** e os `?` explicam cada parte. No iPhone com **Reduzir Movi
 para explicar e resolver. Não repita a instalação nem crie outro agente para contornar a falha.
 
 Repetir o instalador em uma máquina que já tem senha mantém a senha atual, porque só o hash fica
-guardado. Para trocar a senha, rode `sudo dgclaw senha`. Para receber um link novo de primeiro acesso,
-rode `sudo dgclaw primeiro-acesso` (ou `sudo ./install.sh --novo-primeiro-acesso`; a senha antiga vale até o
+guardado. Para trocar a senha, rode `sudo iaclaw senha`. Para receber um link novo de primeiro acesso,
+rode `sudo iaclaw primeiro-acesso` (ou `sudo ./install.sh --novo-primeiro-acesso`; a senha antiga vale até o
 link ser usado). Os detalhes da instalação estão em [INSTALAR.md](INSTALAR.md).
 O contrato do fluxo e a origem dos estados estão em `web/docs/PRIMEIRO-AGENTE.md`.

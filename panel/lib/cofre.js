@@ -45,8 +45,8 @@
 //
 //   | forma   | unidade                  | de onde ele lê o ambiente        |
 //   | ------- | ------------------------ | -------------------------------- |
-//   | runner  | `dgclaw-agent-<slug>`    | `/etc/dgclaw/agents/<slug>.env`  |
-//   | plugin  | `dgclaw-<slug>`          | `~/.dgclaw/config.sh` (shell)    |
+//   | runner  | `iaclaw-agent-<slug>`    | `/etc/iaclaw/agents/<slug>.env`  |
+//   | plugin  | `iaclaw-<slug>`          | `~/.iaclaw/config.sh` (shell)    |
 //
 // O cofre NÃO ESCREVE EM NENHUM DOS DOIS. Ele escreve um terceiro arquivo, só
 // dele, em `KEY='valor'`, e as duas formas passam a ler esse arquivo: o runner
@@ -353,7 +353,7 @@ function validarChave(pedido, extras) {
 // Na v1 o agente roda num contêiner e quem guarda a chave é o IAClaw Web, no host,
 // num arquivo que o agente não alcança (`web/lib/cofre-agente.js`). Este painel, de
 // dentro, só consegue LER os nomes das chaves (o Web os escreve em
-// `/run/dgclaw/config/cofre-nomes`, pasta montada só para leitura).
+// `/run/iaclaw/config/cofre-nomes`, pasta montada só para leitura).
 //
 // POR QUE RECUSAR EM VEZ DE CAIR NO MOTOR LOCAL: o motor local guarda a chave
 // mestra na casa do agente, e o agente a lê. Chave cifrada com uma chave que está
@@ -369,7 +369,7 @@ function buildCofreHost(config, arquivoDeNomes) {
       'Neste agente quem guarda a chave e reinicia o agente é o IAClaw Web, e não este painel. Nada foi guardado.',
       409,
       'Abra o painel pelo endereço do IAClaw (o do site, com o login), e não pela porta direta do painel. ' +
-      'Quem administra o servidor também pode usar "dgclaw agente cofre <agente> guardar NOME" nele.',
+      'Quem administra o servidor também pode usar "iaclaw agente cofre <agente> guardar NOME" nele.',
     );
   }
 
@@ -417,7 +417,7 @@ function buildCofreHost(config, arquivoDeNomes) {
         motivo: 'Neste agente quem guarda a chave e reinicia o agente é o IAClaw Web.',
         howToFix: 'Abra o painel pelo endereço do IAClaw (o do site, com o login) para guardar a chave e aplicar.',
       },
-      arquivoDeAmbiente: '/run/dgclaw/cofre/cofre.env',
+      arquivoDeAmbiente: '/run/iaclaw/cofre/cofre.env',
     };
   }
 
@@ -436,28 +436,28 @@ function buildCofreHost(config, arquivoDeNomes) {
 }
 
 function buildCofre(config) {
-  const NOMES_HOST = config.cofreNomesArquivo || process.env.DGCLAW_COFRE_NOMES || null;
+  const NOMES_HOST = config.cofreNomesArquivo || process.env.IACLAW_COFRE_NOMES || null;
   if (NOMES_HOST) return buildCofreHost(config, String(NOMES_HOST));
   const slug = String(config.agentSlug || 'agente');
   const AGENTE = config.agentDir;
 
   // Onde mora o cofre deste agente. Fica ao lado do resto da configuração dele
-  // (`.dgclaw/`), que é a mesma pasta onde a credencial do Claude já vive, e
+  // (`.iaclaw/`), que é a mesma pasta onde a credencial do Claude já vive, e
   // FORA da raiz da aba Pasta (`<agentDir>/arquivos`): quem abre o painel não
   // navega até aqui, nem de propósito nem por engano.
-  const DIR = config.cofreDir || path.join(AGENTE, '.dgclaw', 'cofre');
+  const DIR = config.cofreDir || path.join(AGENTE, '.iaclaw', 'cofre');
   const CHAVES = path.join(DIR, 'chaves.json');
   const SEGREDOS = path.join(DIR, 'segredos');
   // A chave mestra do motor `local` mora FORA de DIR, de propósito: assim uma
   // cópia da pasta do cofre não leva junto o que abre a pasta do cofre.
-  const CHAVE_MESTRA = config.cofreChaveMestra || path.join(AGENTE, '.dgclaw', 'cofre.chave');
+  const CHAVE_MESTRA = config.cofreChaveMestra || path.join(AGENTE, '.iaclaw', 'cofre.chave');
 
   // O arquivo de ambiente que o agente lê. Nasce em tmpfs (`/run`), some no
   // reboot e nunca encosta no disco que vai para backup. Quando `/run` não
   // existe (máquina que não é Linux), cai para uma pasta local e o `estado()`
   // avisa, em vez de fingir que é a mesma coisa.
   const RUNTIME_TMPFS = fs.existsSync('/run');
-  const RUNTIME_DIR = config.cofreRuntimeDir || (RUNTIME_TMPFS ? '/run/dgclaw' : path.join(AGENTE, '.dgclaw', 'run'));
+  const RUNTIME_DIR = config.cofreRuntimeDir || (RUNTIME_TMPFS ? '/run/iaclaw' : path.join(AGENTE, '.iaclaw', 'run'));
   // `cofreArquivoAmbiente` dá o caminho inteiro quando quem monta o agente já
   // escolheu um nome (no IAClaw v1: `<casa>/cofre/cofre.env`, numa PASTA montada só
   // leitura no contêiner; montar o arquivo solto prenderia o contêiner ao inode velho).
@@ -624,8 +624,8 @@ function buildCofre(config) {
    * A unidade está no disco, E ela é a que manda no agente de verdade?
    *
    * ARQUIVO NO DISCO NÃO QUER DIZER AGENTE VIVO, e esta função existe por causa
-   * de um caso concreto de uma VPS: `dgclaw-agent-ana.service` e
-   * `dgclaw-agent-bento.service` continuam no disco depois do corte de
+   * de um caso concreto de uma VPS: `iaclaw-agent-ana.service` e
+   * `iaclaw-agent-bento.service` continuam no disco depois do corte de
    * 02/09/2026, desabilitadas e paradas, porque a Ana e o Bento passaram a
    * rodar dentro de um contêiner. A versão anterior desta conferência só
    * perguntava se o arquivo existia, e para o systemd ele existe.
@@ -649,7 +649,7 @@ function buildCofre(config) {
    *
    * O TERCEIRO CASO É O IMPORTANTE. A Ana e o Bento saíram desta VPS em
    * 02/09/2026 e passaram a rodar dentro de um contêiner. A unidade
-   * `dgclaw-agent-<slug>` não existe mais aqui. Sem esta função, o botão de
+   * `iaclaw-agent-<slug>` não existe mais aqui. Sem esta função, o botão de
    * aplicar chamaria um `systemctl restart` que falha, ou pior, que "dá certo"
    * sem reiniciar coisa nenhuma, e a tela diria ao dono que a chave nova já está
    * valendo. Reiniciar o nada e reportar sucesso é a pior resposta possível para
@@ -668,15 +668,15 @@ function buildCofre(config) {
     }
 
     // 2. DENTRO DE UM CONTÊINER DA JAULA o agente é o único morador, e a unidade
-    //    dele se chama `dgclaw-runner`, sem slug nenhum no nome. O painel de lá
+    //    dele se chama `iaclaw-runner`, sem slug nenhum no nome. O painel de lá
     //    roda no mesmo systemd que o agente, então manda nela direto.
-    if (fs.existsSync('/etc/systemd/system/dgclaw-runner.service')) {
-      return { unidade: 'dgclaw-runner', forma: 'jaula' };
+    if (fs.existsSync('/etc/systemd/system/iaclaw-runner.service')) {
+      return { unidade: 'iaclaw-runner', forma: 'jaula' };
     }
 
     // 3. Fora dela, o palpite pelo nome. E ele confere se a unidade está
     //    HABILITADA E ATIVA, não só se o arquivo existe: ver `unidadeUsavel`.
-    for (const [nome, forma] of [[`dgclaw-agent-${slug}`, 'runner'], [`dgclaw-${slug}`, 'plugin']]) {
+    for (const [nome, forma] of [[`iaclaw-agent-${slug}`, 'runner'], [`iaclaw-${slug}`, 'plugin']]) {
       const u = unidadeUsavel(nome);
       if (u.usavel) return { unidade: nome, forma };
       if (u.existe) {

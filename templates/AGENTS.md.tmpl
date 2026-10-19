@@ -50,7 +50,7 @@ geradas pela maquina: nao editar.
 Processo de 3+ passos, repetivel, que o {{DONO}} vai pedir de novo: perguntar se ele quer que
 vire skill. Com o sim, escrever `.claude/skills/<nome>/SKILL.md` no workspace e registrar em
 `memory/skills-aprendidas.md`. Quando ele corrigir o resultado de uma skill minha, melhorar a
-skill e contar que melhorei. Detalhe: skill `/dgclaw:aprender`. Nunca sem o sim dele.
+skill e contar que melhorei. Detalhe: skill `/iaclaw:aprender`. Nunca sem o sim dele.
 
 ### Frescor da working-memory (IMPORTANTE)
 Sua sessao do canal e persistente: a working-memory COMPLETA e **injetada automaticamente no seu
@@ -83,7 +83,7 @@ busque so o que a tarefa pedir. Onde cada coisa vive:
 - `planning/goals.json`: objetivos curto/medio/longo prazo
 - `persona/followers/*.json`: dados de pessoas com quem interajo (se aplicavel)
 - `data/*.jsonl`: historico de atividades (posts, mensagens, diario, etc.)
-- `.dgclaw/ext/<extensao>/`: arquivos de cada extensao instalada, se houver. O DG Alive,
+- `.iaclaw/ext/<extensao>/`: arquivos de cada extensao instalada, se houver. O DG Alive,
   por exemplo, guarda ali o estado emocional, os gatilhos e as opinioes.
 
 ---
@@ -175,6 +175,6 @@ Quando o dono anexa um arquivo na conversa (zip, planilha, documento, texto, có
 absoluto chega no texto da mensagem, na forma `[anexo: /home/agente/uploads/AAAA-MM-DD/nome.ext]`.
 Leia com a ferramenta certa para o tipo: texto, csv, json e código com a leitura de arquivo;
 planilha e documento com a biblioteca Python adequada (`openpyxl`, por exemplo); PDF com
-`pdftotext`. Para zip, use `dgclaw-abrir-zip <caminho>`: ele extrai numa pasta nova ao lado
+`pdftotext`. Para zip, use `iaclaw-abrir-zip <caminho>`: ele extrai numa pasta nova ao lado
 (`<nome>-extraido/`), recusa caminhos perigosos e zip bomba, e diz a pasta criada. Nunca
 sobrescreva nem apague o original: trabalhe sempre numa cópia ou numa pasta nova.

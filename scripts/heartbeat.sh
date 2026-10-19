@@ -17,26 +17,26 @@
 #   (a) a secao "Quero Falar com o <dono> Sobre" tem linha real (nao comentario/placeholder), ou
 #   (b) a working-memory esta velha (>8h sem rebuild).
 #
-# Uso:  bash heartbeat.sh <.dgclaw/config.sh>
+# Uso:  bash heartbeat.sh <.iaclaw/config.sh>
 
 set -uo pipefail
 
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
 
 export PATH="${BUN_BIN_DIR:-$HOME/.bun/bin}:$HOME/.local/bin:$PATH"
-export DGCLAW_WORKSPACE DGCLAW_PERSONA_DIR="${DGCLAW_PERSONA_DIR:-$DGCLAW_WORKSPACE/persona}"
-export DGCLAW_OWNER DGCLAW_NAME
-SLUG="$DGCLAW_SLUG"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$DGCLAW_WORKSPACE/.dgclaw/plugin}"
-LOG="$DGCLAW_WORKSPACE/.dgclaw/logs/heartbeat.log"
+export IACLAW_WORKSPACE IACLAW_PERSONA_DIR="${IACLAW_PERSONA_DIR:-$IACLAW_WORKSPACE/persona}"
+export IACLAW_OWNER IACLAW_NAME
+SLUG="$IACLAW_SLUG"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$IACLAW_WORKSPACE/.iaclaw/plugin}"
+LOG="$IACLAW_WORKSPACE/.iaclaw/logs/heartbeat.log"
 mkdir -p "$(dirname "$LOG")" 2>/dev/null
-WM="$DGCLAW_WORKSPACE/working-memory.md"
-cd "$DGCLAW_WORKSPACE" || exit 1
+WM="$IACLAW_WORKSPACE/working-memory.md"
+cd "$IACLAW_WORKSPACE" || exit 1
 
 # Pulso: registra ok/erro no ledger (rc final via trap EXIT). Degrada gracioso se a lib
 # nao existir. Sessao morta registra "erro" explicito e sai 2 (antes saia 0 e parecia "ok").
@@ -46,12 +46,12 @@ source "$PLUGIN/scripts/_lib/pulso-lib.sh" 2>/dev/null && pulso_auto heartbeat
 # --- 1. sempre: ganchos das extensoes + refresh do "Agora" (barato, sem Claude) ---
 # Cada extensao instalada pode ter um hooks/heartbeat.sh (o DG Alive usa pra envelhecer as
 # emocoes). Falha de extensao vai pro log e nao interrompe o batimento do nucleo.
-EXT_DIR="$DGCLAW_WORKSPACE/.dgclaw/ext"
+EXT_DIR="$IACLAW_WORKSPACE/.iaclaw/ext"
 if [ -d "$EXT_DIR" ]; then
     while IFS= read -r ext; do
         hook="$ext/hooks/heartbeat.sh"
         [ -f "$hook" ] || continue
-        if ! DGCLAW_WORKSPACE="$DGCLAW_WORKSPACE" DGCLAW_CONFIG="$CONFIG" \
+        if ! IACLAW_WORKSPACE="$IACLAW_WORKSPACE" IACLAW_CONFIG="$CONFIG" \
              timeout 20 bash "$hook" >>"$LOG" 2>&1; then
             echo "$(date '+%F %T') heartbeat: a extensao '$(basename "$ext")' falhou no gancho heartbeat.sh (veja as linhas acima). O batimento seguiu sem ela." >> "$LOG"
         fi
@@ -66,7 +66,7 @@ python3 "$PLUGIN/scripts/build-working-memory.py" --agora-only >/dev/null 2>&1 |
 source "$PLUGIN/scripts/_lib/inject.sh"
 if ! is_session_alive "$SLUG"; then
     HORA="$(date '+%H:%M')"
-    MSG="a sessão do agente não estava no ar às ${HORA}, então o batimento não pôde conferir nem avisar nada. O que fazer: ligar o agente (no painel, ou com 'dgclaw agente iniciar ${SLUG}' no servidor) e conferir de novo no Pulso"
+    MSG="a sessão do agente não estava no ar às ${HORA}, então o batimento não pôde conferir nem avisar nada. O que fazer: ligar o agente (no painel, ou com 'iaclaw agente iniciar ${SLUG}' no servidor) e conferir de novo no Pulso"
     echo "[$(date '+%F %T')] heartbeat: FALHA, ${MSG}" >> "$LOG"
     declare -F pulso >/dev/null && pulso erro "$MSG"
     exit 2
@@ -98,8 +98,8 @@ fi
 # perder este sorteio nao perde estado — so adia o poke pro proximo batimento.
 # EXCECAO: se a working-memory esta velha (STALE), nao sorteamos — refrescar e barato/seguro
 # e nao queremos deixar a memoria envelhecer indefinidamente.
-# Override: DGCLAW_HEARTBEAT_FORCE=1 pula o sorteio (debug/teste).
-if [ "$STALE" = "0" ] && [ "${DGCLAW_HEARTBEAT_FORCE:-0}" != "1" ]; then
+# Override: IACLAW_HEARTBEAT_FORCE=1 pula o sorteio (debug/teste).
+if [ "$STALE" = "0" ] && [ "${IACLAW_HEARTBEAT_FORCE:-0}" != "1" ]; then
     DICE=$(( RANDOM % 4 ))
     if [ "$DICE" -ne 0 ]; then
         echo "[$(date '+%F %T')] heartbeat: motivo presente (news=$HAS_NEWS) mas sorteio nao caiu (dice=$DICE/4) — adiando poke" >> "$LOG"
@@ -110,10 +110,10 @@ fi
 
 # --- 4. ha motivo: injeta o poke de proatividade na sessao viva (fire-and-forget) ---
 
-NAME="${DGCLAW_NAME:-a assistente}"
+NAME="${IACLAW_NAME:-a assistente}"
 PROMPT="Voce e ${NAME}, num batimento interno (heartbeat). NAO e o dono falando com voce.
-Olhe a working-memory.md, em especial a secao 'Quero Falar com o ${DGCLAW_OWNER:-dono} Sobre'.
-Se houver algo REALMENTE digno de avisar o ${DGCLAW_OWNER:-dono} agora (um achado, um recado seu,
+Olhe a working-memory.md, em especial a secao 'Quero Falar com o ${IACLAW_OWNER:-dono} Sobre'.
+Se houver algo REALMENTE digno de avisar o ${IACLAW_OWNER:-dono} agora (um achado, um recado seu,
 algo que nao pode esperar), mande a mensagem curta e natural pra ele pelo seu canal (texto corrido,
 sem markdown, com no maximo 1-2 emojis) e remova a linha correspondente da working-memory.
 Se NAO houver nada que justifique interromper, nao mande nada — so siga em frente."

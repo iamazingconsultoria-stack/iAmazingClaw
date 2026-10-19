@@ -3,40 +3,40 @@
 #
 # Generalizacao da isa-cron-audit do ClaudeClaw. NADA e hardcoded com nomes de um agente
 # especifico: a LISTA de componentes a monitorar e DESCOBERTA dinamicamente de tres fontes:
-#   1. timers systemd  dgclaw-<slug>-*.timer   (vida: reflection/audit/build-wm/heartbeat/
+#   1. timers systemd  iaclaw-<slug>-*.timer   (vida: reflection/audit/build-wm/heartbeat/
 #                                                  pulso-report/cron-audit + ondas de poderes)
 #   2. powers.json     poderes enabled com cron_timers[]  (os timers que cada poder declara)
-#   3. servico de canal  dgclaw-<slug>.service     (a sessao --channels viva que serve o bot)
+#   3. servico de canal  iaclaw-<slug>.service     (a sessao --channels viva que serve o bot)
 #
 # Pra cada componente checa:
 #   - timer: a unit existe? esta enabled? esta active? ultima ativacao foi quando? proxima OK?
 #   - service: esta active? (a sessao viva precisa estar no ar pros pokes injetados rodarem)
 #   - powers: cada cron_timer declarado por um poder enabled tem a .timer instalada?
 #
-# Anomalias sao escritas em <ws>/.dgclaw/logs/cron-anomalies-latest.md (consumido por
-# heartbeat/DM pra levar ao dono) e logadas em <ws>/.dgclaw/logs/cron-audit.log. Se ZERO
+# Anomalias sao escritas em <ws>/.iaclaw/logs/cron-anomalies-latest.md (consumido por
+# heartbeat/DM pra levar ao dono) e logadas em <ws>/.iaclaw/logs/cron-audit.log. Se ZERO
 # anomalias, o arquivo -latest.md e removido. NUNCA edita a working-memory daqui (corrida com
 # outros crons). exit 0 sempre (auditoria so reporta). Registra no Pulso (ok/erro).
 #
-# Uso:  bash cron-audit.sh <.dgclaw/config.sh>
-# Roda pelo timer dgclaw-<slug>-cron-audit.timer (23:55).
+# Uso:  bash cron-audit.sh <.iaclaw/config.sh>
+# Roda pelo timer iaclaw-<slug>-cron-audit.timer (23:55).
 
 set -uo pipefail
 
-CONFIG="${1:-${DGCLAW_CONFIG:-}}"
+CONFIG="${1:-${IACLAW_CONFIG:-}}"
 [ -f "$CONFIG" ] || { echo "config nao encontrada: $CONFIG" >&2; exit 1; }
 # shellcheck disable=SC1090
 source "$CONFIG"
-: "${DGCLAW_WORKSPACE:?config sem DGCLAW_WORKSPACE}"
-: "${DGCLAW_SLUG:?config sem DGCLAW_SLUG}"
+: "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
+: "${IACLAW_SLUG:?config sem IACLAW_SLUG}"
 
-WS="$DGCLAW_WORKSPACE"
-SLUG="$DGCLAW_SLUG"
-PLUGIN="${DGCLAW_PLUGIN_ROOT:-$WS/.dgclaw/plugin}"
-LOG_DIR="$WS/.dgclaw/logs"
+WS="$IACLAW_WORKSPACE"
+SLUG="$IACLAW_SLUG"
+PLUGIN="${IACLAW_PLUGIN_ROOT:-$WS/.iaclaw/plugin}"
+LOG_DIR="$WS/.iaclaw/logs"
 AUDIT_LOG="$LOG_DIR/cron-audit.log"
 ANOMALY_FILE="$LOG_DIR/cron-anomalies-latest.md"
-POWERS_FILE="$WS/.dgclaw/powers.json"
+POWERS_FILE="$WS/.iaclaw/powers.json"
 mkdir -p "$LOG_DIR" 2>/dev/null
 
 # Pulso: registra ok/erro no ledger (degrada gracioso se a lib nao existir).
@@ -97,19 +97,19 @@ audit_timer() {
     HEALTHY=$((HEALTHY+1))
 }
 
-# ─── 1. timers de vida + ondas: dgclaw-<slug>-*.timer ───────────────────────
+# ─── 1. timers de vida + ondas: iaclaw-<slug>-*.timer ───────────────────────
 # Descoberta dinamica via systemctl (NUNCA lista hardcoded de nomes).
 shopt -s nullglob
 DISCOVERED=()
 while IFS= read -r unit; do
     [ -n "$unit" ] && DISCOVERED+=("$unit")
-done < <(systemctl list-unit-files "dgclaw-${SLUG}-*.timer" --no-legend 2>/dev/null | awk '{print $1}')
+done < <(systemctl list-unit-files "iaclaw-${SLUG}-*.timer" --no-legend 2>/dev/null | awk '{print $1}')
 
 if [ "${#DISCOVERED[@]}" -eq 0 ]; then
-    ANOMALIES+=("- ❌ nenhum timer \`dgclaw-${SLUG}-*\` encontrado (a 'vida' nao foi instalada?)")
+    ANOMALIES+=("- ❌ nenhum timer \`iaclaw-${SLUG}-*\` encontrado (a 'vida' nao foi instalada?)")
 else
     for unit in "${DISCOVERED[@]}"; do
-        short="${unit#dgclaw-${SLUG}-}"; short="${short%.timer}"
+        short="${unit#iaclaw-${SLUG}-}"; short="${short%.timer}"
         audit_timer "$unit" "$short"
     done
 fi
@@ -135,10 +135,10 @@ PY
     )
 fi
 
-# ─── 3. servico de canal (sessao --channels viva): dgclaw-<slug>.service ───────
+# ─── 3. servico de canal (sessao --channels viva): iaclaw-<slug>.service ───────
 # A vida injeta pokes nessa sessao; se ela estiver morta os crons viram no-op.
-# Descobre o nome do canal de forma generalizada (default dgclaw-<slug>).
-CHAN_SVC="${DGCLAW_CHANNEL_NAME:-dgclaw-${SLUG}}.service"
+# Descobre o nome do canal de forma generalizada (default iaclaw-<slug>).
+CHAN_SVC="${IACLAW_CHANNEL_NAME:-iaclaw-${SLUG}}.service"
 if systemctl list-unit-files "$CHAN_SVC" >/dev/null 2>&1 \
    && systemctl list-unit-files "$CHAN_SVC" 2>/dev/null | grep -q -F "$CHAN_SVC"; then
     TOTAL=$((TOTAL+1))

@@ -55,7 +55,7 @@ Testes: `node --test scripts/provedores/test_catalogo.mjs`.
 - **Sem Telegram oficial.** O `--channels` só existe no Claude. O agente conversa pelo painel.
 - **Sem hooks do Claude.** Tudo que depende do transcript ou dos hooks do Claude Code pode não
   funcionar com o Codex: memória, thread log, auto-compact, watchdog e injeção por `--name`.
-  Arquivos que citam `transcript` ou `--name dgclaw` (conferir caso a caso antes de prometer
+  Arquivos que citam `transcript` ou `--name iaclaw` (conferir caso a caso antes de prometer
   que funciona): `scripts/auto-compact.py`, `scripts/watchdog.py`, `scripts/_lib/inject.py`,
   `scripts/_lib/reinicio.py`, `scripts/build-working-memory.py`, `scripts/reflection.sh`,
   `scripts/memory_index/conversas_fts.py`, `scripts/channels-tokens-logger.py`,
@@ -115,8 +115,8 @@ codex --dangerously-bypass-approvals-and-sandbox \
   comando no Linux aceita no máximo 128 KB.
 - **`-c` liga o modo "embedded"**: o Codex avisa "Running without the shared background
   server". É só um aviso na tela (F2), a sessão funciona.
-- **Marcador no argv para o `inject.py`:** `-c dgclaw_sessao="dgclaw-<slug>"` é aceito, mas o
-  Codex mostra o aviso "`dgclaw_sessao` is ignored" na tela. O argv aparece em
+- **Marcador no argv para o `inject.py`:** `-c iaclaw_sessao="iaclaw-<slug>"` é aceito, mas o
+  Codex mostra o aviso "`iaclaw_sessao` is ignored" na tela. O argv aparece em
   `/proc/<pid>/cmdline` (há dois processos, o wrapper node e o binário). Sem precisar de
   marcador falso, o argv já leva o caminho do workspace (na confiança) e o slug (em
   `mcp_servers.dgchat.env.DGCHAT_AGENT`), que bastam para achar a sessão. O `inject.py` não
@@ -137,7 +137,7 @@ CODEX_HOME=<pasta 700> codex login status
   chave: nunca repasse essa saída crua para a tela ou para o log. Na assinatura imprime
   `Logged in using ChatGPT`.
 - Em `/tmp` o Codex avisa que não cria "PATH aliases" (ajudantes) sob pasta temporária. Em
-  `<workspace>/.dgclaw/codex-api` isso não deve ocorrer.
+  `<workspace>/.iaclaw/codex-api` isso não deve ocorrer.
 
 ### 4. `OPENAI_API_KEY` no ambiente muda o login do ChatGPT?
 
@@ -192,7 +192,7 @@ sessões do runner já usam.
 
 O agente principal (Claude) abre uma sessão paralela em outro provedor, por exemplo o Codex (GPT),
 manda um pedido, espera, lê a resposta e fecha. O dono diz "abre um card no GPT para revisar isso" e
-o agente cuida do resto. É a skill `cards` (`/dgclaw:cards`) usando o comando `bin/dgclaw-card`
+o agente cuida do resto. É a skill `cards` (`/iaclaw:cards`) usando o comando `bin/iaclaw-card`
 (`abrir`, `mandar`, `estado`, `esperar`, `ler`, `listar`, `fechar`), que fala com as rotas
 `POST /api/sessoes`, `/input`, `/conversation` e `DELETE /api/sessoes/<id>` do runner.
 
@@ -203,9 +203,9 @@ na aba Sessões do painel. A 4ª recebe 429 `LIMITE_DE_SESSOES`, e o comando diz
 **As quatro condições de segurança** (aprovadas pelo card de segurança):
 
 1. O token do runner nunca vai no argv nem na saída. O comando monta a configuração do curl com o
-   `printf` (builtin do bash) e a entrega pelo stdin (`curl -K -`), como o `dgclaw-agente` faz.
+   `printf` (builtin do bash) e a entrega pelo stdin (`curl -K -`), como o `iaclaw-agente` faz.
 2. O endereço é fixo, `http://127.0.0.1:${RUNNER_PORT:-4300}`. Qualquer URL vinda de argumento ou de
-   variável (como `DGCLAW_RUNNER_URL`) é ignorada, e `RUNNER_PORT` precisa ser numérico.
+   variável (como `IACLAW_RUNNER_URL`) é ignorada, e `RUNNER_PORT` precisa ser numérico.
 3. O runner limita as sessões criadas por API (o teto acima), para um card em laço não esgotar a RAM
    do container do cliente.
 4. O card herda as travas da principal: roda no mesmo `cwd` (`/home/agente`), onde ficam as regras

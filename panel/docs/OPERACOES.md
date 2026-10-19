@@ -63,7 +63,7 @@ ler o histórico das operações"** com o motivo, e nunca "Tudo funcionando".
 unidade. Uma leitura só, de sete dias, para todas as unidades do agente:
 
 ```
-journalctl -o json --since=@<7 dias atrás> -u 'dgclaw-<slug>-*.service' -u <sessão viva> -u dgclaw-panel-<slug>.service \
+journalctl -o json --since=@<7 dias atrás> -u 'iaclaw-<slug>-*.service' -u <sessão viva> -u iaclaw-panel-<slug>.service \
   MESSAGE_ID=39f53479...  (Finished: terminou bem)
   MESSAGE_ID=be02cf68...  (Failed to start: falhou)
   MESSAGE_ID=7d4958e8...  (Starting: para medir a duração)
@@ -81,7 +81,7 @@ decidiu anotar, e várias rotinas (vigia, arrumação da conversa, recibo dos
 recados, aviso de orçamento, medidor de consumo) não anotam nada lá. O diário
 cobre todas.
 
-**O ledger entra como segunda opinião** (`<agentDir>/.dgclaw/logs/pulso/<data>.jsonl`,
+**O ledger entra como segunda opinião** (`<agentDir>/.iaclaw/logs/pulso/<data>.jsonl`,
 nos dois formatos: `{ts,id,status,detalhe}` e o antigo `{timestamp,component,status,detail}`).
 Um script pode pegar a exceção, anotar `erro` e sair "limpo": para o systemd foi
 sucesso; para o dono, falhou. Então job `done` com `erro` no ledger dentro do
@@ -106,13 +106,13 @@ rotina pode ter sido instalada ontem, ou o diário pode ter sido rodado).
 Cada quadradinho é uma hora das últimas 48, reconstruída a partir do estado de
 agora (`systemctl show`) e dos eventos de subir, parar e cair.
 
-**As rotinas marcadas pelo dono** (`dgclaw-<slug>-self-*`) ficam fora desta aba:
+**As rotinas marcadas pelo dono** (`iaclaw-<slug>-self-*`) ficam fora desta aba:
 elas são do usuário e aparecem na Status, em "Suas rotinas".
 
 **Agente clássico, fora de container**: o nome da unidade da sessão viva vem do
 `servicoDoCanal()` do `lib/pulso.js` (config `canalService`, env
-`DGCLAW_SERVICE` ou o `config.sh` do agente). Na jaula ela é
-`dgclaw-runner.service`; no clássico, `dgclaw-<slug>.service`.
+`IACLAW_SERVICE` ou o `config.sh` do agente). Na jaula ela é
+`iaclaw-runner.service`; no clássico, `iaclaw-<slug>.service`.
 
 ## Custo
 
@@ -136,7 +136,7 @@ um `systemctl show` síncrono por timer, travando o painel inteiro (vistoria de
   "resumo": { "estado": "ok|atencao|sem-dado|indisponivel", "frase": "Tudo funcionando",
               "motivo": "só quando indisponivel", "total": 15, "verdes": 15, "atencao": ["<id>"], "semDado": 0 },
   "grupos": [ { "id": "de-pe", "titulo": "Mantém ele de pé", "explica": "...", "operacoes": [
-    { "id": "dgclaw-bento-heartbeat", "unit": "dgclaw-bento-heartbeat.timer", "chave": "heartbeat",
+    { "id": "iaclaw-bento-heartbeat", "unit": "iaclaw-bento-heartbeat.timer", "chave": "heartbeat",
       "grupo": "de-pe", "nome": "O batimento", "oQueE": "...", "praQueServe": "...", "crit": "media",
       "tipo": "rotina|servico", "cadencia": "a cada 30 minutos", "proxima": "ISO|null", "ultima": "ISO|null",
       "estado": "ok|falha|atencao|sem-dado", "frase": "rodou há 4 min e deu certo",
@@ -155,7 +155,7 @@ medido (sem diário), nunca zero.
 `GET /api/rotinas/usuario[?atualizar=1]`: as rotinas que o DONO pediu.
 
 ```json
-{ "rotinas": [ { "id": "...", "unit": "dgclaw-ana-self-resumo-do-dia.timer", "nome": "resumo-do-dia",
+{ "rotinas": [ { "id": "...", "unit": "iaclaw-ana-self-resumo-do-dia.timer", "nome": "resumo-do-dia",
     "descricao": "...", "recado": "o texto que ele recebe quando dispara", "quando": "todo dia às 09:00",
     "proxima": "ISO", "ultima": "ISO", "ativo": true,
     "ultimoResultado": "ok|falha|atencao|null", "ultimoTitulo": "...", "ultimoDetalhe": "", "quadrados": [] } ],

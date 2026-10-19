@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # lib/firewall.sh: a cerca de rede dos containers dos agentes.
 #
-# Roda no boot (dgclaw-firewall.service) e toda vez que um agente nasce. Sao tres
+# Roda no boot (iaclaw-firewall.service) e toda vez que um agente nasce. Sao tres
 # camadas, e cada uma fecha um caminho diferente:
 #
-#   DGCLAW_HOST    (filter, INPUT) o agente falando com a PROPRIA MAQUINA que o
+#   IACLAW_HOST    (filter, INPUT) o agente falando com a PROPRIA MAQUINA que o
 #                  hospeda. O gateway da rede dele (10.89.x.1) E o host: sem esta
 #                  cadeia ele alcanca o sshd na 22 e o Caddy na 80, que servem tudo
 #                  o que existe aqui.
-#   DGCLAW_EGRESS  (filter, FORWARD) o agente falando com qualquer outra rede
+#   IACLAW_EGRESS  (filter, FORWARD) o agente falando com qualquer outra rede
 #                  privada: a bridge padrao do podman, a tailnet, a rede da casa de
 #                  alguem.
-#   DGCLAW_EGRESS  (mangle, FORWARD) a MESMA cerca, repetida na tabela mangle. Existe
+#   IACLAW_EGRESS  (mangle, FORWARD) a MESMA cerca, repetida na tabela mangle. Existe
 #                  porque o netavark (podman 4.9) reinsere `-j NETAVARK_FORWARD` na
 #                  posicao 1 do FORWARD da filter toda vez que uma rede nasce ou um
 #                  container sobe, e o NETAVARK_FORWARD tem um `-s <rede do agente>
@@ -72,28 +72,28 @@ salto_garantir() {
     done
 }
 
-# cerca_egress <tabela>: monta a cadeia DGCLAW_EGRESS na tabela e liga ao FORWARD.
+# cerca_egress <tabela>: monta a cadeia IACLAW_EGRESS na tabela e liga ao FORWARD.
 cerca_egress() {
     local tabela="$1" rede
-    cadeia_zerar "$tabela" DGCLAW_EGRESS
+    cadeia_zerar "$tabela" IACLAW_EGRESS
     for rede in 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 169.254.0.0/16 100.64.0.0/10 127.0.0.0/8; do
-        iptables -w -t "$tabela" -A DGCLAW_EGRESS -d "$rede" -j DROP
+        iptables -w -t "$tabela" -A IACLAW_EGRESS -d "$rede" -j DROP
     done
-    iptables -w -t "$tabela" -A DGCLAW_EGRESS -j RETURN
-    salto_garantir "$tabela" FORWARD DGCLAW_EGRESS
+    iptables -w -t "$tabela" -A IACLAW_EGRESS -j RETURN
+    salto_garantir "$tabela" FORWARD IACLAW_EGRESS
 }
 
 main() {
     command -v iptables >/dev/null 2>&1 || {
-        echo "dgclaw-firewall: o comando iptables nao existe nesta maquina. Instale com: apt-get install -y iptables" >&2
+        echo "iaclaw-firewall: o comando iptables nao existe nesta maquina. Instale com: apt-get install -y iptables" >&2
         exit 1
     }
 
     # --- o agente contra o host ---
-    cadeia_zerar filter DGCLAW_HOST
-    iptables -w -A DGCLAW_HOST -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
-    iptables -w -A DGCLAW_HOST -j DROP
-    salto_garantir filter INPUT DGCLAW_HOST
+    cadeia_zerar filter IACLAW_HOST
+    iptables -w -A IACLAW_HOST -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+    iptables -w -A IACLAW_HOST -j DROP
+    salto_garantir filter INPUT IACLAW_HOST
 
     # --- o agente contra outras redes privadas (mangle primeiro, filter como reforco) ---
     cerca_egress mangle

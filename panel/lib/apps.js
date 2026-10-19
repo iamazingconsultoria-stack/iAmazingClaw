@@ -5,7 +5,7 @@
 //
 // POR QUE É GENÉRICO E NÃO "a tela de um agente específico". Cada agente entregue faz uma
 // coisa diferente, e o painel é o mesmo para todos. Então a lista de aplicativos
-// não mora aqui: mora no agente, em `<agentDir>/.dgclaw/apps.json`. Quem não tem
+// não mora aqui: mora no agente, em `<agentDir>/.iaclaw/apps.json`. Quem não tem
 // o arquivo não tem app, e a aba explica isso em vez de aparecer vazia. Instalar
 // um app é escrever uma entrada nesse arquivo, sem tocar no painel.
 //
@@ -37,7 +37,7 @@
 // SEGURANÇA. Tudo que vem da URL (o slug do projeto, o nome do arquivo) é
 // tratado como hostil: só passa o que casa com um formato estreito, e o caminho
 // final ainda é conferido contra a pasta de projetos antes de qualquer leitura.
-// Sem isso, `../../.dgclaw/config.sh` seria um pedido válido.
+// Sem isso, `../../.iaclaw/config.sh` seria um pedido válido.
 
 const fs = require('fs');
 const path = require('path');
@@ -173,7 +173,7 @@ function primeiraLinhaUtil(arquivo) {
 
 function buildApps(config) {
   const AGENT_DIR = config.agentDir;
-  const APPS_FILE = path.join(AGENT_DIR, '.dgclaw', 'apps.json');
+  const APPS_FILE = path.join(AGENT_DIR, '.iaclaw', 'apps.json');
 
   /**
    * Os apps instalados neste agente.
@@ -189,7 +189,7 @@ function buildApps(config) {
         apps: [],
         motivo:
           'Este agente ainda não tem nenhum aplicativo instalado. ' +
-          'Quem instala é ele mesmo, escrevendo o arquivo .dgclaw/apps.json no espaço dele.',
+          'Quem instala é ele mesmo, escrevendo o arquivo .iaclaw/apps.json no espaço dele.',
       };
     }
     const cru = lerJSON(APPS_FILE);
@@ -217,7 +217,7 @@ function buildApps(config) {
       apps,
       motivo: apps.length
         ? null
-        : 'O arquivo .dgclaw/apps.json existe, mas nenhuma entrada dele é um app válido ' +
+        : 'O arquivo .iaclaw/apps.json existe, mas nenhuma entrada dele é um app válido ' +
           '(cada app precisa de "key" e "tipo").',
       descartados: descartados > 0 ? descartados : undefined,
     };

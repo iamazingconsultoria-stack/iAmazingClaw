@@ -9,7 +9,7 @@ trabalho continuam separados em containers.
 1. O instalador entrega o endereço do painel, o usuário e um link de primeiro acesso (`/primeiro-acesso#<código>`,
    uso único, válido por 30 minutos). A pessoa abre o link, cadastra a senha no navegador e já entra em
    `/a/admin`. A senha nunca aparece no terminal. Na reinstalação com senha existente, o instalador
-   informa que a atual foi mantida. Um link novo sai com `sudo dgclaw primeiro-acesso`. Não publique
+   informa que a atual foi mantida. Um link novo sai com `sudo iaclaw primeiro-acesso`. Não publique
    capturas do link de primeiro acesso antes de ele ser usado.
 2. No Admin, o botão **Quero criar meu primeiro agente** envia essa frase à conversa. Depois vem
    a pergunta sobre o nome. **Continuar** manda o nome pela conversa, sem criar ainda.
@@ -34,21 +34,21 @@ funciona e por que está ali. O visual funciona no celular e com teclado.
 
 ## De onde vem cada estado
 
-O Web grava pedidos em `DGCLAW_WEB_DATA/onboarding/<id>.json`, modo 600. O id é aleatório e cada pedido
+O Web grava pedidos em `IACLAW_WEB_DATA/onboarding/<id>.json`, modo 600. O id é aleatório e cada pedido
 é enviado uma vez. Dados do formulário são texto, nunca shell. O Web não tem uma rota para executar
 comandos do cliente. O Admin lê a skill `criar-agente` e chama o helper local:
 
 ```sh
-node /opt/dgclaw/app/web/bin/onboarding.js ver <id>
-node /opt/dgclaw/app/web/bin/onboarding.js criar <id>
-node /opt/dgclaw/app/web/bin/onboarding.js testar <id>
+node /opt/iaclaw/app/web/bin/onboarding.js ver <id>
+node /opt/iaclaw/app/web/bin/onboarding.js criar <id>
+node /opt/iaclaw/app/web/bin/onboarding.js testar <id>
 ```
 
 | Estado | Fonte | O que fazer |
 | --- | --- | --- |
 | Boas-vindas | Só existe o Admin no registro e não há pedido | Iniciar a conversa e escolher o nome |
 | Solicitado | O runner do Admin aceitou a mensagem | Aguardar o Admin |
-| Criando | Helper iniciou `dgclaw agente criar` | Aguardar, o andamento vem da criação real |
+| Criando | Helper iniciou `iaclaw agente criar` | Aguardar, o andamento vem da criação real |
 | Login | CLI terminou e o agente está no registro | Conectar a assinatura no painel dele |
 | Testando | Saudação enviada à conversa real | Aguardar a resposta |
 | Pronto | Mensagem nova com origem `agente` após o envio de teste | Abrir a conversa pela badge |
@@ -71,8 +71,8 @@ em memória). `etapa` é um texto em português. `passo` e `total` só existem q
 | --- | --- | --- |
 | Enviando | 2 | Enviando suas escolhas ao Admin |
 | Solicitado | 5 | O Admin está lendo o seu pedido |
-| Imagem dos agentes em construção (fase solicitado ou criando, antes da primeira etapa do `dgclaw`) | 5 a 30, proporcional ao último `STEP n/m` do podman | Preparando a imagem dos agentes (só na primeira vez, leva alguns minutos) |
-| Criando | 30 a 80, proporcional à etapa do `dgclaw agente criar` | Uma das 11 etapas abaixo |
+| Imagem dos agentes em construção (fase solicitado ou criando, antes da primeira etapa do `iaclaw`) | 5 a 30, proporcional ao último `STEP n/m` do podman | Preparando a imagem dos agentes (só na primeira vez, leva alguns minutos) |
+| Criando | 30 a 80, proporcional à etapa do `iaclaw agente criar` | Uma das 11 etapas abaixo |
 | Login | 85 | Falta conectar a assinatura |
 | Testando | 92 | Esperando o primeiro oi do agente |
 | Pronto | 100 | Pronto! Seu agente chegou |
@@ -84,16 +84,16 @@ rotinas do agente, esperando o agente acordar, conferindo o isolamento e registr
 desconhecida é ignorada e a barra mantém a última etapa conhecida. Uma nova tentativa vale só pela
 execução mais recente do log.
 
-A imagem é construída pela unidade `dgclaw-imagem.service` antes do primeiro `agente criar`. O Web pergunta
+A imagem é construída pela unidade `iaclaw-imagem.service` antes do primeiro `agente criar`. O Web pergunta
 `systemctl is-active` (sem shell, 2 s de limite, resposta guardada por 3 s) e lê o fim de
-`/var/log/dgclaw/imagem.log` (`DGCLAW_RAIZ` muda a raiz). Se a unidade falhou com o pedido ainda em
-solicitado, `erro` traz as últimas linhas do log e "Peça ao Admin para rodar dgclaw imagem construir de novo".
+`/var/log/iaclaw/imagem.log` (`IACLAW_RAIZ` muda a raiz). Se a unidade falhou com o pedido ainda em
+solicitado, `erro` traz as últimas linhas do log e "Peça ao Admin para rodar iaclaw imagem construir de novo".
 Sem resposta do systemd, a barra segue só pela fase do pedido e o Web registra um aviso.
 
 Erro mantém o `pct` da última etapa. O motivo vem da linha `Nao deu certo:` do log e o que fazer vem de
 `O que fazer:`. Sem essas linhas, usa o motivo gravado pelo helper (`motivo`, junto com `ultimaFase`, só
 para a barra) e, por fim, a mensagem do pedido. Toda frase de falha passa por limpeza: sem cores, sem
-`sk-...`, `Bearer`, `token=`, caminhos de `/etc/dgclaw` ou de segredos, e no máximo 300 caracteres.
+`sk-...`, `Bearer`, `token=`, caminhos de `/etc/iaclaw` ou de segredos, e no máximo 300 caracteres.
 
 Na tela, a consulta é de 1,5 s enquanto o pedido está enviando, solicitado, criando ou testando, e de 6 s
 nas outras fases; para no pronto. A barra tem `role="progressbar"` com `aria-valuenow` e `aria-valuetext`.
@@ -131,7 +131,7 @@ e o login existente de Claude Code ou Codex; esse acesso não é copiado para ag
 
 Quando o agente fica pronto, a caixa abre uma única vez. O web grava `animacaoVista` no JSON do pedido
 (`POST /api/v1/onboarding/animacao-vista` com `{ "id": ... }`, só aceito com o pedido em `pronto`), então
-vale em qualquer aparelho; o navegador guarda também `dgclaw-anim-vista:<id>` como camada extra. Depois
+vale em qualquer aparelho; o navegador guarda também `iaclaw-anim-vista:<id>` como camada extra. Depois
 disso, e em todo recarregamento, o `GET /api/v1/onboarding` devolve o pedido em `cartoes` e a conversa mostra
 um cartão estático "<Nome> nasceu às HH:MM", encaixado na ordem cronológica pela hora em que a criação terminou
 (`concluidoEp`) e não mais preso no fim. Com `prefers-reduced-motion` a versão estática vem direto.

@@ -1,7 +1,7 @@
 'use strict';
 // Proxy /p/<slug>/* para o painel do agente em 127.0.0.1:<porta_painel>.
 // Só chega aqui quem tem sessão (o server.js confere antes). Acrescenta os cabeçalhos de
-// confiança X-DGClaw-Proxy (segredo) e X-DGClaw-Usuario, e apaga os que vieram do navegador.
+// confiança X-IAClaw-Proxy (segredo) e X-IAClaw-Usuario, e apaga os que vieram do navegador.
 // O segredo nunca vai para log nem para resposta.
 
 const fs = require('node:fs');
@@ -10,7 +10,7 @@ const { erroJson, paginaErro, ipDoPedido, esquemaDoPedido, hostDoPedido } = requ
 const { NOME_COOKIE } = require('./auth');
 
 const HOP = new Set(['connection', 'keep-alive', 'proxy-authenticate', 'proxy-authorization', 'te', 'trailer', 'transfer-encoding', 'upgrade', 'proxy-connection']);
-const PROIBIDOS_DO_NAVEGADOR = new Set(['x-dgclaw-proxy', 'x-dgclaw-usuario']);
+const PROIBIDOS_DO_NAVEGADOR = new Set(['x-iaclaw-proxy', 'x-iaclaw-usuario']);
 
 /** Tira o cookie de sessão do Web do que vai para o painel (ele não precisa do nosso token). */
 function limpaCookie(c) {
@@ -69,8 +69,8 @@ function criarProxy({ config, registro, log, cofreRotas }) {
     h['x-forwarded-for'] = ipDoPedido(req, config.proxiesConfiaveis);
     h['x-forwarded-proto'] = esquemaDoPedido(req, config.proxiesConfiaveis);
     h['x-forwarded-host'] = hostDoPedido(req, config.proxiesConfiaveis);
-    h['x-dgclaw-proxy'] = segredo;
-    h['x-dgclaw-usuario'] = valorSeguro(usuario);
+    h['x-iaclaw-proxy'] = segredo;
+    h['x-iaclaw-usuario'] = valorSeguro(usuario);
     return h;
   }
 

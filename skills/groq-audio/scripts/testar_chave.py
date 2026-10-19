@@ -14,7 +14,7 @@ import sys
 import requests
 
 BASE = "https://api.groq.com/openai/v1"
-UA = {"User-Agent": "DGClaw/1.0"}  # o Cloudflare da Groq bloqueia o User-Agent padrao
+UA = {"User-Agent": "IAClaw/1.0"}  # o Cloudflare da Groq bloqueia o User-Agent padrao
 MODELO = "whisper-large-v3-turbo"
 
 

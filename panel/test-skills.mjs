@@ -24,8 +24,8 @@ mk(extra, 'quebrada', 'sem cabeçalho nenhum\n');
 
 const PORTA = 18900 + Math.floor(Math.random() * 100);
 const SENHA = 'senha-de-teste-bem-longa-123';
-const env = { ...process.env, HOME: RAIZ, DGCLAW_PANEL_PORT: String(PORTA), DGCLAW_PANEL_HOST: '127.0.0.1',
-  DGCLAW_PANEL_PASSWORD: SENHA, DGCLAW_SAUDE_CHECAR_LOGIN: 'off', DGCLAW_PANEL_SKILLS_DIR: `${extra},${naoExiste}` };
+const env = { ...process.env, HOME: RAIZ, IACLAW_PANEL_PORT: String(PORTA), IACLAW_PANEL_HOST: '127.0.0.1',
+  IACLAW_PANEL_PASSWORD: SENHA, IACLAW_SAUDE_CHECAR_LOGIN: 'off', IACLAW_PANEL_SKILLS_DIR: `${extra},${naoExiste}` };
 const filho = spawn('node', ['server.js'], { cwd: AQUI, env, stdio: 'ignore' });
 
 try {

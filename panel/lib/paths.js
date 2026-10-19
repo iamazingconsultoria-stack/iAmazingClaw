@@ -29,19 +29,19 @@ function buildPaths(config) {
     LOG_DIR,
     LOG_PREFIX: PREFIX,
 
-    // Extensoes instaladas (.dgclaw/ext/<nome>/). O nucleo do IAClaw nao tem emocao:
+    // Extensoes instaladas (.iaclaw/ext/<nome>/). O nucleo do IAClaw nao tem emocao:
     // quem tiver a extensao DG Alive instalada ganha state.json e a aba de humor; quem
     // nao tiver simplesmente nao ve esses widgets (ver lib/extensions.js).
-    EXT_DIR: path.join(AGENT_DIR, '.dgclaw/ext'),
-    STATE_FILE: path.join(AGENT_DIR, '.dgclaw/ext/alive/state.json'),
+    EXT_DIR: path.join(AGENT_DIR, '.iaclaw/ext'),
+    STATE_FILE: path.join(AGENT_DIR, '.iaclaw/ext/alive/state.json'),
     // Instalacao antiga (antes da fusao) guardava o estado aqui. O migrador move, mas o
     // painel aceita os dois enquanto houver instalacao velha por ai.
     STATE_FILE_LEGACY: path.join(AGENT_DIR, 'persona/state.json'),
-    PROACTIVITY_FILE: path.join(AGENT_DIR, '.dgclaw/proactivity.json'),
+    PROACTIVITY_FILE: path.join(AGENT_DIR, '.iaclaw/proactivity.json'),
     PROACTIVITY_FILE_LEGACY: path.join(AGENT_DIR, 'persona/proactivity.json'),
 
     // Planning
-    THOUGHTS_FILE: path.join(AGENT_DIR, '.dgclaw/ext/alive/thoughts.json'),
+    THOUGHTS_FILE: path.join(AGENT_DIR, '.iaclaw/ext/alive/thoughts.json'),
     THOUGHTS_FILE_LEGACY: path.join(AGENT_DIR, 'planning/thoughts.json'),
     GOALS_FILE: path.join(AGENT_DIR, 'planning/goals.json'),
 
