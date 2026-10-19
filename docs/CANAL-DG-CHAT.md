@@ -1,4 +1,4 @@
-# O canal DG Chat dentro do DG Claw
+# O canal DG Chat dentro do IAClaw
 
 Escrito em 11/08/2026, quando o servidor MCP do DG Chat foi portado da plataforma
 (DG AI Bunker) para o plugin. Requisito da release v0.5.
@@ -58,7 +58,7 @@ Por isso o servidor tem dois modos, decididos por ambiente:
 
 | Modo | Quando | O que a tool responde |
 | --- | --- | --- |
-| `transcript` | sem `DGCHAT_URL` (aluna, DG Claw sozinho) | `Entregue.` |
+| `transcript` | sem `DGCHAT_URL` (aluna, IAClaw sozinho) | `Entregue.` |
 | `plataforma` | com `DGCHAT_URL` (card do Bunker) | `Entregue.` ou, se o empurrão falhar, o aviso de atraso |
 
 ## As peças

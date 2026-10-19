@@ -148,7 +148,7 @@ fi
 # Sem agents-server, DGCHAT_URL tem que ficar vazio: e o que faz a tool responder
 # "entregue" em vez de prometer uma reconexao de janela que nao existe.
 if ! grep -q "DGCHAT_URL" "$MCP_JSON" 2>/dev/null && [ -z "${DGCHAT_URL:-}" ]; then
-    ok "6. DG Claw sozinho nao inventa DGCHAT_URL (modo transcript)"
+    ok "6. IAClaw sozinho nao inventa DGCHAT_URL (modo transcript)"
 else
     falhou "6. apareceu DGCHAT_URL num agente sem plataforma"
 fi

@@ -1,4 +1,4 @@
-// ponte.mjs - A ponte do WhatsApp do DG Claw.
+// ponte.mjs - A ponte do WhatsApp do IAClaw.
 //
 // Liga um numero SECUNDARIO do dono ao agente, pelo Baileys (protocolo do WhatsApp Web,
 // que NAO e uma API oficial). Contrato completo em docs/CANAL-WHATSAPP.md.
@@ -593,7 +593,7 @@ export async function iniciar(opcoes = {}) {
       await r.arrayBuffer().catch(() => {});
       if (r.status >= 200 && r.status < 300) return { ok: true };
       if (r.status === 409) {
-        return { ok: false, definitivo: true, status: 409, motivo: 'o runner respondeu 409: o agente esta sem login ou sem chave. Abra o painel do DG Claw e entre com a assinatura' };
+        return { ok: false, definitivo: true, status: 409, motivo: 'o runner respondeu 409: o agente esta sem login ou sem chave. Abra o painel do IAClaw e entre com a assinatura' };
       }
       if (r.status >= 500) return { ok: false, definitivo: false, motivo: `o runner respondeu ${r.status}` };
       return { ok: false, definitivo: true, status: r.status, motivo: `o runner recusou com ${r.status}` };
@@ -645,7 +645,7 @@ export async function iniciar(opcoes = {}) {
     if (!r.ok) {
       registrar(`nao entreguei a mensagem ${id} de ${numero} ao agente: ${r.motivo}`);
       const aviso = r.status === 409
-        ? 'Sua mensagem não chegou ao agente: ele está sem login ou sem chave. Avise o dono para abrir o painel do DG Claw.'
+        ? 'Sua mensagem não chegou ao agente: ele está sem login ou sem chave. Avise o dono para abrir o painel do IAClaw.'
         : 'Sua mensagem não chegou ao agente agora. Tente de novo daqui a pouco.';
       try {
         await sock.sendMessage(jid, { text: aviso });

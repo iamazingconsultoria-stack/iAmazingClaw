@@ -1,8 +1,8 @@
-# bin/dgclaw: a linha de comando do DG Claw
+# bin/dgclaw: a linha de comando do IAClaw
 
 `dgclaw` cria e cuida dos agentes (cada um numa maquina propria, em container), da
 imagem deles, da senha do painel e responde "esta tudo de pe?". Quem chama: o Admin, o
-DG Claw Web e a pessoa no terminal.
+IAClaw Web e a pessoa no terminal.
 
 ## Por que bash
 

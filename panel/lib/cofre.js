@@ -267,7 +267,7 @@ function temSystemdCreds() {
 /**
  * A validação inteira de uma chave que vai ser guardada, sem tocar em disco.
  *
- * Existe separada para que o painel (`guardar` abaixo) e o DG Claw Web, que na v1 é
+ * Existe separada para que o painel (`guardar` abaixo) e o IAClaw Web, que na v1 é
  * quem grava no host, recusem EXATAMENTE as mesmas coisas, com as mesmas frases.
  * Duas cópias desta régua divergem no primeiro ajuste. `extras` é o conjunto de
  * nomes liberados à mão por quem administra a máquina (`cofreNomesExtras`).
@@ -348,9 +348,9 @@ function validarChave(pedido, extras) {
   return { nome, valor, provedor };
 }
 
-// ─── O modo "host" (DG Claw v1) ──────────────────────────────────────────────
+// ─── O modo "host" (IAClaw v1) ──────────────────────────────────────────────
 //
-// Na v1 o agente roda num contêiner e quem guarda a chave é o DG Claw Web, no host,
+// Na v1 o agente roda num contêiner e quem guarda a chave é o IAClaw Web, no host,
 // num arquivo que o agente não alcança (`web/lib/cofre-agente.js`). Este painel, de
 // dentro, só consegue LER os nomes das chaves (o Web os escreve em
 // `/run/dgclaw/config/cofre-nomes`, pasta montada só para leitura).
@@ -366,9 +366,9 @@ function buildCofreHost(config, arquivoDeNomes) {
 
   function recusaDoHost() {
     return recusa(
-      'Neste agente quem guarda a chave e reinicia o agente é o DG Claw Web, e não este painel. Nada foi guardado.',
+      'Neste agente quem guarda a chave e reinicia o agente é o IAClaw Web, e não este painel. Nada foi guardado.',
       409,
-      'Abra o painel pelo endereço do DG Claw (o do site, com o login), e não pela porta direta do painel. ' +
+      'Abra o painel pelo endereço do IAClaw (o do site, com o login), e não pela porta direta do painel. ' +
       'Quem administra o servidor também pode usar "dgclaw agente cofre <agente> guardar NOME" nele.',
     );
   }
@@ -399,7 +399,7 @@ function buildCofreHost(config, arquivoDeNomes) {
         provedor: 'outro',
         provedorNome: (PROVEDORES.find((p) => p.sugestao === n) || {}).nome || 'Outro serviço',
         ultimos4: '',
-        cadastradaPor: 'DG Claw Web',
+        cadastradaPor: 'IAClaw Web',
         origem: 'host',
         cadastradaEm: null,
         revogadaEm: null,
@@ -410,12 +410,12 @@ function buildCofreHost(config, arquivoDeNomes) {
         motor: 'host',
         motorExplicacao: 'A chave fica num arquivo do servidor, fora da pasta do agente, que só o administrador da máquina lê. O agente recebe o valor quando é reiniciado.',
         emMemoria: false,
-        emMemoriaExplicacao: 'Aqui este painel só mostra os nomes das chaves. Guardar e reiniciar são feitos pelo DG Claw Web.',
+        emMemoriaExplicacao: 'Aqui este painel só mostra os nomes das chaves. Guardar e reiniciar são feitos pelo IAClaw Web.',
       },
       aplicar: {
         pode: false,
-        motivo: 'Neste agente quem guarda a chave e reinicia o agente é o DG Claw Web.',
-        howToFix: 'Abra o painel pelo endereço do DG Claw (o do site, com o login) para guardar a chave e aplicar.',
+        motivo: 'Neste agente quem guarda a chave e reinicia o agente é o IAClaw Web.',
+        howToFix: 'Abra o painel pelo endereço do IAClaw (o do site, com o login) para guardar a chave e aplicar.',
       },
       arquivoDeAmbiente: '/run/dgclaw/cofre/cofre.env',
     };
@@ -459,7 +459,7 @@ function buildCofre(config) {
   const RUNTIME_TMPFS = fs.existsSync('/run');
   const RUNTIME_DIR = config.cofreRuntimeDir || (RUNTIME_TMPFS ? '/run/dgclaw' : path.join(AGENTE, '.dgclaw', 'run'));
   // `cofreArquivoAmbiente` dá o caminho inteiro quando quem monta o agente já
-  // escolheu um nome (no DG Claw v1: `<casa>/cofre/cofre.env`, numa PASTA montada só
+  // escolheu um nome (no IAClaw v1: `<casa>/cofre/cofre.env`, numa PASTA montada só
   // leitura no contêiner; montar o arquivo solto prenderia o contêiner ao inode velho).
   const ENV_DO_AGENTE = config.cofreArquivoAmbiente
     ? String(config.cofreArquivoAmbiente)

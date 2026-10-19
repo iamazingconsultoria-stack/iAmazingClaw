@@ -1,7 +1,7 @@
 // Tipos do agente, copiados de @agent-panel/shared (dg-ai-bunker, packages/shared/src/types.ts).
 //
 // O runner nasceu dentro do monorepo do Bunker e importava estes tipos do pacote
-// compartilhado. No DG Claw ele roda sozinho, na VPS do aluno, onde não existe
+// compartilhado. No IAClaw ele roda sozinho, na VPS do aluno, onde não existe
 // Bunker nem monorepo: por isso os tipos que ele usa moram aqui. Só tipos, nada de
 // código. Se o Bunker mudar o formato de AgentConfig ou AgentState, este arquivo
 // precisa acompanhar à mão.

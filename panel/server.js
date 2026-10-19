@@ -372,7 +372,7 @@ const _htmlCache = new Map();
 
 // {{VOLTAR}} — a setinha de voltar para a estante.
 //
-// Só existe atrás da fachada, e por isso é template e não CSS: um DG Claw instalado
+// Só existe atrás da fachada, e por isso é template e não CSS: um IAClaw instalado
 // sozinho na máquina do dono não tem estante nenhuma para onde voltar, e um link morto
 // ali em cima seria pior que link nenhum. Servido pela plataforma, o painel vive na
 // MESMA origem da estante, que mora na raiz, e por isso o href é "/" e não precisa saber
@@ -702,7 +702,7 @@ router.get('/api/overview', (req, res) => {
 
 router.get('/api/emotions', (req, res) => {
   // Sem a extensao DG Alive instalada nao existe state.json nenhum: devolve vazio, e o
-  // painel mostra o bloco de emocoes apagado. Nao e erro, e o DG Claw puro.
+  // painel mostra o bloco de emocoes apagado. Nao e erro, e o IAClaw puro.
   const data = readJSON(resolveStateFile(P.STATE_FILE, P.STATE_FILE_LEGACY));
   res.json({
     emotions: data.emotions || {},

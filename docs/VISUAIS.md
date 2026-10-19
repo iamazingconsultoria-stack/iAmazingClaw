@@ -1,6 +1,6 @@
 # Visuais na conversa
 
-O agente pode explicar com desenho, número ou animação dentro do balão do chat do DG Claw
+O agente pode explicar com desenho, número ou animação dentro do balão do chat do IAClaw
 Web, em vez de despejar um textão. Ele escreve um arquivo `.html`, manda pelo `send_file` do
 dgchat, e o Web mostra o arquivo desenhado.
 

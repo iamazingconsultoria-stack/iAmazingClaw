@@ -1,6 +1,6 @@
-# Arquitetura do DG Claw v1
+# Arquitetura do IAClaw v1
 
-O DG Claw reúne um painel web, um Admin e agentes de trabalho em uma VPS Ubuntu.
+O IAClaw reúne um painel web, um Admin e agentes de trabalho em uma VPS Ubuntu.
 O dono entra pelo navegador e conversa com o Admin para criar seu primeiro agente.
 Telegram e outros canais são conexões opcionais, configuradas depois.
 
@@ -13,7 +13,7 @@ Navegador do dono
 Caddy (portas 80 e 443)
       │
       ▼
-DG Claw Web (127.0.0.1:8300)
+IAClaw Web (127.0.0.1:8300)
       ├── conversa do Admin ──► runner do Admin ──► Claude Code ou Codex
       │                         (no servidor, como root)
       │

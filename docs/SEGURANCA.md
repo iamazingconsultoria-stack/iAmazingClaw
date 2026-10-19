@@ -1,6 +1,6 @@
-# Segurança do DG Claw
+# Segurança do IAClaw
 
-Este documento explica o que o DG Claw protege, de quem, como, e o que ainda não protege.
+Este documento explica o que o IAClaw protege, de quem, como, e o que ainda não protege.
 Para relatar uma falha, siga o `SECURITY.md` na raiz do repositório.
 
 ## Resumo em cinco linhas
@@ -36,7 +36,7 @@ comprometido ainda consegue mandar dados para a internet (ver "Pendências").
 
 ## Portas
 
-- **Caddy** é a única porta pública, com HTTPS automático. Ele entrega o DG Claw Web.
+- **Caddy** é a única porta pública, com HTTPS automático. Ele entrega o IAClaw Web.
 - **Painel de cada agente, runner e serviços internos** escutam em `127.0.0.1`. O painel só
   aceita abrir para fora com configuração explícita.
 - O instalador não abre porta nenhuma além da do Caddy.
@@ -57,7 +57,7 @@ comprometido ainda consegue mandar dados para a internet (ver "Pendências").
 - Contra CSRF, toda requisição que muda alguma coisa confere `Origin` e `Sec-Fetch-Site`.
   Sair é por POST.
 - No modo trancado só a senha fica desligada. As outras três portas de entrada continuam
-  valendo, cada uma com a própria credencial: o segredo do proxy do DG Claw Web, a chave de API
+  valendo, cada uma com a própria credencial: o segredo do proxy do IAClaw Web, a chave de API
   do painel e o Cloudflare Access.
 
 ## Chaves de API do painel
@@ -102,9 +102,9 @@ sem tela.
   respondeu, com 1 se algo respondeu, e com 2 quando o teste não conseguiu concluir. Sem
   argumento, testa todos os agentes que estão rodando.
 
-## Proxy do DG Claw Web
+## Proxy do IAClaw Web
 
-O DG Claw Web faz o login do dono e repassa as requisições para o painel do agente em
+O IAClaw Web faz o login do dono e repassa as requisições para o painel do agente em
 `/p/<slug>/`. Para o painel acreditar que a requisição veio do Web, ela traz o cabeçalho
 `X-DGClaw-Proxy` com um segredo por agente.
 
@@ -166,7 +166,7 @@ aí a máscara não o reconhece.
 
 Rodar o agente na assinatura de quem usa é permitido. Os riscos estão em
 `docs/RISCO-DE-BLOQUEIO-DE-CONTA.md`, com as fontes oficiais. Em resumo: cada pessoa usa a
-própria conta, o DG Claw nunca copia o arquivo de login de um lugar para outro, e agente que
+própria conta, o IAClaw nunca copia o arquivo de login de um lugar para outro, e agente que
 atende outra pessoa usa a credencial dela.
 
 ## Segredos fora do lugar

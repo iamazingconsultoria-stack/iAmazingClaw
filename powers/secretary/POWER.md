@@ -1,6 +1,6 @@
 # Poder: secretary (Secretária — Gmail / Agenda) — TRAVADO nesta versão
 
-> Status: **não acoplado no v1 do DG Claw.** Aparece travado em `/dgclaw:powers`. Documentação do que
+> Status: **não acoplado no v1 do IAClaw.** Aparece travado em `/dgclaw:powers`. Documentação do que
 > virá — não tente instalar.
 
 ## O que vai fazer
@@ -14,7 +14,7 @@ de agenda (próximas reuniões/bloqueios), lembretes — entregues ao dono pelo 
 - `powers.py enable secretary`.
 
 ## Dependências
-- **`google_connect`**: o DG Claw já conecta Google (Drive/Gmail/Calendar) via `/dgclaw:connect`. Este
+- **`google_connect`**: o IAClaw já conecta Google (Drive/Gmail/Calendar) via `/dgclaw:connect`. Este
   poder pressupõe essa conexão feita.
 
 ## Ativar / desativar (futuro)

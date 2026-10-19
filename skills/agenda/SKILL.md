@@ -14,13 +14,13 @@ dispara sozinho.
 
 Existem dois "agendamentos" no mundo, e eles não se parecem em nada:
 
-| | O agendamento da sessão do Claude | A agenda do DG Claw (esta skill) |
+| | O agendamento da sessão do Claude | A agenda do IAClaw (esta skill) |
 |---|---|---|
 | onde vive | dentro da conversa aberta | na máquina, no systemd |
 | quando a conversa fecha | morre junto | continua |
 | serve pra | "daqui a 10 minutos volte nisso" dentro do trabalho de agora | "todo dia às 9h faça X", pra sempre |
 
-**Você é um agente DG Claw: você mora numa máquina que fica ligada.** Quando o dono pede um
+**Você é um agente IAClaw: você mora numa máquina que fica ligada.** Quando o dono pede um
 agendamento, ele está pedindo o da direita. Nunca responda que "só consigo agendar dentro da
 minha sessão": isso é falso pra você. Você marca na máquina.
 

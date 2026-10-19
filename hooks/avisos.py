@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-avisos.py: hook do DG Claw pro QUADRO DE AVISOS DA EQUIPE do DG Telegram (opcional, 05/10/2026).
+avisos.py: hook do IAClaw pro QUADRO DE AVISOS DA EQUIPE do DG Telegram (opcional, 05/10/2026).
 
 O QUE FAZ
   Os agentes da equipe postam avisos de 1 ou 2 linhas no DG Telegram (decisao, preferencia,

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# install.sh: instala o DG Claw v1 no servidor (o "host").
+# install.sh: instala o IAClaw v1 no servidor (o "host").
 #
 #   sudo ./install.sh --usuario <nome> [--dominio <dominio>] [--provedor claude|codex]
 #                     [--senha-stdin] [--novo-primeiro-acesso]
@@ -14,11 +14,11 @@
 #   1. confere a maquina (Ubuntu, root, memoria, disco, portas 80 e 443)
 #   2. instala os pacotes (podman, Caddy, Node 22, git, jq, ufw...)
 #   3. escolhe o endereco (dominio) do painel
-#   4. copia o DG Claw para /opt/dgclaw/app
+#   4. copia o IAClaw para /opt/dgclaw/app
 #   5. configura o Caddy (HTTPS automatico)
 #   6. configura o firewall (ufw para fora, cerca de rede para os containers)
 #   7. guarda o usuario e o HASH da senha do painel
-#   8. liga o DG Claw Web
+#   8. liga o IAClaw Web
 #   9. liga o Admin, o agente de sistema que cria os outros agentes
 #  10. manda construir a imagem dos agentes, em segundo plano
 #  11. testa de ponta a ponta e da o primeiro boot ao Admin
@@ -59,7 +59,7 @@ uso() {
     cat <<'FIM'
 Uso: sudo ./install.sh --usuario <nome> [opcoes]
 
-Instala o DG Claw neste servidor: painel com HTTPS, Admin e a base para criar agentes.
+Instala o IAClaw neste servidor: painel com HTTPS, Admin e a base para criar agentes.
 
   --usuario <nome>      usuario para entrar no painel (obrigatorio)
   --dominio <dominio>   endereco proprio (padrao: um endereco gratuito, escolhido sozinho)
@@ -274,7 +274,7 @@ checar_portas() {
 # /etc/os-release de sempre). Fica separada para os testes poderem exercitar so esta parte.
 checar_versao_so() {
     local so
-    [ -r "$R/etc/os-release" ] || falha "nao achei /etc/os-release, entao nao sei qual sistema e este." "o DG Claw v1 instala em Ubuntu 22.04, 24.04 ou 26.04."
+    [ -r "$R/etc/os-release" ] || falha "nao achei /etc/os-release, entao nao sei qual sistema e este." "o IAClaw v1 instala em Ubuntu 22.04, 24.04 ou 26.04."
     # shellcheck source=/dev/null
     so="$(. "$R/etc/os-release" && printf '%s %s' "${ID:-?}" "${VERSION_ID:-?}")"
     # 22.04 e 24.04 sao as versoes testadas. O 26.04 ja instalou do comeco ao fim (imersao de
@@ -284,8 +284,8 @@ checar_versao_so() {
         "ubuntu 22.04"|"ubuntu 24.04") ok "sistema: $so" ;;
         "ubuntu 26.04")
             ok "sistema: $so"
-            aviso "O DG Claw foi feito e testado no Ubuntu 24.04. O 26.04 tem funcionado, mas pode apresentar alguma instabilidade. Vou instalar mesmo assim." ;;
-        *) falha "este sistema e '$so' e o DG Claw v1 so instala em Ubuntu 22.04, 24.04 ou 26.04." \
+            aviso "O IAClaw foi feito e testado no Ubuntu 24.04. O 26.04 tem funcionado, mas pode apresentar alguma instabilidade. Vou instalar mesmo assim." ;;
+        *) falha "este sistema e '$so' e o IAClaw v1 so instala em Ubuntu 22.04, 24.04 ou 26.04." \
                "crie um servidor com Ubuntu 24.04 e rode o instalador nele." ;;
     esac
 }
@@ -490,7 +490,7 @@ detectar_provedor() {
 
 # --- 4. codigo ------------------------------------------------------------------
 instalar_codigo() {
-    passo "Copiando o DG Claw para ${DG_APP#"$R"}"
+    passo "Copiando o IAClaw para ${DG_APP#"$R"}"
     VERSAO="v1"
     if fonte_tem .claude-plugin/plugin.json; then
         if tem_jq; then
@@ -504,7 +504,7 @@ instalar_codigo() {
         local revisao
         revisao="$(git -C "$SCRIPT_DIR" rev-parse --short=12 HEAD 2>/dev/null)" || revisao=""
         VERSAO="v1${revisao:+-$revisao}"
-        info "distribuicao DG Claw $VERSAO"
+        info "distribuicao IAClaw $VERSAO"
     fi
     [[ "$VERSAO" =~ ^[0-9A-Za-z._+-]+$ ]] || falha "a versao '$VERSAO' do plugin.json tem caracteres estranhos." "corrija o campo version em .claude-plugin/plugin.json."
 
@@ -566,7 +566,7 @@ configurar_firewall() {
 
     cat <<'FIM' | escrever_arquivo "$DG_UNITS/dgclaw-firewall.service" 644
 [Unit]
-Description=DG Claw: cerca de rede dos containers dos agentes
+Description=IAClaw: cerca de rede dos containers dos agentes
 After=network-online.target podman.service ufw.service
 Wants=network-online.target
 
@@ -599,7 +599,7 @@ configurar_inotify() {
     inst="$(maior_de 1024 "$(cat "$R/proc/sys/fs/inotify/max_user_instances" 2>/dev/null || true)")"
     watches="$(maior_de 524288 "$(cat "$R/proc/sys/fs/inotify/max_user_watches" 2>/dev/null || true)")"
     novo="$(printf '%s\n' \
-        '# DG Claw: cada agente gasta de 5 a 6 instancias de inotify do root do host.' \
+        '# IAClaw: cada agente gasta de 5 a 6 instancias de inotify do root do host.' \
         '# Com o padrao de 128 o container sai com codigo 255 e sem log.' \
         "fs.inotify.max_user_instances=$inst" \
         "fs.inotify.max_user_watches=$watches")"
@@ -632,13 +632,13 @@ gerar_hash() {
         hash="$(printf '%s' "$SENHA" | "$cmd")" || falha "o gerador de hash de teste ($cmd) recusou a senha." "confira o script de teste."
     else
         [ -f "$DG_APP/panel/bin/senha-hash.js" ] || falha "nao achei panel/bin/senha-hash.js em ${DG_APP#"$R"}, que gera o hash da senha." \
-            "esta copia do DG Claw esta incompleta; atualize o repositorio (git pull) e rode ./install.sh de novo. A senha nao foi gravada."
+            "esta copia do IAClaw esta incompleta; atualize o repositorio (git pull) e rode ./install.sh de novo. A senha nao foi gravada."
         hash="$(printf '%s' "$SENHA" | node "$DG_APP/panel/bin/senha-hash.js")" || falha "o panel/bin/senha-hash.js recusou a senha (codigo $?)." \
             "use uma senha de pelo menos 12 caracteres."
     fi
     local re='^scrypt[$][A-Za-z0-9$+/=._:-]+$'
     [[ "$hash" =~ $re ]] || falha "o gerador de hash devolveu algo que nao parece um hash scrypt." \
-        "isso e um erro do DG Claw; a senha nao foi gravada. Abra uma issue sem colar a senha."
+        "isso e um erro do IAClaw; a senha nao foi gravada. Abra uma issue sem colar a senha."
     printf '%s' "$hash"
 }
 
@@ -679,9 +679,9 @@ configurar_senha() {
 
 # --- 8. web ---------------------------------------------------------------------
 configurar_web() {
-    passo "Ligando o DG Claw Web"
+    passo "Ligando o IAClaw Web"
     if ! fonte_tem web/server.js; then
-        aviso "web/server.js ainda nao existe neste repositorio; o DG Claw Web nao foi ligado. Rode ./install.sh de novo quando ele chegar."
+        aviso "web/server.js ainda nao existe neste repositorio; o IAClaw Web nao foi ligado. Rode ./install.sh de novo quando ele chegar."
         return 0
     fi
     criar_pasta 700 "$DG_LIB/web"
@@ -690,7 +690,7 @@ configurar_web() {
     fi
     cat <<'FIM' | escrever_arquivo "$DG_UNITS/dgclaw-web.service" 644
 [Unit]
-Description=DG Claw Web (painel e chat)
+Description=IAClaw Web (painel e chat)
 After=network-online.target
 Wants=network-online.target
 
@@ -799,7 +799,7 @@ configurar_admin() {
 
     cat <<'FIM' | escrever_arquivo "$DG_UNITS/dgclaw-admin.service" 644
 [Unit]
-Description=DG Claw Admin (agente de sistema, roda como root no servidor)
+Description=IAClaw Admin (agente de sistema, roda como root no servidor)
 After=network-online.target
 Wants=network-online.target
 
@@ -846,7 +846,7 @@ construir_imagem() {
     # O comando fica numa linha so dentro do bash -c: o systemd nao faz redirecionamento sozinho.
     cat <<FIM | escrever_arquivo "$DG_UNITS/dgclaw-imagem.service" 644
 [Unit]
-Description=DG Claw: construir a imagem dos agentes
+Description=IAClaw: construir a imagem dos agentes
 After=network-online.target podman.service
 Wants=network-online.target
 
@@ -891,7 +891,7 @@ primeiro_boot() {
         return 0
     fi
     if ! tem_jq; then return 0; fi
-    corpo="$(jq -n --arg t '<plataforma recado="primeiro-boot">A instalacao do servidor terminou e o dono vai abrir o chat em instantes. Este e um aviso da plataforma, nao uma mensagem escrita por ele. Cumprimente-o agora pelo chat c_admin, usando mcp__dgchat__reply, com esta mensagem: "Oi! Eu sou o Admin do seu DG Claw. Cuido da maquina e crio os seus agentes, cada um na sua propria caixa, separado dos outros. Vamos criar o primeiro? Toque em **Quero criar meu primeiro agente**, na janela aqui do chat. Se preferir, me diga aqui mesmo como ele vai se chamar." Depois espere a resposta dele e siga a skill criar-agente.</plataforma>' \
+    corpo="$(jq -n --arg t '<plataforma recado="primeiro-boot">A instalacao do servidor terminou e o dono vai abrir o chat em instantes. Este e um aviso da plataforma, nao uma mensagem escrita por ele. Cumprimente-o agora pelo chat c_admin, usando mcp__dgchat__reply, com esta mensagem: "Oi! Eu sou o Admin do seu IAClaw. Cuido da maquina e crio os seus agentes, cada um na sua propria caixa, separado dos outros. Vamos criar o primeiro? Toque em **Quero criar meu primeiro agente**, na janela aqui do chat. Se preferir, me diga aqui mesmo como ele vai se chamar." Depois espere a resposta dele e siga a skill criar-agente.</plataforma>' \
         '{text: $t, submit: true}')"
     # O token vai por arquivo de configuracao do curl (modo 600), nunca na linha de comando.
     cfg="$(mktemp)"
@@ -940,9 +940,9 @@ testar_fim() {
 
     if fonte_tem web/server.js; then
         esperar_http 30 http://127.0.0.1:8300/ \
-            || falha "o DG Claw Web nao respondeu em http://127.0.0.1:8300/." \
+            || falha "o IAClaw Web nao respondeu em http://127.0.0.1:8300/." \
                      "veja o motivo com: journalctl -u dgclaw-web -n 30"
-        ok "DG Claw Web respondendo"
+        ok "IAClaw Web respondendo"
     fi
 
     esperar_http 60 -f http://127.0.0.1:4300/api/saude \
@@ -954,7 +954,7 @@ testar_fim() {
 }
 
 mensagem_final() {
-    printf '\n%sSeu DG Claw está instalado e configurado em https://%s.%s\n' "$_C_OK" "$DOMINIO" "$_C_0"
+    printf '\n%sSeu IAClaw está instalado e configurado em https://%s.%s\n' "$_C_OK" "$DOMINIO" "$_C_0"
     printf '   Painel:   https://%s/\n' "$DOMINIO"
     printf '   Usuario:  %s\n' "$USUARIO"
     if [ -n "$PRIMEIRO_ACESSO_TOKEN" ]; then

@@ -1,4 +1,4 @@
-/* login.css: a tela de entrada do DG Claw (celular primeiro, mesma paleta da conversa). */
+/* login.css: a tela de entrada do IAClaw (celular primeiro, mesma paleta da conversa). */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--accent:#2f9e5e;--txt:#0f1c14;--muted:#6c8172;--line:rgba(0,0,0,.12)}
 html,body{height:100%}

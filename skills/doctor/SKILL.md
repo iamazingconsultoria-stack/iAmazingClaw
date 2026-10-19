@@ -1,6 +1,6 @@
 ---
 name: doctor
-description: Diagnostica e conserta um assistente DG Claw que nao sobe, ficou mudo no Telegram, perdeu a personalidade, parou de rodar as rotinas ou esta com o painel fora do ar. Use quando o usuario rodar /dgclaw:doctor, disser que "o bot nao responde", "o servico fica reiniciando", "ele voltou a responder generico", "o painel nao abre", "deu erro na instalacao", ou quiser so conferir se esta tudo certo.
+description: Diagnostica e conserta um assistente IAClaw que nao sobe, ficou mudo no Telegram, perdeu a personalidade, parou de rodar as rotinas ou esta com o painel fora do ar. Use quando o usuario rodar /dgclaw:doctor, disser que "o bot nao responde", "o servico fica reiniciando", "ele voltou a responder generico", "o painel nao abre", "deu erro na instalacao", ou quiser so conferir se esta tudo certo.
 user-invocable: true
 ---
 

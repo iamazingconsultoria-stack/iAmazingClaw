@@ -1,4 +1,4 @@
-// paths.js — Factory de caminhos parametrizada por config (DG Claw).
+// paths.js — Factory de caminhos parametrizada por config (IAClaw).
 //
 // Nada hardcoded: todos os caminhos derivam de
 // config.agentDir / config.logDir / config.logPrefix.
@@ -29,7 +29,7 @@ function buildPaths(config) {
     LOG_DIR,
     LOG_PREFIX: PREFIX,
 
-    // Extensoes instaladas (.dgclaw/ext/<nome>/). O nucleo do DG Claw nao tem emocao:
+    // Extensoes instaladas (.dgclaw/ext/<nome>/). O nucleo do IAClaw nao tem emocao:
     // quem tiver a extensao DG Alive instalada ganha state.json e a aba de humor; quem
     // nao tiver simplesmente nao ve esses widgets (ver lib/extensions.js).
     EXT_DIR: path.join(AGENT_DIR, '.dgclaw/ext'),

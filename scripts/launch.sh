@@ -1,5 +1,5 @@
 #!/bin/bash
-# launch.sh — Sobe a sessao longeva do assistente DG Claw.
+# launch.sh — Sobe a sessao longeva do assistente IAClaw.
 #
 # Chamado pelo servico systemd dgclaw-<slug>.service. Le a config do assistente
 # em <workspace>/.dgclaw/config.sh, monta a identidade e da exec no `claude`.
@@ -24,7 +24,7 @@
 #   DGCLAW_CLAUDE_CONFIG_DIR   (config dir onde o plugin telegram esta instalado;
 #                               vazio = usa o default ~/.claude)
 #   DGCHAT_URL                 (base do agents-server, quando o agente vive num
-#                               card da plataforma; vazio = DG Claw sozinho)
+#                               card da plataforma; vazio = IAClaw sozinho)
 #
 # NB: rodar sob systemd exige PTY (use o ExecStart com `script`, ver
 # install-service.sh) e, como root, IS_SANDBOX=1 (setado aqui automaticamente).
@@ -194,7 +194,7 @@ EOF
     MCP_ARGS=(--mcp-config "$DGCHAT_MCP_CONFIG")
     export DGCHAT_AGENT="$DGCLAW_SLUG"
     export DGCHAT_OUTBOUND="$DGCHAT_DIR/outbound.jsonl"
-    # DGCHAT_URL fica como veio da config: vazio (DG Claw sozinho) e o normal, e
+    # DGCHAT_URL fica como veio da config: vazio (IAClaw sozinho) e o normal, e
     # e o que faz a tool responder "entregue" em vez de prometer reconexao de
     # janela que nao existe. Ver docs/CANAL-DG-CHAT.md.
 fi

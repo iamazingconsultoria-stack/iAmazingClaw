@@ -1,5 +1,5 @@
 #!/bin/bash
-# install-ig-timers.sh — Cria/remove os timers systemd do PODER INSTAGRAM (DG Claw).
+# install-ig-timers.sh — Cria/remove os timers systemd do PODER INSTAGRAM (IAClaw).
 #
 # Deriva os horarios do `schedule` do instagram.json (default 8h/13h/19h). Cria:
 #   dgclaw-<slug>-post-8h.timer    OnCalendar 08:00   -> dgclaw-post.sh ... 8h
@@ -116,7 +116,7 @@ make_post_unit() {
     local label="$1" hhmm="$2"   # label ex: 8h ; hhmm ex: 08:00
     cat > "${UNIT_DIR}/dgclaw-${SLUG}-post-${label}.service" <<EOF
 [Unit]
-Description=DG Claw Instagram post ${label}: ${SLUG}
+Description=IAClaw Instagram post ${label}: ${SLUG}
 
 [Service]
 Type=oneshot
@@ -128,7 +128,7 @@ ExecStart=/bin/bash ${CRON_DIR}/dgclaw-post.sh ${ABS_CONFIG} ${label}
 EOF
     cat > "${UNIT_DIR}/dgclaw-${SLUG}-post-${label}.timer" <<EOF
 [Unit]
-Description=DG Claw Instagram post ${label} (timer): ${SLUG}
+Description=IAClaw Instagram post ${label} (timer): ${SLUG}
 
 [Timer]
 OnCalendar=*-*-* ${hhmm}:00
@@ -157,7 +157,7 @@ COMMENT_ONCALENDAR+=("*-*-* *:05:00")
 # ---------- timer de comentarios (multiplos OnCalendar) ----------
 cat > "${UNIT_DIR}/dgclaw-${SLUG}-comments.service" <<EOF
 [Unit]
-Description=DG Claw Instagram comentarios: ${SLUG}
+Description=IAClaw Instagram comentarios: ${SLUG}
 
 [Service]
 Type=oneshot
@@ -170,7 +170,7 @@ EOF
 
 {
     echo "[Unit]"
-    echo "Description=DG Claw Instagram comentarios (timer): ${SLUG}"
+    echo "Description=IAClaw Instagram comentarios (timer): ${SLUG}"
     echo
     echo "[Timer]"
     for oc in "${COMMENT_ONCALENDAR[@]}"; do

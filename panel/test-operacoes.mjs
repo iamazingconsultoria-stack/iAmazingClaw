@@ -168,7 +168,7 @@ function montar({ diario, stderr = '', semJournal = false, rotinas }) {
       return { ok: true, code: 0, erro: null, stdout: diario.join('\n'), stderr };
     }
     if (cmd === 'systemctl') {
-      return { ok: true, code: 0, erro: null, stdout: `ActiveState=active\nActiveEnterTimestamp=Thu 2026-09-01 10:00:00 -03\nLoadState=loaded\nDescription=DG Claw ${args[1]}\n`, stderr: '' };
+      return { ok: true, code: 0, erro: null, stdout: `ActiveState=active\nActiveEnterTimestamp=Thu 2026-09-01 10:00:00 -03\nLoadState=loaded\nDescription=IAClaw ${args[1]}\n`, stderr: '' };
     }
     return { ok: false, code: 1, erro: 'inesperado', stdout: '', stderr: '' };
   };

@@ -191,7 +191,7 @@ com_trava() {
     if [ "$ENSAIO" = 1 ]; then "$@"; return; fi
     mkdir -p "$(dirname "$DG_TRAVA")"
     (
-        flock -w 30 9 || falha "outro comando do DG Claw esta segurando $DG_TRAVA ha mais de 30 segundos." \
+        flock -w 30 9 || falha "outro comando do IAClaw esta segurando $DG_TRAVA ha mais de 30 segundos." \
             "espere ele terminar e rode de novo. Se nada estiver rodando, confira com: fuser $DG_TRAVA"
         "$@"
     ) 9>"$DG_TRAVA"
@@ -243,24 +243,24 @@ caddyfile_e_padrao() {
 }
 
 bloco_caddy() {
-    printf '# DG Claw: gerado pelo install.sh. Rodar o instalador de novo reescreve este arquivo.\n'
+    printf '# IAClaw: gerado pelo install.sh. Rodar o instalador de novo reescreve este arquivo.\n'
     printf '%s {\n\treverse_proxy 127.0.0.1:8300\n}\n' "$1"
 }
 
-# escrever_site_caddy <dominio>: grava o site do DG Claw no Caddyfile proprio (quando e dele ou
+# escrever_site_caddy <dominio>: grava o site do IAClaw no Caddyfile proprio (quando e dele ou
 # padrao) ou em conf.d/dgclaw.caddy (quando o Caddyfile tem sites de outros). Nao valida nem recarrega.
 escrever_site_caddy() {
     local dominio="$1" cf="$R/etc/caddy/Caddyfile" confd="$R/etc/caddy/conf.d/dgclaw.caddy"
-    if [ ! -f "$cf" ] || grep -q '^# DG Claw' "$cf" || caddyfile_e_padrao "$cf"; then
+    if [ ! -f "$cf" ] || grep -q '^# IAClaw' "$cf" || caddyfile_e_padrao "$cf"; then
         bloco_caddy "$dominio" | escrever_arquivo "$cf" 644
     else
         # Ja existe um Caddyfile com sites de verdade: nao se sobrescreve o que e dos outros.
         if ! grep -Eq '^[[:space:]]*import[[:space:]]+.*conf\.d/\*' "$cf"; then
-            falha "o Caddyfile em ${cf#"$R"} ja tem outros sites e nao importa a pasta conf.d, entao nao tenho onde colocar o do DG Claw sem mexer no seu." \
-                "acrescente a linha 'import conf.d/*' no topo do arquivo (fora de qualquer bloco) e rode ./install.sh de novo. Ele vai criar ${confd#"$R"} com o site do DG Claw."
+            falha "o Caddyfile em ${cf#"$R"} ja tem outros sites e nao importa a pasta conf.d, entao nao tenho onde colocar o do IAClaw sem mexer no seu." \
+                "acrescente a linha 'import conf.d/*' no topo do arquivo (fora de qualquer bloco) e rode ./install.sh de novo. Ele vai criar ${confd#"$R"} com o site do IAClaw."
         fi
         bloco_caddy "$dominio" | escrever_arquivo "$confd" 644
-        info "o Caddyfile existente foi preservado; o site do DG Claw ficou em ${confd#"$R"}"
+        info "o Caddyfile existente foi preservado; o site do IAClaw ficou em ${confd#"$R"}"
     fi
 }
 

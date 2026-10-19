@@ -1,5 +1,5 @@
 #!/bin/bash
-# install-panel-service.sh - Instala/atualiza o Painel Robusto do DG Claw como systemd service.
+# install-panel-service.sh - Instala/atualiza o Painel Robusto do IAClaw como systemd service.
 #
 # IDEMPOTENTE (desde 10/08/2026). Antes disso, rodar este script DE NOVO num agente que
 # ja tinha o painel (pra atualizar ou reinstalar) sorteava o salto de hash e a senha do
@@ -21,7 +21,7 @@
 # As duas flags valem so pra ESTA execucao; se voce rodar o script de novo sem passa-las, o
 # valor que ja estava no unit e preservado (mesma regra do salto/senha/porta).
 #
-# O config.sh do DG Claw expõe (entre outros):
+# O config.sh do IAClaw expõe (entre outros):
 #   DGCLAW_SLUG, DGCLAW_WORKSPACE, DGCLAW_NAME, DGCLAW_OWNER,
 #   DGCLAW_OWNER_TELEGRAM_ID, DGCLAW_WORKSPACE, TELEGRAM_STATE_DIR
 #
@@ -85,7 +85,7 @@ SVC="dgclaw-panel-${SLUG}.service"
 UNIT_DIR="${DGCLAW_UNIT_DIR:-/etc/systemd/system}"
 UNIT_FILE="$UNIT_DIR/$SVC"
 
-echo "==> DG Claw Painel: instalando para '$SLUG' ($NAME)"
+echo "==> IAClaw Painel: instalando para '$SLUG' ($NAME)"
 echo "    workspace: $WS"
 
 gen_hex() {
@@ -375,7 +375,7 @@ EXTRA_ENV=""
 
 cat > "$UNIT_FILE" <<UNIT
 [Unit]
-Description=DG Claw Painel Robusto: ${SLUG}
+Description=IAClaw Painel Robusto: ${SLUG}
 After=network.target
 
 [Service]
@@ -421,7 +421,7 @@ else
 fi
 echo ""
 echo "════════════════════════════════════════════════════════"
-echo " DG Claw Painel '$NAME' instalado!"
+echo " IAClaw Painel '$NAME' instalado!"
 echo "   URL:   ${URL} ${ALCANCE}"
 if [ "$SENHA_NOVA" = "1" ]; then
   echo "   Senha: ${PANEL_PASSWORD}"

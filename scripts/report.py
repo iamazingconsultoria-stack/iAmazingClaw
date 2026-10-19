@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""report.py — Coleta um BUNDLE de diagnostico SANITIZADO pro AUTOR do plugin DG Claw.
+"""report.py — Coleta um BUNDLE de diagnostico SANITIZADO pro AUTOR do plugin IAClaw.
 
 Objetivo: um cliente do plugin consegue mandar um relatorio de erro/dificuldade pro
 autor (DG Medeiros / DGatoM/DG-Claw) SEM vazar nada pessoal da persona dele.
@@ -369,7 +369,7 @@ def selftest(cfg):
 
 # ----------------------------------------------------------------------------- main
 def main():
-    ap = argparse.ArgumentParser(description='Coleta bundle de diagnostico sanitizado pro autor do DG Claw.')
+    ap = argparse.ArgumentParser(description='Coleta bundle de diagnostico sanitizado pro autor do IAClaw.')
     ap.add_argument('--config', help='caminho do .dgclaw/config.sh')
     ap.add_argument('--desc', default='', help='descricao do problema escrita pelo dono')
     ap.add_argument('--consent', action='store_true',

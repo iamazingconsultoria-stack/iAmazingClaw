@@ -2,7 +2,7 @@
 /**
  * extensions.js — Descobre quais extensoes estao instaladas no agente.
  *
- * O DG Claw sozinho e um profissional: ele nao tem humor, nao tem emocao e o painel dele
+ * O IAClaw sozinho e um profissional: ele nao tem humor, nao tem emocao e o painel dele
  * nao mostra nada disso. Quem instala a extensao DG Alive ganha o estado emocional, e o
  * painel passa a mostrar a aba de humor e as expressoes do avatar.
  *
@@ -53,7 +53,7 @@ function hasAlive(extDir, legacyAlive) {
 /**
  * Escolhe o arquivo de estado que existe: o novo (.dgclaw/ext/alive/) ou o da instalacao
  * antiga (persona/). Se nenhum existir, devolve o caminho novo mesmo, pra quem chamou
- * seguir o caminho normal de "arquivo ausente" (que no DG Claw puro e o caso esperado,
+ * seguir o caminho normal de "arquivo ausente" (que no IAClaw puro e o caso esperado,
  * nao um erro). Nunca devolve null, pra nao explodir em quem so quer ler.
  */
 function resolveStateFile(primary, legacy) {

@@ -1,6 +1,6 @@
 ---
 name: connect
-description: Conecta o assistente DG Claw a servicos Google (Drive, Gmail, Calendar) usando os connectors nativos do Claude. Use quando o usuario quiser dar ao assistente acesso ao Drive/Gmail/Agenda, perguntar "como conecto o Google", ou pedir pra ligar os connectors.
+description: Conecta o assistente IAClaw a servicos Google (Drive, Gmail, Calendar) usando os connectors nativos do Claude. Use quando o usuario quiser dar ao assistente acesso ao Drive/Gmail/Agenda, perguntar "como conecto o Google", ou pedir pra ligar os connectors.
 user-invocable: true
 ---
 

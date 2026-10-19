@@ -1,5 +1,5 @@
 #!/bin/bash
-# install-core.sh — Mecanica da instalacao do DG Claw servidor (a parte nao-conversacional).
+# install-core.sh — Mecanica da instalacao do IAClaw servidor (a parte nao-conversacional).
 #
 # O wizard /dgclaw:setup conduz a entrevista com o dono e escreve o conteudo rico
 # (IDENTITY.md, PERSONALITY.md, MEMORY.md). Este script faz o trabalho mecanico em volta:
@@ -40,7 +40,7 @@ iso_now() { date -u '+%Y-%m-%dT%H:%M:%SZ'; }
 date_now() { date '+%Y-%m-%d'; }
 
 # archetype_dirs [workspace]: lista os diretorios onde pode haver perfil pronto (arquetipo),
-# um por linha. O nucleo do DG Claw nao traz arquetipo de fabrica: quem traz e uma extensao
+# um por linha. O nucleo do IAClaw nao traz arquetipo de fabrica: quem traz e uma extensao
 # (o DG Alive traz influencer e infra). Entao procuramos, nesta ordem: os templates da copia
 # estavel, os do plugin, e o diretorio archetypes/ de cada extensao instalada.
 archetype_dirs() {
@@ -186,7 +186,7 @@ cmd_bootstrap() {
 
     # config.sh do agente: tudo que os crons e o painel precisam saber.
     cat > "$AL/config.sh" <<EOF
-# Config da camada DG Claw de ${name} (${slug}). Gerado por /dgclaw:setup.
+# Config da camada IAClaw de ${name} (${slug}). Gerado por /dgclaw:setup.
 # Herda tudo do config de base (DGCLAW_*, TELEGRAM_STATE_DIR, BUN_BIN_DIR, IS_SANDBOX).
 source "${base}"
 
@@ -273,7 +273,7 @@ cmd_seed_persona() {
             echo "seed-persona: nao achei o perfil pronto '$archetype'." >&2
             echo "  procurei em: $(archetype_dirs "$ws" | tr '\n' ' ')" >&2
             echo "  perfis disponiveis: $(cmd_list_archetypes_names "$ws" | tr '\n' ' ')" >&2
-            echo "  (o nucleo do DG Claw nao traz perfil de fabrica; quem traz e uma extensao, como o DG Alive)" >&2
+            echo "  (o nucleo do IAClaw nao traz perfil de fabrica; quem traz e uma extensao, como o DG Alive)" >&2
             exit 1
         fi
         # numeros sugeridos viram os defaults (sobrescreviveis pelas flags explicitas).
@@ -428,7 +428,7 @@ cmd_list_archetypes() {
     )
     [ -n "$saida" ] && printf '%s\n' "$saida"
     if [ -z "$saida" ]; then
-        echo "nenhum perfil pronto instalado. O nucleo do DG Claw nao traz nenhum de fabrica:" >&2
+        echo "nenhum perfil pronto instalado. O nucleo do IAClaw nao traz nenhum de fabrica:" >&2
         echo "quem traz perfil e uma extensao (o DG Alive traz 'influencer' e 'infra'). Sem perfil," >&2
         echo "o wizard segue normalmente e a personalidade sai toda da entrevista." >&2
         exit 1

@@ -1,4 +1,4 @@
-# Comentarios do Instagram — passo a passo (DG Claw)
+# Comentarios do Instagram — passo a passo (IAClaw)
 
 Sub-doc da skill `instagram`. Responder comentarios e a parte de **maior risco de
 seguranca** (prompt injection vinda de terceiros). As regras abaixo sao **inviolaveis**.

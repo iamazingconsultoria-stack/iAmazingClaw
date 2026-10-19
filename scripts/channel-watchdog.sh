@@ -1,5 +1,5 @@
 #!/bin/bash
-# channel-watchdog.sh — Vigia de runtime do canal Telegram do DG Claw.
+# channel-watchdog.sh — Vigia de runtime do canal Telegram do IAClaw.
 #
 # Licao do incidente de 05/06/2026: o systemd reportava o service `active`, mas o
 # poller do Telegram (`bun ... server.ts`) morria por baixo e o bot ficava MUDO por
@@ -7,7 +7,7 @@
 # watchdog cobre o RUNTIME: roda a cada 2 min (via timer systemd) e, se o canal caiu
 # com o service ainda ativo, reinicia o service e avisa o dono.
 #
-# Notificacao: usa o notify-owner.sh do DG Claw se existir (manda pelo bot do dono);
+# Notificacao: usa o notify-owner.sh do IAClaw se existir (manda pelo bot do dono);
 # senao cai num fallback inline pela Bot API (token do state-dir + allowFrom[0]).
 #
 # Uso:  bash channel-watchdog.sh <config.sh>
@@ -42,7 +42,7 @@ NOW=$(date +%s)
 
 log() { echo "$(date '+%Y-%m-%dT%H:%M:%S%z') $*" >> "$LOGF" 2>/dev/null || true; }
 
-notify() { # avisa o dono; tenta notify-owner.sh do DG Claw, senao Bot API inline
+notify() { # avisa o dono; tenta notify-owner.sh do IAClaw, senao Bot API inline
     local msg="$1"
     local NO="$WS/.dgclaw/plugin/scripts/notify-owner.sh"
     if [ -x "$NO" ] || [ -f "$NO" ]; then

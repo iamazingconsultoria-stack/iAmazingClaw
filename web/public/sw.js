@@ -1,5 +1,5 @@
 'use strict';
-/* sw.js: service worker simples do DG Claw.
+/* sw.js: service worker simples do IAClaw.
 
    Guarda só os arquivos estáticos da tela (CSS, JS, ícones, manifesto), para ela
    abrir rápido e para o app instalado ter o que mostrar. NUNCA mexe em /api/,

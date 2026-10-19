@@ -1,6 +1,6 @@
-# DG Claw: estrutura do repositório
+# IAClaw: estrutura do repositório
 
-O DG Claw instala um painel web com chat, um Admin e a infraestrutura para agentes de trabalho
+O IAClaw instala um painel web com chat, um Admin e a infraestrutura para agentes de trabalho
 em containers separados. O [README](README.md) apresenta o produto e o [INSTALAR.md](INSTALAR.md)
 contém o procedimento de instalação.
 
@@ -25,7 +25,7 @@ A [arquitetura](docs/ARQUITETURA.md) descreve o funcionamento e os limites entre
 
 ## Contexto de uso
 
-- **Onde o repositório é clonado.** O caminho normal é clonar o DG Claw direto na VPS em que ele vai
+- **Onde o repositório é clonado.** O caminho normal é clonar o IAClaw direto na VPS em que ele vai
   rodar e instalar ali mesmo, com `sudo ./install.sh`. A pasta clonada na VPS é, portanto, a
   instalação de destino, e não uma cópia de desenvolvimento.
 - **Quem instala.** Na maioria dos casos é uma pessoa que não é programadora, seguindo uma aula ou o

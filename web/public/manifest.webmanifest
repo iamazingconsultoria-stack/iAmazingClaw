@@ -1,7 +1,7 @@
 {
-  "name": "DG Claw",
-  "short_name": "DG Claw",
-  "description": "Converse com os seus agentes do DG Claw.",
+  "name": "IAClaw",
+  "short_name": "IAClaw",
+  "description": "Converse com os seus agentes do IAClaw.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

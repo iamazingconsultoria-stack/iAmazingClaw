@@ -1,5 +1,5 @@
 #!/bin/bash
-# cron-audit.sh (DG Claw) — auditoria noturna (23:55) dos crons/timers da pessoa virtual.
+# cron-audit.sh (IAClaw) — auditoria noturna (23:55) dos crons/timers da pessoa virtual.
 #
 # Generalizacao da isa-cron-audit do ClaudeClaw. NADA e hardcoded com nomes de um agente
 # especifico: a LISTA de componentes a monitorar e DESCOBERTA dinamicamente de tres fontes:

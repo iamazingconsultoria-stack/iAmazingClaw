@@ -3,7 +3,7 @@
 > Manual para o CLAUDE executar (o Admin ou a sessão de socorro), não para um humano ler
 > inteiro. Quem chama é o dono do agente, geralmente leigo, dizendo "aconteceu alguma coisa
 > com o meu agente, vê aí". Siga a ordem. Os comandos e caminhos daqui foram conferidos no
-> código do DG Claw v1. Se um nome não existir na máquina, NÃO invente outro: diga o que
+> código do IAClaw v1. Se um nome não existir na máquina, NÃO invente outro: diga o que
 > achou e o que esperava achar.
 
 ## 0. Regras do socorro (valem para tudo abaixo)
@@ -44,7 +44,7 @@ Dentro do container não existem `podman`, `dgclaw` nem `sudo`. Traduza assim:
 | `modo-seguro.sh` pelo `podman exec` (3.6) | `bash /opt/dgclaw/app/scripts/modo-seguro.sh /home/agente/.dgclaw/config.sh --motivo "..." --origem manual --dry-run` |
 | `dgclaw agente reiniciar $SLUG` (3.7) | `python3 /opt/dgclaw/app/scripts/_lib/reinicio.py normal --origem manual --json` (volta na mesma conversa) |
 
-O que só se resolve no servidor (container desligado, login pelo terminal, Caddy, DG Claw Web,
+O que só se resolve no servidor (container desligado, login pelo terminal, Caddy, IAClaw Web,
 imagem, firewall): explique ao dono o que achou e diga que quem cuida do servidor precisa agir,
 com o comando da seção correspondente. Se o container estivesse desligado, aliás, esta sessão
 nem abriria: ela roda dentro dele.
@@ -77,7 +77,7 @@ no `listar` como container. Se o problema é com ele, vá à seção 2.2.
 ## 2. O mapa: cada peça, como checar em um comando, o normal e o quebrado
 
 O caminho de uma mensagem do dono é: navegador, depois o **Caddy** (porta 443, HTTPS), depois o
-**DG Claw Web** (127.0.0.1:8300), depois o **container do agente** (porta publicada só em
+**IAClaw Web** (127.0.0.1:8300), depois o **container do agente** (porta publicada só em
 127.0.0.1, a partir da 4311), onde o **runner** (porta 4300 lá dentro) é o dono do `claude`.
 Uma visão geral de tudo de uma vez:
 
@@ -95,7 +95,7 @@ atenção. Ele sai com erro se algo essencial caiu.
 | Peça | Checar | Normal | Quebrado |
 |---|---|---|---|
 | **Caddy** (HTTPS) | `systemctl is-active caddy` | `active` | `failed`: o site não abre. Motivo: `journalctl -u caddy -n 30 --no-pager` |
-| **DG Claw Web** (login, chat, painéis em `/p/<slug>/`) | `systemctl is-active dgclaw-web` e `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8300/` | `active` e um código HTTP (200 ou 302) | `failed`, ou o `curl` sem resposta. Motivo: `journalctl -u dgclaw-web -n 50 --no-pager` |
+| **IAClaw Web** (login, chat, painéis em `/p/<slug>/`) | `systemctl is-active dgclaw-web` e `curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8300/` | `active` e um código HTTP (200 ou 302) | `failed`, ou o `curl` sem resposta. Motivo: `journalctl -u dgclaw-web -n 50 --no-pager` |
 | **Admin** (agente de sistema, roda como root em `/opt/dgclaw/admin`) | `systemctl is-active dgclaw-admin` e `curl -s http://127.0.0.1:4300/api/saude` | `active` e um JSON com `"ok":true` | `failed` ou sem resposta. Logs: `journalctl -u dgclaw-admin -n 50 --no-pager` e `/var/log/dgclaw/admin-runner.log` |
 | **Imagem dos agentes** | `dgclaw imagem status` | "imagem dos agentes pronta" | construindo ou falhou: `tail -n 30 /var/log/dgclaw/imagem.log` |
 | **Firewall dos containers** | `systemctl is-active dgclaw-firewall` | `active` | `failed`: reaplique com `bash /opt/dgclaw/app/lib/firewall.sh` (com o "posso?") |

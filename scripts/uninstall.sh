@@ -1,5 +1,5 @@
 #!/bin/bash
-# uninstall.sh: tira um agente DG Claw do ar (modo servidor).
+# uninstall.sh: tira um agente IAClaw do ar (modo servidor).
 #
 # Uso:
 #   bash uninstall.sh <.dgclaw/config.sh | workspace> [--purge] [--yes]
@@ -52,7 +52,7 @@ SLUG="${DGCLAW_SLUG:-}"
 [ -n "$SLUG" ] || SLUG="$(basename "$WS")"
 NOME="${DGCLAW_NAME:-$SLUG}"
 
-echo "== DG Claw uninstall: agente '$NOME' ($SLUG) em $WS =="
+echo "== IAClaw uninstall: agente '$NOME' ($SLUG) em $WS =="
 if [ "$PURGE" = "1" ]; then
     echo "   modo: PURGE. Tira do ar e move identidade, memoria e dados pra uma pasta de backup."
 else

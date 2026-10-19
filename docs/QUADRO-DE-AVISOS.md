@@ -39,7 +39,7 @@ cliente, nem segredo.
 
 **Plugin habilitado no Claude** (instalação normal do aluno): nada a fazer. O `hooks.json`
 registra o `avisos` no `UserPromptSubmit` e o `avisos-reset` no `SessionStart` com matcher
-`compact|clear`, os dois pelo `dispatch.ts`, que só age dentro de um workspace DG Claw.
+`compact|clear`, os dois pelo `dispatch.ts`, que só age dentro de um workspace IAClaw.
 
 **Plugin não habilitado** (instalação manual): a configuração fica no
 `.claude/settings.json` do workspace, apontando para a cópia estável do plugin. A sessão viva

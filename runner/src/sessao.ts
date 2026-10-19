@@ -316,7 +316,7 @@ export class Sessao extends EventEmitter {
     this.ultimaAtividade = Date.now();
   }
 
-  /** true quando existe PTY vivo agora. É a diferença que o painel do DG Claw
+  /** true quando existe PTY vivo agora. É a diferença que o painel do IAClaw
    *  usa para decidir entre "não alcancei a plataforma" (o runner está fora) e
    *  "o terminal caiu" (o runner respondeu, mas não há sessão), e só a segunda
    *  mostra o botão de acordar. Responder errado aqui esconde o botão
@@ -1497,9 +1497,9 @@ export class Sessao extends EventEmitter {
   private pararNoDialogoDeBypass(): void {
     const mensagem =
       "O Claude Code abriu o aviso do modo Bypass Permissions e ficou esperando resposta. " +
-      "O DG Claw não responde esse aviso sozinho (o Enter escolheria \"No, exit\" e o Claude sairia). " +
+      "O IAClaw não responde esse aviso sozinho (o Enter escolheria \"No, exit\" e o Claude sairia). " +
       "O que fazer: acrescentar \"skipDangerousModePermissionPrompt\": true ao settings.json do HOME do " +
-      "motor (~/.claude/settings.json) ou atualizar o DG Claw, e reiniciar o agente.";
+      "motor (~/.claude/settings.json) ou atualizar o IAClaw, e reiniciar o agente.";
     this.mudar({ status: "errored", error: mensagem, statusReason: "runner:dialogo-bypass" });
     log.erro(
       this.a("pty"),

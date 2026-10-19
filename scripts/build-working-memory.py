@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-build-working-memory.py (DG Claw) — regenera a working-memory.md viva do agente.
+build-working-memory.py (IAClaw) — regenera a working-memory.md viva do agente.
 
 Escreve em $DGCLAW_WORKSPACE/working-memory.md (a RAIZ do workspace), que e o arquivo que
 entra no inicio de cada sessao e depois de cada compactacao. E por aqui que o "agora" do

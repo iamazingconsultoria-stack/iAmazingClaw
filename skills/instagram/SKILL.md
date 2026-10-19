@@ -1,10 +1,10 @@
 ---
 name: instagram
-description: Administrar a presenca no Instagram da pessoa virtual (DG Claw) — publicar posts (foto ou reels), responder comentarios e cuidar do relacionamento com seguidores. Acionada pelos crons de post (8h/13h/19h) e de comentarios (apos cada post + de hora em hora), e tambem sob demanda quando o dono pedir "postar no Instagram", "fazer um post", "responder os comentarios", "ver os comentarios". ENSINA o PROCESSO (Graph API, QA visual, anti-injection, registro); a VOZ vem de SOUL.md/PERSONALITY.md, nunca daqui.
+description: Administrar a presenca no Instagram da pessoa virtual (IAClaw) — publicar posts (foto ou reels), responder comentarios e cuidar do relacionamento com seguidores. Acionada pelos crons de post (8h/13h/19h) e de comentarios (apos cada post + de hora em hora), e tambem sob demanda quando o dono pedir "postar no Instagram", "fazer um post", "responder os comentarios", "ver os comentarios". ENSINA o PROCESSO (Graph API, QA visual, anti-injection, registro); a VOZ vem de SOUL.md/PERSONALITY.md, nunca daqui.
 user-invocable: true
 ---
 
-# Instagram (DG Claw)
+# Instagram (IAClaw)
 
 Esta skill descreve o **processo** de administrar o Instagram de uma pessoa virtual.
 Ela e **generica e parametrizada**: nada de tom, valores, conta ou ID hardcoded.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""auto-compact.py (DG Claw) — Auto-compacta a sessao --channels VIVA da persona
+"""auto-compact.py (IAClaw) — Auto-compacta a sessao --channels VIVA da persona
 quando o contexto passa de um teto, sem reiniciar nem intervencao manual.
 
 A sessao viva e a MESMA que serve o canal (claude --channels ... --name dgclaw-<slug>,
@@ -9,7 +9,7 @@ antecipa: estima o tamanho do contexto lendo o transcript .jsonl da sessao e, se
 de DGCLAW_COMPACT_THRESHOLD, INJETA "/compact" na sessao viva (via _lib/inject, NUNCA
 claude -p — assim a sumarizacao roda na assinatura FLAT do dono, sem queimar credito API).
 
-Generalizado pro contrato DG Claw: ZERO hardcode de persona/paths. Tudo por env DGCLAW_*.
+Generalizado pro contrato IAClaw: ZERO hardcode de persona/paths. Tudo por env DGCLAW_*.
 
 Salvaguardas:
   - COOLDOWN (DGCLAW_COMPACT_COOLDOWN_MIN, default 20min) gravado em state file: o
@@ -49,7 +49,7 @@ Modos (DGCLAW_COMPACT_MODE):
            ⚠️ PRE-REQUISITO, e o erro mais caro de cometer aqui: o modo restart SO baixa
            o contexto se o launcher da sessao subir SEM `--resume`. E o caso da Isa e do
            outros agentes pessoais (`claude --channels ...`), onde reiniciar nasce sessao nova. NAO e o
-           caso de supervisor que guarda o sessionId e retoma: o agent-runner do DG Claw
+           caso de supervisor que guarda o sessionId e retoma: o agent-runner do IAClaw
            monta `claude --resume <sessionId>` no boot, entao restart ali MATA O TERMINAL
            DO CLIENTE e a sessao volta com o MESMO contexto (custo alto, beneficio zero).
            Antes de ligar restart, confira o comando real: `ps -eo args | grep claude`.
@@ -92,7 +92,7 @@ Env:
                                  nesses hosts, e serve tambem pro poke de retomada (uma env
                                  so). Placeholders {text}, {text_json}, {file}; o comando
                                  tambem recebe o texto no STDIN e em DGCLAW_POKE_TEXT.
-                                 No agent-runner do DG Claw voce NAO precisa desta env: ele
+                                 No agent-runner do IAClaw voce NAO precisa desta env: ele
                                  fala o protocolo do painel, entao o modo bunker (abaixo) ja
                                  resolve, e resolve pros 13 timers, nao so pra este.
                                  Se ainda assim quiser um comando, use ASPAS SIMPLES no corpo:
@@ -165,7 +165,7 @@ def log(m):
     print(f"[{ts}] auto-compact: {m}", flush=True)
 
 
-# ─── resolucao de env (contrato DG Claw) ─────────────────────────────────────
+# ─── resolucao de env (contrato IAClaw) ─────────────────────────────────────
 
 def env(name, default=""):
     return os.environ.get(name, default)
@@ -744,7 +744,7 @@ def rodar_comando_de_host(cmd_tmpl: str, text: str, path=None, dry_run: bool = F
 
     Existe porque em host sem TIOCSTI, sem tmux e sem Bunker o plugin fica sem nenhuma
     alavanca sobre a sessao viva, mas o supervisor local costuma ter uma (ex.: o
-    agent-runner do DG Claw expoe POST /api/agents/<id>/input, que escreve direto no PTY
+    agent-runner do IAClaw expoe POST /api/agents/<id>/input, que escreve direto no PTY
     de que ele e dono). Slash-command digitado no PTY EXECUTA; mensagem de canal chega
     como texto e nao executa. Por isso o transporte de host destrava o modo inject.
 
@@ -880,7 +880,7 @@ def resolve_compact_mode() -> str:
 
 def resolve_channel_service(slug: str) -> str:
     """Nome da unit systemd da sessao --channels viva. Override por
-    DGCLAW_CHANNEL_SERVICE; default segue o contrato do DG Claw: dgclaw-<slug>.service."""
+    DGCLAW_CHANNEL_SERVICE; default segue o contrato do IAClaw: dgclaw-<slug>.service."""
     return env("DGCLAW_CHANNEL_SERVICE") or f"dgclaw-{slug}.service"
 
 
@@ -1444,7 +1444,7 @@ def _antes(a, b) -> bool:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Auto-compacta a sessao viva da persona DG Claw.")
+    ap = argparse.ArgumentParser(description="Auto-compacta a sessao viva da persona IAClaw.")
     ap.add_argument("--threshold", default=None,
                     help="override do teto: fracao (<=1) do limite ou tokens absolutos (>1)")
     ap.add_argument("--dry-run", action="store_true", help="so reporta, NAO injeta")

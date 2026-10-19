@@ -1,6 +1,6 @@
 ---
 name: powers
-description: Gerencia os PODERES do assistente DG Claw, ou seja, as capacidades que dao a ele um trabalho novo (Instagram hoje; Reunioes, CRM e Secretaria ainda travados). Lista, instala e desativa. Use quando o usuario pedir "dar um poder pra ele", "ativar o Instagram", "instalar/remover poder", "o que ele sabe fazer", "destravar a aba X do painel", ou rodar /dgclaw:powers. Cada poder ativo destrava a aba correspondente no painel; poder travado aparece apagado.
+description: Gerencia os PODERES do assistente IAClaw, ou seja, as capacidades que dao a ele um trabalho novo (Instagram hoje; Reunioes, CRM e Secretaria ainda travados). Lista, instala e desativa. Use quando o usuario pedir "dar um poder pra ele", "ativar o Instagram", "instalar/remover poder", "o que ele sabe fazer", "destravar a aba X do painel", ou rodar /dgclaw:powers. Cada poder ativo destrava a aba correspondente no painel; poder travado aparece apagado.
 user-invocable: true
 ---
 

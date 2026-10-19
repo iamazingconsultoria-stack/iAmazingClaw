@@ -1,7 +1,7 @@
 #!/bin/bash
 # materialize-identity.sh — Gera o AGENT.md (system prompt) a partir da identidade rica.
 #
-# O DG Claw monta o system prompt fazendo `cat AGENT.md` (bootstrap-identity.sh). Como a
+# O IAClaw monta o system prompt fazendo `cat AGENT.md` (bootstrap-identity.sh). Como a
 # identidade mora repartida em varios arquivos editaveis, este script MATERIALIZA todos eles
 # num AGENT.md gerado, com um marcador no topo. Um AGENT.md escrito a mao (instalacao antiga)
 # vai pra AGENT.md.bak antes, e so na primeira vez.

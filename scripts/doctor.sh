@@ -1,5 +1,5 @@
 #!/bin/bash
-# doctor.sh: diagnostico e conserto de um agente DG Claw (modo servidor).
+# doctor.sh: diagnostico e conserto de um agente IAClaw (modo servidor).
 #
 # Uso:  bash doctor.sh <.dgclaw/config.sh> [--fix]
 #
@@ -55,7 +55,7 @@ F(){ echo "  [consertado] $1"; fixed=$((fixed+1)); }
 I(){ echo "  [info]  $1"; }
 TITULO(){ echo; echo "-- $1"; }
 
-echo "== DG Claw doctor: $NOME ($SLUG) em $WS =="
+echo "== IAClaw doctor: $NOME ($SLUG) em $WS =="
 [ "$FIX" = "1" ] && I "modo --fix: vou consertar o que der, nao so reportar."
 
 # ─────────────────────────────────────────────────────────────────────────────

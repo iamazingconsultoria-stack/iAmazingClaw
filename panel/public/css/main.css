@@ -1,4 +1,4 @@
-/* main.css: o painel do DG Claw.
+/* main.css: o painel do IAClaw.
  *
  * Desenho "Sereno": menu lateral fixo com o retrato do agente no topo, conteudo em
  * cartoes com respiro, acento em gradiente frio e sombra bem fraca. Tema claro e escuro,
@@ -316,7 +316,7 @@ html[data-tema="escuro"] .rotina-quando{color:var(--acento2)}
 
 /* ─── extensao desligada ────────────────────────────────────────────────────
  * Desde 01/10/2026 o bloco de uma extensão que não está instalada SOME inteiro: sem
- * nota "isso só aparece com o DG Alive", sem caixa apagada. O dono de um DG Claw puro
+ * nota "isso só aparece com o DG Alive", sem caixa apagada. O dono de um IAClaw puro
  * não precisa ver anúncio do que não tem. Os layouts em volta são de grade
  * automática, então o sumiço não deixa buraco. */
 [data-ext].ext-off{display:none!important}

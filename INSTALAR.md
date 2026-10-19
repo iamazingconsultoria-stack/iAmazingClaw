@@ -1,4 +1,4 @@
-# Instalar o DG Claw
+# Instalar o IAClaw
 
 O resultado é um painel com endereço HTTPS e usuário, aberto na conversa com o Admin. A senha você cadastra
 no navegador, pelo link de primeiro acesso que o instalador mostra no fim.
@@ -15,7 +15,7 @@ o login do Codex. O Admin reutiliza o acesso do motor escolhido no root, sem cop
 
 No terminal do Claude Code, você pode pedir:
 
-> Baixa, analisa e instala o DG Claw: https://github.com/DGatoM/DG-Claw
+> Baixa, analisa e instala o IAClaw: https://github.com/DGatoM/DG-Claw
 
 Com o projeto já aberto, o pedido pode ser apenas **“instala”**. Este documento contém o procedimento
 completo. O Claude roda `sudo ./install.sh --usuario <nome> --com-imagem` sem senha nenhuma, e a pessoa cadastra a
@@ -61,7 +61,7 @@ primeiro agente, e a espera acontece nessa hora.
 
 ## Abrir o painel
 
-O final mostra **“Seu DG Claw está instalado e configurado em … Clique aqui para acessar”**,
+O final mostra **“Seu IAClaw está instalado e configurado em … Clique aqui para acessar”**,
 seguido do usuário e do link de primeiro acesso. Abra esse link no navegador, cadastre a senha e você já
 entra no chat do Admin. O link vale 30 minutos e só funciona uma vez; se expirar, gere outro com
 `sudo dgclaw primeiro-acesso`. Para trocar a senha depois, use `sudo dgclaw senha`.

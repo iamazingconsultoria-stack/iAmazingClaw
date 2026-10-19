@@ -1,6 +1,6 @@
 # Changelog
 
-Todas as mudanças importantes do DG Claw ficam neste arquivo.
+Todas as mudanças importantes do IAClaw ficam neste arquivo.
 
 O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e o projeto adota o
 [Versionamento Semântico](https://semver.org/lang/pt-BR/).
@@ -41,7 +41,7 @@ chat e agentes que rodam isolados em containers.
   ffmpeg e Python.
 - Comando `dgclaw` (`agente criar|listar|parar|iniciar|reiniciar|reparar|remover`, `imagem`,
   `senha`, `status`). O `remover` move a casa do agente para uma pasta de aposentados, sem apagar.
-- DG Claw Web: painel com login, chat com os agentes e seletor de agentes.
+- IAClaw Web: painel com login, chat com os agentes e seletor de agentes.
 - Runner próprio, que mantém a sessão do agente viva, agora dentro deste repositório e com
   autenticação por Bearer (`RUNNER_TOKEN_FILE`) nas chamadas HTTP e no WebSocket.
 - Chaves de API do painel, guardadas só como hash, para operar o painel sem tela.
@@ -69,7 +69,7 @@ chat e agentes que rodam isolados em containers.
 
 ## [0.2.1] - 2026-08-04
 
-Última versão do DG Claw como plugin do Claude Code, com o assistente `/dgclaw:setup`, em modo
+Última versão do IAClaw como plugin do Claude Code, com o assistente `/dgclaw:setup`, em modo
 local (no computador da pessoa) ou servidor (numa VPS Linux). A v1 substitui esse formato pelo
 instalador, e o plugin não faz parte desta publicação.
 

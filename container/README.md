@@ -1,7 +1,7 @@
 # Imagem do agente (container)
 
 Imagem `localhost/dgclaw-agente`: uma "VPS pequena" para cada agente (systemd, cron, sudo), com as
-ferramentas que os agentes de verdade usam, o runner e o plugin DG Claw já dentro.
+ferramentas que os agentes de verdade usam, o runner e o plugin IAClaw já dentro.
 
 ## O que tem na imagem e por quê
 
@@ -54,7 +54,7 @@ podman build --ignorefile container/ignore --build-arg COM_NAVEGADOR=1 \
   -t localhost/dgclaw-agente:<versao>-navegador -f container/Containerfile .
 ```
 
-Estágios: `runner-build` (compila o runner), `base` (a máquina inteira, sem o código do DG Claw) e
+Estágios: `runner-build` (compila o runner), `base` (a máquina inteira, sem o código do IAClaw) e
 `final` (o padrão). `--target base` constrói sem precisar do `runner/`.
 
 Se o build rodar atrás de proxy no host, o proxy do ambiente aponta para `127.0.0.1` do host e some
