@@ -674,5 +674,5 @@ if [ "$bad" -eq 0 ]; then
 fi
 echo ">> ainda faltam $bad item(ns) acima."
 [ "$FIX" = "0" ] && echo "   muitos deles eu conserto sozinho: rode de novo com --fix."
-echo "   se travar, fale com o suporte e envie o resultado deste diagnostico."
+echo "   se travar, envie o resultado deste diagnostico para rafael@iamazingconsultoria.com.br."
 exit 1
