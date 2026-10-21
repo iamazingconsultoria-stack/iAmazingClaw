@@ -4,8 +4,8 @@ O Bug é um agente de vigilância. Todo dia de manhã ele faz uma varredura da m
 
 ## Como funciona
 
-1. **5h30 (coleta, como root).** `iaclaw-vigia-coleta.sh` junta dados do sistema numa pasta nova por dia, em `/var/lib/iaclaw/vigia/AAAA-MM-DD/`. Um atalho `ultimo` aponta para a pasta do dia. Guarda 14 dias. A coleta copia e organiza; não interpreta nada e não grava senha, chave nem token.
-2. **6h (aviso ao Bug).** `iaclaw-vigia-disparo.sh` manda a tarefa para a caixa do Bug pelo runner, o mesmo caminho do painel. O disparo não lê nenhum dado do sistema.
+1. **3h30 (coleta, como root).**** `iaclaw-vigia-coleta.sh` junta dados do sistema numa pasta nova por dia, em `/var/lib/iaclaw/vigia/AAAA-MM-DD/`. Um atalho `ultimo` aponta para a pasta do dia. Guarda 14 dias. A coleta copia e organiza; não interpreta nada e não grava senha, chave nem token.
+2. **6h (aviso ao Bug).**** `iaclaw-vigia-disparo.sh` manda a tarefa para a caixa do Bug pelo runner, o mesmo caminho do painel. O disparo não lê nenhum dado do sistema.
 3. **6h (leitura pelo Bug).** O Bug lê `/home/agente/vigia/ultimo`, que é a pasta de vigia montada **só para leitura** dentro da caixa dele, e escreve o relatório no chat.
 
 ## O que a coleta junta

@@ -1,5 +1,5 @@
 #!/bin/sh
-# Coleta diária para o agente Bug. Roda como root, às 5h30 (horário de Brasília) (timer iaclaw-vigia-coleta.timer).
+# Coleta diária para o agente Bug. Roda como root, às 3h30 (horário de Brasília) (timer iaclaw-vigia-coleta.timer).
 # Só copia dados do sistema para uma pasta que o Bug lê em modo somente leitura.
 # Não interpreta nada, não muda configuração e não grava segredo (senha, chave, token) em lugar nenhum.
 set -u
