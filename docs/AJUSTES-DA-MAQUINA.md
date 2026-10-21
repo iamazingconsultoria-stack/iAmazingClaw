@@ -48,3 +48,18 @@ IAClaw. Na instalação original, as pastas se chamam `dgclaw` (por exemplo `/va
 - Cópia do backup fora do servidor.
 - Desligar o login por senha do SSH depois de cadastrar a chave.
 - Criador de agentes montar a sala automaticamente.
+
+## 5. Arquivo /dev/null do servidor (21/10/2026)
+
+- **O que aconteceu:** o `/dev/null` do servidor ficou com dono de uma caixa de agente e sem permissão de escrita. Com isso,
+  qualquer comando que escreve em `/dev/null` falhava dentro das caixas. Ao iniciar uma caixa com systemd, o dono desse arquivo
+  pode mudar, porque o arquivo é compartilhado com o host.
+- **O que foi feito:**
+  - `scripts/manutencao/iaclaw-dev-null-guarda.sh`, copiado para `/usr/local/sbin/`, restaura `root:root 666` no `/dev/null`.
+  - Timer `iaclaw-dev-null-guarda.timer` roda a cada minuto.
+- **Pendente:** entender por que a troca de dono acontece ao iniciar a caixa. Enquanto isso, o timer corrige em até um minuto.
+
+## 6. Reconstrução da imagem e nome exibido
+
+- A imagem das caixas foi reconstruída para carregar o novo nome exibido. As caixas foram recriadas, mantendo as casas.
+- Comando: `dgclaw imagem construir --agora`, e depois o script de recriação em `scripts/manutencao/iaclaw-sala-recriar.sh`.
