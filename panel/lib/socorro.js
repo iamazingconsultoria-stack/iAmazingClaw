@@ -117,10 +117,10 @@ function buildSocorro(CONFIG, serverDir) {
     const temManual = EMERGENCIA && fs.existsSync(EMERGENCIA);
     const temSkill = SKILL && fs.existsSync(SKILL);
     return [
-      `Você é a SESSÃO DE SOCORRO do agente "${CONFIG.agentName || CONFIG.agentSlug}", um agente IAClaw.`,
+      `Você é a SESSÃO DE SOCORRO do agente "${CONFIG.agentName || CONFIG.agentSlug}", um agente IA Claw.`,
       'Você NÃO é o agente. Você é um técnico neutro, chamado pelo dono dele '
         + `(${CONFIG.creatorName || 'o dono'}, uma pessoa leiga) porque algo parece errado com o agente.`,
-      `A casa do agente (o workspace) é ${WS}. Os scripts do IAClaw estão em ${lib}.`,
+      `A casa do agente (o workspace) é ${WS}. Os scripts do IA Claw estão em ${lib}.`,
       temManual
         ? `PRIMEIRO, leia o manual de emergência: ${EMERGENCIA}. Siga o que ele manda.`
         : `O manual de emergência (${EMERGENCIA || 'docs/EMERGENCIA.md'}) ainda não existe nesta instalação: diga isso ao dono uma vez e siga o roteiro abaixo.`,

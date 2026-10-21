@@ -68,7 +68,7 @@ function criarCofreRotas({ config, runner, cofre, voz, log }) {
   function falhaGeral(res, slug, oQue, e) {
     // A mensagem da exceção não leva o corpo do pedido junto: o valor da chave está lá.
     log('erro', `Cofre /p/${slug}: ${oQue} quebrou (${e && e.stack ? limpar(e.stack) : limpar(e && e.message)}).`);
-    enviaJson(res, 500, { error: `Não consegui ${oQue}: ${limpar(e && e.message)}`, howToFix: 'Tente de novo. Se continuar, o registro do IAClaw Web tem o detalhe.' });
+    enviaJson(res, 500, { error: `Não consegui ${oQue}: ${limpar(e && e.message)}`, howToFix: 'Tente de novo. Se continuar, o registro do IA Claw Web tem o detalhe.' });
   }
 
   /** Lê o corpo (até 64 KB). Devolve { buf, json } ou null depois de ter respondido o erro. */

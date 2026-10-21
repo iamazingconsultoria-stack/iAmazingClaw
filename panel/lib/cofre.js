@@ -366,9 +366,9 @@ function buildCofreHost(config, arquivoDeNomes) {
 
   function recusaDoHost() {
     return recusa(
-      'Neste agente quem guarda a chave e reinicia o agente é o IAClaw Web, e não este painel. Nada foi guardado.',
+      'Neste agente quem guarda a chave e reinicia o agente é o IA Claw Web, e não este painel. Nada foi guardado.',
       409,
-      'Abra o painel pelo endereço do IAClaw (o do site, com o login), e não pela porta direta do painel. ' +
+      'Abra o painel pelo endereço do IA Claw (o do site, com o login), e não pela porta direta do painel. ' +
       'Quem administra o servidor também pode usar "iaclaw agente cofre <agente> guardar NOME" nele.',
     );
   }
@@ -399,7 +399,7 @@ function buildCofreHost(config, arquivoDeNomes) {
         provedor: 'outro',
         provedorNome: (PROVEDORES.find((p) => p.sugestao === n) || {}).nome || 'Outro serviço',
         ultimos4: '',
-        cadastradaPor: 'IAClaw Web',
+        cadastradaPor: 'IA Claw Web',
         origem: 'host',
         cadastradaEm: null,
         revogadaEm: null,
@@ -410,12 +410,12 @@ function buildCofreHost(config, arquivoDeNomes) {
         motor: 'host',
         motorExplicacao: 'A chave fica num arquivo do servidor, fora da pasta do agente, que só o administrador da máquina lê. O agente recebe o valor quando é reiniciado.',
         emMemoria: false,
-        emMemoriaExplicacao: 'Aqui este painel só mostra os nomes das chaves. Guardar e reiniciar são feitos pelo IAClaw Web.',
+        emMemoriaExplicacao: 'Aqui este painel só mostra os nomes das chaves. Guardar e reiniciar são feitos pelo IA Claw Web.',
       },
       aplicar: {
         pode: false,
-        motivo: 'Neste agente quem guarda a chave e reinicia o agente é o IAClaw Web.',
-        howToFix: 'Abra o painel pelo endereço do IAClaw (o do site, com o login) para guardar a chave e aplicar.',
+        motivo: 'Neste agente quem guarda a chave e reinicia o agente é o IA Claw Web.',
+        howToFix: 'Abra o painel pelo endereço do IA Claw (o do site, com o login) para guardar a chave e aplicar.',
       },
       arquivoDeAmbiente: '/run/iaclaw/cofre/cofre.env',
     };

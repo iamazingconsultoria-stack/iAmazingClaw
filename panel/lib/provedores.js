@@ -233,7 +233,7 @@ module.exports = function registrarRotasDeProvedor(router, { CONFIG, cofre, serv
       // falar com o runner, para a escolha não ficar gravada sem a chave e sem o reinício.
       if (variavel && cofre.modoHost) {
         const h = cofre.recusaDoHost();
-        console.error(`[provedor] POST /api/provedor: este agente guarda chave pelo IAClaw Web; recusei com 409 (entrada: ${limpar(JSON.stringify(entrada), chave)})`);
+        console.error(`[provedor] POST /api/provedor: este agente guarda chave pelo IA Claw Web; recusei com 409 (entrada: ${limpar(JSON.stringify(entrada), chave)})`);
         return res.status(h.status).json({ error: h.erro, howToFix: h.howToFix });
       }
 

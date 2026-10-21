@@ -1,7 +1,7 @@
 {
-  "name": "IAClaw",
-  "short_name": "IAClaw",
-  "description": "Converse com os seus agentes do IAClaw.",
+  "name": "IA Claw",
+  "short_name": "IA Claw",
+  "description": "Converse com os seus agentes do IA Claw.",
   "lang": "pt-BR",
   "start_url": "/",
   "scope": "/",

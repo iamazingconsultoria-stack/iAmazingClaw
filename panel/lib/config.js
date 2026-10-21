@@ -15,7 +15,7 @@ const path = require('path');
 // aqui só ficam os escalares e o esqueleto.
 function defaults() {
   return {
-    agentName: 'IAClaw',
+    agentName: 'IA Claw',
     agentSlug: 'agente',
     agentDir: process.cwd(),
     creatorId: null,

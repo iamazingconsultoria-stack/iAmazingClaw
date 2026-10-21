@@ -1,7 +1,7 @@
 {
   "name": "iaclaw-panel",
   "version": "1.0.0",
-  "description": "Painel robusto parametrizado do plugin IAClaw",
+  "description": "Painel robusto parametrizado do plugin IA Claw",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
