@@ -27,3 +27,8 @@ input:focus{border-color:var(--accent);background:#fff}
 button{width:100%;margin-top:20px;min-height:48px;border:0;border-radius:24px;background:var(--accent);
   color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
 button:active{opacity:.85}
+
+/* Esqueci o usuário / a senha (login.html) */
+.recupera { display: flex; justify-content: space-between; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.recupera .link { background: none; border: 0; padding: 4px 0; color: var(--marca, #b8322a); font: inherit; cursor: pointer; text-decoration: underline; }
+.recupera-aviso { margin-top: 10px; color: #6e6e73; font-size: 14px; }

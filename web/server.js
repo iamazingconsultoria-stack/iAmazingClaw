@@ -28,6 +28,7 @@ const { criarOnboarding } = require('./lib/onboarding');
 const { criarLogin } = require('./lib/login');
 const { criarPrimeiroAcesso } = require('./lib/primeiro-acesso');
 const { criarConta } = require('./lib/conta');
+const { criarRecuperacao } = require('./lib/recuperacao');
 
 const METODOS_QUE_ESCREVEM = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const TIPOS_ESTATICOS = {
@@ -69,6 +70,7 @@ function criarServidor(opcoes) {
   const auth = criarAuth({ config, log, agora: opcoes.agora });
   const primeiroAcesso = criarPrimeiroAcesso({ config, auth, log, agora: opcoes.agora });
   const conta = criarConta({ config, auth, log });
+  const recuperacao = criarRecuperacao({ config, auth, log, agora: opcoes.agora, enviar: opcoes.enviarEmail });
   const midia = criarMidia({ dataDir: config.dataDir, log, registro, publicDir: config.publicDir });
   const leitor = criarLeitor({ log, tz: config.tz, canalTelegram: config.canalTelegram, midia });
   const leitorRollout = criarLeitorRollout({ log, tz: config.tz, midia });
@@ -216,6 +218,23 @@ function criarServidor(opcoes) {
     if (r.cookie) cab['Set-Cookie'] = r.cookie;
     if (r.status === 429 && r.corpo.retryAfter) cab['Retry-After'] = String(r.corpo.retryAfter);
     if (r.status >= 400) return H.erroJson(res, r.status, r.corpo.erro, r.corpo.retryAfter ? { retryAfter: r.corpo.retryAfter } : undefined, cab);
+    return H.enviaJson(res, r.status, r.corpo, cab);
+  }
+
+  // ── esqueci o usuário / a senha (sem sessão; a resposta é sempre a mesma) ──
+  async function postRecuperar(req, res) {
+    const ip = H.ipDoPedido(req, config.proxiesConfiaveis);
+    let campos;
+    try {
+      const buf = await H.lerCorpo(req, 4 * 1024);
+      campos = JSON.parse(buf.toString('utf8') || '{}');
+    } catch (e) {
+      return H.erroJson(res, e.status || 400, 'Não entendi o pedido. Recarregue a página e tente de novo.');
+    }
+    const r = await recuperacao.pedido(campos && campos.tipo, ip);
+    const cab = {};
+    if (r.retryAfter) cab['Retry-After'] = String(r.retryAfter);
+    if (r.status >= 400) return H.erroJson(res, r.status, r.corpo.erro, undefined, cab);
     return H.enviaJson(res, r.status, r.corpo, cab);
   }
 
@@ -643,6 +662,7 @@ function criarServidor(opcoes) {
       return undefined;
     }
     if (p === '/api/primeiro-acesso' && m === 'POST') return postPrimeiroAcesso(req, res);
+    if (p === '/api/recuperar' && m === 'POST') return postRecuperar(req, res);
     if (p === '/sair' && (m === 'GET' || m === 'POST')) {
       auth.encerra(req, res);
       res.writeHead(303, { Location: '/login', 'Set-Cookie': res.getHeader('Set-Cookie'), 'Cache-Control': 'no-store' });
