@@ -412,8 +412,16 @@ function criarServidor(opcoes) {
       try { corpo = await H.lerJson(req, 8 * 1024); } catch (e) { return H.erroJson(res, e.status || 400, e.message); }
       const texto = typeof corpo.texto === 'string' ? corpo.texto.trim() : '';
       if (!texto || texto.length > 2000) return H.erroJson(res, 400, 'Escreva uma mensagem de até 2000 caracteres.');
-      sala.anotarDono(texto, new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: config.tz }));
-      return H.enviaJson(res, 200, { ok: true });
+      const hora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: config.tz });
+      sala.anotarDono(texto, hora);
+      // Quem está na sala recebe a mensagem na conversa dele, para responder. A resposta vai para o arquivo da reunião.
+      const presentes = registro.estado().agentes.filter((a) => a.tipo !== 'admin' && sala.naSala(a.slug));
+      const aviso = `[Sala de reunião] O dono escreveu na reunião, às ${hora}: "${texto}". ` +
+        'Responda na reunião acrescentando uma linha no fim de /home/agente/sala/reuniao.md, no formato **Seu nome** (hora): texto. ' +
+        'Se a sua área tiver algo a acrescentar, diga; se não, responda curto.';
+      Promise.allSettled(presentes.map((a) => conversa.entregar(a, aviso, { cru: false })))
+        .then((r) => log('info', `Reunião: mensagem do dono entregue a ${r.filter((x) => x.status === 'fulfilled').length} de ${presentes.length} agente(s) na sala.`));
+      return H.enviaJson(res, 200, { ok: true, entregues: presentes.length });
     }
     const salaAgente = p.match(/^\/api\/v1\/sala\/([a-z0-9][a-z0-9-]{0,31})$/);
     if (salaAgente && m === 'POST') {
