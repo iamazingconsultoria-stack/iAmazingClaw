@@ -34,6 +34,17 @@ function gravaAtomico(arquivo, texto) {
   }
 }
 
+/** Põe o hash da senha no web.env (troca a linha DGCLAW_PANEL_PASSWORD_HASH, ou acrescenta uma). */
+function gravaHashNoEnvArquivo(webEnv, hash) {
+  if (hash.includes("'")) throw new Error('o hash gerado contém aspas simples e não pode ser gravado no web.env');
+  let texto = '';
+  try { texto = fs.readFileSync(webEnv, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  const linha = `IACLAW_PANEL_PASSWORD_HASH='${hash}'`;
+  if (RX_LINHA_HASH.test(texto)) texto = texto.replace(RX_LINHA_HASH, (_, pre) => `${pre}${linha}`);
+  else texto = texto + (texto && !texto.endsWith('\n') ? '\n' : '') + `${linha}\n`;
+  gravaAtomico(webEnv, texto);
+}
+
 function criarPrimeiroAcesso({ config, auth, log, agora }) {
   const relogio = agora || (() => Date.now());
   const arquivo = caminhoArquivo(config);
@@ -56,15 +67,7 @@ function criarPrimeiroAcesso({ config, auth, log, agora }) {
     return JSON.parse(fs.readFileSync(arquivo, 'utf8'));
   }
 
-  function gravaHashNoEnv(hash) {
-    if (hash.includes("'")) throw new Error('o hash gerado contém aspas simples e não pode ser gravado no web.env');
-    let texto = '';
-    try { texto = fs.readFileSync(webEnv, 'utf8'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
-    const linha = `IACLAW_PANEL_PASSWORD_HASH='${hash}'`;
-    if (RX_LINHA_HASH.test(texto)) texto = texto.replace(RX_LINHA_HASH, (_, pre) => `${pre}${linha}`);
-    else texto = texto + (texto && !texto.endsWith('\n') ? '\n' : '') + `${linha}\n`;
-    gravaAtomico(webEnv, texto);
-  }
+  const gravaHashNoEnv = (hash) => gravaHashNoEnvArquivo(webEnv, hash);
 
   const erro = (status, msg, extra) => ({ status, corpo: Object.assign({ ok: false, erro: msg }, extra || {}) });
 
@@ -144,4 +147,4 @@ function criarPrimeiroAcesso({ config, auth, log, agora }) {
   };
 }
 
-module.exports = { criarPrimeiroAcesso, caminhoArquivo };
+module.exports = { criarPrimeiroAcesso, caminhoArquivo, caminhoWebEnv, gravaHashNoEnvArquivo };

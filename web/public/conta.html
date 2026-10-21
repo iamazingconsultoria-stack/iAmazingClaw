@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minha conta · IA Claw</title>
+<link rel="stylesheet" href="/conta.css">
+</head>
+<body>
+<header class="co-topo">
+  <a class="co-voltar" href="/">← Voltar</a>
+  <h1>Minha conta</h1>
+</header>
+<main class="co-corpo">
+  <section class="co-cartao" aria-labelledby="coUsuarioTitulo">
+    <h2 id="coUsuarioTitulo">Usuário de entrada</h2>
+    <p>Você entra no painel com este usuário: <b id="coUsuario">carregando...</b></p>
+  </section>
+  <section class="co-cartao" aria-labelledby="coSenhaTitulo">
+    <h2 id="coSenhaTitulo">Trocar a senha</h2>
+    <form id="coForm" class="co-form">
+      <label>Senha atual
+        <input id="coAtual" type="password" autocomplete="current-password" required>
+      </label>
+      <label>Senha nova (pelo menos 12 caracteres)
+        <input id="coNova" type="password" autocomplete="new-password" minlength="12" required>
+      </label>
+      <label>Repita a senha nova
+        <input id="coConfirmacao" type="password" autocomplete="new-password" minlength="12" required>
+      </label>
+      <button type="submit" id="coBotao">Trocar senha</button>
+    </form>
+    <p id="coAviso" class="co-aviso" role="status"></p>
+  </section>
+</main>
+<script src="/conta.js"></script>
+</body>
+</html>
