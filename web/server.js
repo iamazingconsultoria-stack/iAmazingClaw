@@ -418,7 +418,7 @@ function criarServidor(opcoes) {
       const presentes = registro.estado().agentes.filter((a) => a.tipo !== 'admin' && sala.naSala(a.slug));
       const aviso = `[Sala de reunião] O dono escreveu na reunião, às ${hora}: "${texto}". ` +
         'Responda na reunião acrescentando uma linha no fim de /home/agente/sala/reuniao.md, no formato **Seu nome** (hora): texto. ' +
-        'Se a sua área tiver algo a acrescentar, diga; se não, responda curto.';
+        'Escreva em português do Brasil, com acentuação e ortografia corretas. Se não tiver nada a acrescentar, responda curto.';
       Promise.allSettled(presentes.map((a) => conversa.entregar(a, aviso, { cru: false })))
         .then((r) => log('info', `Reunião: mensagem do dono entregue a ${r.filter((x) => x.status === 'fulfilled').length} de ${presentes.length} agente(s) na sala.`));
       return H.enviaJson(res, 200, { ok: true, entregues: presentes.length });
