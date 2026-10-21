@@ -1,0 +1,7 @@
+[Unit]
+Description=IA Claw: coleta diária de dados do sistema para o agente Bug
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/iaclaw-vigia-coleta.sh

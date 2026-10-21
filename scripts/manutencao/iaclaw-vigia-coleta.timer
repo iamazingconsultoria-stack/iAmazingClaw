@@ -1,0 +1,9 @@
+[Unit]
+Description=IA Claw: coleta diária para o Bug, às 5h30
+
+[Timer]
+OnCalendar=*-*-* 05:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

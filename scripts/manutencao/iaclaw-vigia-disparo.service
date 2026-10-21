@@ -1,0 +1,8 @@
+[Unit]
+Description=IA Claw: avisa o agente Bug que a varredura de hoje pode começar
+After=iaclaw-vigia-coleta.service
+Requires=iaclaw-vigia-coleta.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/iaclaw-vigia-disparo.sh
