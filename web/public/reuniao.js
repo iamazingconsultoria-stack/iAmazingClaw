@@ -105,6 +105,61 @@
     }
   });
 
+  /* Microfone: grava, manda para a transcrição e põe o texto no campo, para o dono revisar e enviar. */
+  let gravador = null, pedacos = [];
+  const botaoMic = $('reMic');
+
+  function marcaMic(gravando) {
+    botaoMic.setAttribute('aria-pressed', gravando ? 'true' : 'false');
+    botaoMic.title = gravando ? 'Parar e transcrever' : 'Falar';
+  }
+
+  async function transcreve(blob) {
+    const fd = new FormData();
+    fd.append('audio', blob, 'fala.webm');
+    botaoMic.disabled = true;
+    aviso('Transcrevendo a sua fala...');
+    try {
+      const r = await fetch('/api/v1/transcribe', { method: 'POST', body: fd });
+      const d = await r.json().catch(() => null);
+      if (!r.ok || !d || d.ok === false) throw new Error((d && (d.erro || d.error)) || ('a API respondeu ' + r.status));
+      const campo = $('reTexto');
+      const junto = (campo.value ? campo.value.trim() + ' ' : '') + (d.text || '').trim();
+      campo.value = junto.trim();
+      campo.focus();
+      aviso('Confira o texto e toque em Enviar.');
+    } catch (e) {
+      aviso('Não consegui transcrever: ' + e.message);
+    } finally {
+      botaoMic.disabled = false;
+    }
+  }
+
+  botaoMic.addEventListener('click', async () => {
+    if (gravador && gravador.state === 'recording') { gravador.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { aviso('Este navegador não grava áudio. Escreva no campo de texto.'); return; }
+    let fluxo;
+    try {
+      fluxo = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      aviso('Não consegui abrir o microfone: ' + (e.message || e.name));
+      return;
+    }
+    pedacos = [];
+    gravador = new MediaRecorder(fluxo);
+    gravador.ondataavailable = (ev) => { if (ev.data && ev.data.size) pedacos.push(ev.data); };
+    gravador.onstop = () => {
+      fluxo.getTracks().forEach(t => t.stop());
+      marcaMic(false);
+      const blob = new Blob(pedacos, { type: gravador.mimeType || 'audio/webm' });
+      if (blob.size >= 1024) transcreve(blob);
+      else aviso('A gravação veio vazia. Toque no microfone, fale e toque de novo.');
+    };
+    gravador.start();
+    marcaMic(true);
+    aviso('Gravando... toque no microfone de novo para parar.');
+  });
+
   carrega();
   setInterval(carrega, 15000);
 })();

@@ -17,7 +17,7 @@ test('conversa.html carrega o menu novo e não tem mais o link avulso do painel'
 
 test('sw.js guarda os arquivos novos e está na v17', () => {
   const s = pub('sw.js');
-  assert.match(s, /iaclaw-estaticos-v17/);
+  assert.match(s, /iaclaw-estaticos-v18/);
   assert.match(s, /'\/menu-lado\.js'/);
   assert.match(s, /'\/menu-lado\.css'/);
 });
