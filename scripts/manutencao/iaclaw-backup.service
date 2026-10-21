@@ -1,6 +1,0 @@
-[Unit]
-Description=Backup diario dos dados do IAClaw
-
-[Service]
-Type=oneshot
-ExecStart=/usr/local/sbin/iaclaw-backup.sh

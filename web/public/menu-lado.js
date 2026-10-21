@@ -119,42 +119,7 @@
     // sem outro agente para onde ir, o seletor só atrapalha
     troca.hidden = lista.length < 2;
     const ordem = lista.filter(a => a.tipo === 'admin').concat(lista.filter(a => a.tipo !== 'admin'));
-    caixa.innerHTML = itemReuniao() + ordem.map(a => itemAgente(a, ag.id) + chaveSala(a)).join('');
-    if (!caixa.dataset.sala) { caixa.dataset.sala = '1'; caixa.addEventListener('change', mudaSala); }
-  }
-
-  /* A reunião é um espaço fixo, como o do admin: ali o dono vê quem está na sala e a conversa. */
-  function itemReuniao() {
-    return '<a class="ml-ag" role="menuitem" href="/reuniao.html">' +
-      '<span class="ml-mini" style="background:#2f7d5b">R</span>' +
-      '<span class="ml-quem"><b>Reunião</b><small>Os agentes na sala</small></span></a>';
-  }
-
-  /* A chave da sala de reunião: só para agentes (o admin não entra na sala). */
-  function chaveSala(a) {
-    if (a.tipo === 'admin') return '';
-    return `<label class="ml-sala"><input type="checkbox" data-sala="${esc(a.id)}"${a.na_sala ? ' checked' : ''}> ` +
-      `<span>Sala de reunião</span></label>`;
-  }
-
-  async function mudaSala(ev) {
-    const chave = ev.target;
-    if (!chave.dataset || !chave.dataset.sala) return;
-    const quer = chave.checked;
-    chave.disabled = true;
-    try {
-      const r = await fetch('/api/v1/sala/' + encodeURIComponent(chave.dataset.sala), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ na_sala: quer }),
-      });
-      const d = await r.json().catch(() => null);
-      if (!r.ok || !d || d.ok === false) throw new Error((d && d.error) || ('a API respondeu ' + r.status));
-      chave.checked = d.na_sala;
-    } catch (e) {
-      chave.checked = !quer;
-      console.warn('menu-lado: não consegui mudar a sala de reunião:', e.message);
-    } finally {
-      chave.disabled = false;
-    }
+    caixa.innerHTML = ordem.map(a => itemAgente(a, ag.id)).join('');
   }
 
   /* silencioso: nas buscas automáticas uma falha de rede passageira não troca a lista por um erro. */

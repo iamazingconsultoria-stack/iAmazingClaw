@@ -18,7 +18,6 @@ const { criarLeitorRollout } = require('./lib/rollout');
 const { criarConversa, RX_CLIENTE_ID } = require('./lib/conversa');
 const { lerMultipart, nomeSeguro, gravaSemSobrescrever } = require('./lib/uploads');
 const { abrirStream } = require('./lib/sse');
-const { criarSala } = require('./lib/sala');
 const { criarProxy } = require('./lib/proxy');
 const { criarCofreAgente } = require('./lib/cofre-agente');
 const { criarCofreRotas } = require('./lib/cofre-rotas');
@@ -79,7 +78,6 @@ function criarServidor(opcoes) {
   const voz = opcoes.voz || criarVoz({ env: config.env, log });
   const cofreRotas = criarCofreRotas({ config, runner, cofre: cofreAgente, voz, log });
   const proxy = criarProxy({ config, registro, log, cofreRotas });
-  const sala = criarSala({ dir: process.env.IACLAW_SALA_DIR || '/var/lib/iaclaw/sala', log });
 
   let versaoJsCache = { ts: 0, valor: '0' };
   /** Versão da tela: mtime de conversa.js. A tela compara com a que carregou e se recarrega sozinha. */
@@ -233,7 +231,6 @@ function criarServidor(opcoes) {
       provedor: a.provedor, modelo: a.modelo, rotulo_provedor: rotulo,
       tem_painel: !!a.porta_painel, painel_url: a.porta_painel ? `/p/${a.slug}/` : null,
       voz: voz.vozDoAgente(a), tem_voz: voz.vozDoAgente(a), microfone: voz.microfone,
-      na_sala: a.tipo !== 'admin' && sala.naSala(a.slug),
     }, avatarDe(a));
   }
 
@@ -401,29 +398,6 @@ function criarServidor(opcoes) {
     mm = /^\/api\/v1\/media\/([0-9a-f]{16})(?:\/(thumb))?$/.exec(p);
     if (mm && (m === 'GET' || m === 'HEAD')) return midia.servir(req, res, mm[1], mm[2] ? 'thumb' : 'arquivo', url.searchParams.get('baixar') === '1');
 
-    if (p === '/api/v1/sala' && m === 'GET') {
-      return H.enviaJson(res, 200, { ok: true, participantes: registro.estado().agentes.filter((a) => a.tipo !== 'admin').map((a) => ({ id: a.slug, nome: a.nome, na_sala: sala.naSala(a.slug) })) });
-    }
-    if (p === '/api/v1/reuniao' && m === 'GET') {
-      return H.enviaJson(res, 200, { ok: true, texto: sala.lerReuniao(), participantes: registro.estado().agentes.filter((a) => a.tipo !== 'admin').map((a) => ({ id: a.slug, nome: a.nome, na_sala: sala.naSala(a.slug) })) });
-    }
-    if (p === '/api/v1/reuniao' && m === 'POST') {
-      let corpo;
-      try { corpo = await H.lerJson(req, 8 * 1024); } catch (e) { return H.erroJson(res, e.status || 400, e.message); }
-      const texto = typeof corpo.texto === 'string' ? corpo.texto.trim() : '';
-      if (!texto || texto.length > 2000) return H.erroJson(res, 400, 'Escreva uma mensagem de até 2000 caracteres.');
-      sala.anotarDono(texto, new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: config.tz }));
-      return H.enviaJson(res, 200, { ok: true });
-    }
-    const salaAgente = p.match(/^\/api\/v1\/sala\/([a-z0-9][a-z0-9-]{0,31})$/);
-    if (salaAgente && m === 'POST') {
-      const a = registro.estado().agentes.find((x) => x.slug === salaAgente[1] && x.tipo !== 'admin');
-      if (!a) return H.erroJson(res, 404, 'Não existe agente com esse nome para a sala.');
-      let corpo;
-      try { corpo = await H.lerJson(req, 1024); } catch (e) { return H.erroJson(res, e.status || 400, e.message); }
-      if (typeof corpo.na_sala !== 'boolean') return H.erroJson(res, 400, 'Mande na_sala como true ou false.');
-      return H.enviaJson(res, 200, { ok: true, id: a.slug, na_sala: sala.define(a.slug, corpo.na_sala) });
-    }
     if (p === '/api/v1/transcribe' && m === 'POST') return transcrever(req, res);
     if (p === '/api/v1/tts' && m === 'POST') return falar(req, res);
     if (p === '/api/v1/tts/cota' && m === 'GET') {
