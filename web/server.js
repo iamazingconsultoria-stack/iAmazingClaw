@@ -27,6 +27,7 @@ const { criarVoz } = require('./lib/voz');
 const { criarOnboarding } = require('./lib/onboarding');
 const { criarLogin } = require('./lib/login');
 const { criarPrimeiroAcesso } = require('./lib/primeiro-acesso');
+const { criarConta } = require('./lib/conta');
 
 const METODOS_QUE_ESCREVEM = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const TIPOS_ESTATICOS = {
@@ -67,6 +68,7 @@ function criarServidor(opcoes) {
   const runner = criarRunner({ log, timeoutMs: opcoes.timeoutRunnerMs });
   const auth = criarAuth({ config, log, agora: opcoes.agora });
   const primeiroAcesso = criarPrimeiroAcesso({ config, auth, log, agora: opcoes.agora });
+  const conta = criarConta({ config, auth, log });
   const midia = criarMidia({ dataDir: config.dataDir, log, registro, publicDir: config.publicDir });
   const leitor = criarLeitor({ log, tz: config.tz, canalTelegram: config.canalTelegram, midia });
   const leitorRollout = criarLeitorRollout({ log, tz: config.tz, midia });
@@ -288,6 +290,15 @@ function criarServidor(opcoes) {
     }
 
     if (p === '/api/v1/eu' && m === 'GET') return H.enviaJson(res, 200, { ok: true, usuario: sessao.usuario });
+
+    if (p === '/api/v1/conta' && m === 'GET') return H.enviaJson(res, 200, conta.dados());
+
+    if (p === '/api/v1/conta/senha' && m === 'POST') {
+      let corpo;
+      try { corpo = await H.lerJson(req, 16 * 1024); } catch (e) { return H.erroJson(res, e.status || 400, 'Não entendi o pedido. Recarregue a página e tente de novo.'); }
+      const r = await conta.trocaSenha(corpo, H.ipDoPedido(req, config.proxiesConfiaveis));
+      return r.status >= 400 ? H.erroJson(res, r.status, r.corpo.erro, r.corpo.retryAfter ? { retryAfter: r.corpo.retryAfter } : undefined) : H.enviaJson(res, r.status, r.corpo);
+    }
 
     if (p === '/api/v1/agents' && m === 'GET') {
       if (falhaDoRegistro(req, res, true)) return undefined;

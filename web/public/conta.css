@@ -1,0 +1,19 @@
+/* conta.css: a tela Minha conta (usuário e troca de senha). Cores da casca da conversa. */
+:root { --fundo: #fff; --texto: #1d1d1f; --suave: #6e6e73; --borda: #d2d2d7; --marca: #b8322a; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fundo: #161618; --texto: #f5f5f7; --suave: #a1a1a6; --borda: #3a3a3d; } }
+:root[data-theme="dark"] { --fundo: #161618; --texto: #f5f5f7; --suave: #a1a1a6; --borda: #3a3a3d; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.45 system-ui, sans-serif; }
+.co-topo { display: flex; align-items: center; gap: 16px; padding: 14px 16px; border-bottom: 1px solid var(--borda); }
+.co-topo h1 { font-size: 20px; margin: 0; }
+.co-voltar { color: var(--marca); text-decoration: none; }
+.co-corpo { max-width: 520px; margin: 0 auto; padding: 16px; display: grid; gap: 16px; }
+.co-cartao { border: 1px solid var(--borda); border-radius: 12px; padding: 14px 16px; }
+.co-cartao h2 { font-size: 17px; margin: 0 0 8px; }
+.co-cartao p { margin: 0; }
+.co-form { display: grid; gap: 12px; }
+.co-form label { display: grid; gap: 4px; color: var(--suave); font-size: 14px; }
+.co-form input { font: inherit; padding: 10px; border-radius: 8px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); }
+.co-form button { justify-self: start; padding: 10px 18px; border: 0; border-radius: 8px; background: var(--marca); color: #fff; font: inherit; cursor: pointer; }
+.co-form button:disabled { opacity: .6; cursor: default; }
+.co-aviso { min-height: 1.4em; color: var(--suave); }
+.co-aviso.erro { color: #b00; }
