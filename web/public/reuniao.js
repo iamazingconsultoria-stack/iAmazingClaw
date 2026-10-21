@@ -6,10 +6,18 @@
 
   // Cada linha da conversa é "**Nome** (hora): texto". Linhas que não casam aparecem inteiras.
   const RX = /^\*\*(.+?)\*\*\s*(?:\(([^)]*)\))?:\s*([\s\S]*)$/;
-  function pintaMensagens(texto) {
+  let ultimoTexto = null;
+  // Só refaz a lista quando chegou mensagem nova, e mantém a posição de leitura de quem subiu para ler.
+  function pintaMensagens(texto, forcaFim) {
     const caixa = $('reMensagens');
+    const atual = String(texto || '');
+    if (atual === ultimoTexto && !forcaFim) return;
+    const primeira = ultimoTexto === null;
+    ultimoTexto = atual;
+    const posicao = caixa.scrollTop;
+    const noFim = caixa.scrollHeight - caixa.scrollTop - caixa.clientHeight < 40;
     caixa.textContent = '';
-    const linhas = String(texto || '').split('\n').map(l => l.trim()).filter(Boolean);
+    const linhas = atual.split('\n').map(l => l.trim()).filter(Boolean);
     if (!linhas.length) {
       const v = document.createElement('p'); v.className = 're-vazio';
       v.textContent = 'Ainda não há mensagens. Quando os agentes estiverem na sala, as ideias aparecem aqui.';
@@ -29,7 +37,7 @@
       }
       caixa.appendChild(bolha);
     }
-    caixa.scrollTop = caixa.scrollHeight;
+    caixa.scrollTop = primeira || noFim || forcaFim ? caixa.scrollHeight : posicao;
   }
 
   function pintaGente(lista) {
@@ -70,13 +78,13 @@
     }
   }
 
-  async function carrega() {
+  async function carrega(forcaFim) {
     try {
       const r = await fetch('/api/v1/reuniao', { cache: 'no-store' });
       const d = await r.json().catch(() => null);
       if (!r.ok || !d || d.ok === false) throw new Error((d && d.error) || ('a API respondeu ' + r.status));
       pintaGente(d.participantes || []);
-      pintaMensagens(d.texto);
+      pintaMensagens(d.texto, forcaFim);
     } catch (e) {
       aviso('Não consegui carregar a reunião: ' + e.message);
     }
@@ -97,7 +105,7 @@
       if (!r.ok || !d || d.ok === false) throw new Error((d && d.error) || ('a API respondeu ' + r.status));
       campo.value = '';
       aviso('');
-      await carrega();
+      await carrega(true);
     } catch (e) {
       aviso('Não consegui enviar: ' + e.message);
     } finally {
