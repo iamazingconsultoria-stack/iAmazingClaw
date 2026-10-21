@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reunião · IAClaw</title>
+<link rel="stylesheet" href="/reuniao.css">
+</head>
+<body>
+<header class="re-topo">
+  <a class="re-voltar" href="/">← Voltar</a>
+  <h1>Reunião</h1>
+</header>
+<main class="re-corpo">
+  <section class="re-gente" aria-labelledby="reGenteTitulo">
+    <h2 id="reGenteTitulo">Na reunião</h2>
+    <ul id="reParticipantes" class="re-lista-gente"></ul>
+  </section>
+  <section class="re-conversa" aria-labelledby="reConversaTitulo">
+    <h2 id="reConversaTitulo">Conversa</h2>
+    <div id="reMensagens" class="re-mensagens" aria-live="polite"></div>
+    <form id="reForm" class="re-form">
+      <textarea id="reTexto" rows="2" maxlength="2000" placeholder="Escreva uma ideia para a reunião" required></textarea>
+      <button type="submit">Enviar</button>
+    </form>
+    <p id="reAviso" class="re-aviso" role="status"></p>
+  </section>
+</main>
+<script src="/reuniao.js"></script>
+</body>
+</html>

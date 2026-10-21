@@ -1,0 +1,27 @@
+/* reuniao.css: a tela da reunião dos agentes. */
+:root { --fundo: #f6f7f9; --texto: #1d2330; --suave: #5b6372; --borda: #d9dde5; --marca: #2f7d5b; --cartao: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --fundo: #14171d; --texto: #e7eaf0; --suave: #9aa3b2; --borda: #2c323d; --marca: #56b88a; --cartao: #1c2028; }
+}
+:root[data-theme="dark"] { --fundo: #14171d; --texto: #e7eaf0; --suave: #9aa3b2; --borda: #2c323d; --marca: #56b88a; --cartao: #1c2028; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font: 16px/1.5 system-ui, sans-serif; }
+.re-topo { display: flex; align-items: center; gap: 16px; padding: 12px 16px; border-bottom: 1px solid var(--borda); }
+.re-topo h1 { font-size: 20px; margin: 0; }
+.re-voltar { color: var(--marca); text-decoration: none; }
+.re-corpo { display: grid; gap: 16px; padding: 16px; max-width: 880px; margin: 0 auto; }
+@media (min-width: 720px) { .re-corpo { grid-template-columns: 240px 1fr; } }
+.re-corpo h2 { font-size: 16px; margin: 0 0 8px; }
+.re-gente, .re-conversa { background: var(--cartao); border: 1px solid var(--borda); border-radius: 12px; padding: 12px; }
+.re-lista-gente { list-style: none; margin: 0; padding: 0; }
+.re-lista-gente li { display: flex; justify-content: space-between; align-items: center; padding: 6px 0; gap: 8px; }
+.re-lista-gente small { color: var(--suave); }
+.re-mensagens { min-height: 240px; max-height: 60vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 4px; }
+.re-msg { border: 1px solid var(--borda); border-radius: 10px; padding: 8px 10px; }
+.re-msg b { color: var(--marca); }
+.re-msg span { color: var(--suave); font-size: 13px; margin-left: 6px; }
+.re-msg p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.re-vazio { color: var(--suave); }
+.re-form { display: flex; gap: 8px; margin-top: 10px; }
+.re-form textarea { flex: 1; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--borda); background: var(--fundo); color: var(--texto); }
+.re-form button { padding: 0 16px; border: 0; border-radius: 8px; background: var(--marca); color: #fff; font: inherit; cursor: pointer; }
+.re-aviso { color: var(--suave); font-size: 14px; min-height: 1.2em; }
