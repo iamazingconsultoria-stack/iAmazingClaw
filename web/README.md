@@ -81,13 +81,13 @@ API (todas com sessão; erros sempre `{ok:false, erro:"motivo em português"}`):
 | `GET /api/v1/agents/:id/messages?limit&before&after` | Thread: `{ok, msgs, avisos, mais_antigas, before, limit}`. Padrão: as 60 mais novas. |
 | `GET /api/v1/agents/:id/stream?since` | SSE: `ola`, `msgs {novas, sumidas, avisos}` (id = maior `ep`; respeita `Last-Event-ID`), `atividade`. `: ping` a cada 15 s, fecha em 50 min. |
 | `GET /api/v1/agents/:id/wait?since&timeout` | Reserva do SSE (long-poll de até 28 s). |
-| `POST /api/v1/agents/:id/send` | `{text, anexos?, cliente_id?}`; idempotente por `cliente_id`. |
+| `POST /api/v1/agents/:id/send` | `{text, anexos?, cliente_id?, voz?}`; idempotente por `cliente_id`. `voz: true` (só o booleano) põe `voz="1"` no envelope: a resposta vai ser ouvida e o agente responde curto, falado, sem tabela nem URL. Ver `docs/CONVERSA.md`. |
 | `POST /api/v1/agents/:id/upload` | Multipart (`file`, `enviar`, `legenda`, `cliente_id`). |
 | `GET`/`POST`/`DELETE /api/v1/agents/:id/login`, `POST .../login/codigo`, `POST .../login/oi` | Login assistido do Claude/Codex pela conversa (repasse ao runner) e o primeiro oi. Docs em `GET /api/v1/login/docs.md` (fonte: `docs/LOGIN-NA-CONVERSA.md`). |
 | `GET /api/v1/media/:id` e `/thumb` | Arquivo registrado, com `Range`. `?baixar=1` força o download. HTML, SVG, XML e JS abertos direto saem com CSP `sandbox` e `nosniff`. |
 | `GET` e `HEAD /api/v1/media/:id/visual?tema=claro` (ou `escuro`) | Documento do visual (`vis-*.html` do agente, com a base `dgvis` na frente), com CSP `sandbox allow-scripts` no cabeçalho. Erro vem como página HTML com o motivo (404, 410, 413, 415, 500). Ver `docs/VISUAIS.md`. |
 | `POST /api/v1/transcribe` | Multipart com `audio`. Resposta `{ok, text}`. |
-| `POST /api/v1/tts` | `{agent_id, text}`; responde o áudio (`audio/mpeg`). `X-TTS-Cortado: 1` quando o texto foi cortado. |
+| `POST /api/v1/tts` | `{agent_id, text, parte?}`; responde o áudio (`audio/mpeg`) de um pedaço do texto (até 40 pedaços; `parte` fora do intervalo dá 400). Cabeçalhos `X-TTS-Partes`, `X-TTS-Parte` e `X-TTS-Chars`. Ver `docs/CONVERSA.md`. |
 | `GET /api/v1/tts/cota` | Uso da cota de voz. |
 | `GET /api/v1/eu` | `{ok, usuario}`. |
 | `ANY /p/<slug>/*` | Proxy do painel do agente. |

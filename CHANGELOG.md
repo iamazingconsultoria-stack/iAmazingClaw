@@ -9,6 +9,46 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ### Adicionado
 
+- A voz agora lê a resposta inteira, não só o começo. O texto é limpo (tabela, código e link não viram
+  fala), fatiado por parágrafo e frase, e a tela toca os pedaços em sequência, já preparando o próximo
+  enquanto o atual toca. Parar de falar ou gravar um áudio novo interrompe a leitura toda. O aviso de
+  "resposta cortada" saiu, e um texto de mais de 40 pedaços é recusado com o motivo.
+- Com o modo de ouvir ligado, a mensagem segue ao agente com `voz="1"` no envelope, e ele responde curto, em
+  frases faladas, sem tabela nem URL. O campo `voz: true` também vale para quem usa o `/send` por API.
+- Cada fala do agente ganha um botão 🎧 (só com o modo de ouvir ligado) para ouvir de novo, sem reabrir o
+  microfone.
+
+- Fila de leitura em voz. Uma resposta nova do agente não derruba mais a que você está ouvindo: ela entra no
+  fim da fila e toca depois, uma por vez. Enquanto você grava, nada toca; a que estava tocando pausa e, quando
+  você envia ou cancela a gravação, ela continua (do começo, se tinha tocado menos de 20%, senão de onde
+  parou), seguida das que chegaram nesse meio tempo. Cada balão mostra se está tocando agora ou na fila. Para
+  pular, toque no 🎧 do balão que quer ouvir: ele toca e segue dali. Só as respostas normais do agente entram
+  na fila sozinhas; as mensagens de rotina só tocam se você apertar o 🎧 delas.
+
+### Como atualizar (voz)
+
+Nesta versão há uma instrução nova para o seu agente saber quando você está ouvindo a resposta. Ela precisa
+entrar nas instruções de cada agente que você já tem, sem apagar o que você personalizou: peça ao Admin para
+atualizar a identidade de cada um. No celular, feche e abra o app uma vez para ele buscar os arquivos novos.
+
+### Como atualizar (fila de voz)
+
+Não há nada para rodar: é só a tela. No celular, feche e abra o app uma vez para ele buscar os arquivos novos
+(ou recarregue a página no computador). Quem ainda não atualizou a parte de voz acima precisa fazer aquele
+passo primeiro.
+
+### Corrigido
+
+- A foto do agente cadastrada por endereço (`https://...`) aparecia pela metade no iPhone, com o verde do
+  avatar por baixo. A mesma foto de fora era pedida várias vezes por página. Agora o painel baixa a foto
+  uma vez, guarda em `/var/lib/iaclaw/web/avatares/` e entrega do próprio endereço do painel
+  (`/api/v1/agents/<agente>/avatar`), inteira e com cache de um ano. O cache se renova sozinho quando você
+  troca o endereço da foto no cadastro. Enquanto a foto carrega, o círculo fica cinza claro em vez da cor
+  do agente. Foto de SVG não é aceita (PNG, JPEG, WebP, GIF e AVIF até 5 MB); se o download falhar, a
+  resposta e o log dizem o motivo.
+
+### Adicionado
+
 - A aba Sessões do painel agora funciona sozinha em cada agente (modo local): cada card é uma sessão
   paralela do runner do próprio agente. Dá para ver o que cada uma faz, ler a conversa, aprovar ou negar
   pedidos de permissão (só com login; chave de API não decide), mandar recado, anexar arquivo, arquivar,
@@ -17,6 +57,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   `IACLAW_PANEL_SESSOES_URL` o painel usa o modo local; com ela, continua usando o DG Telegram.
 - O limite de cards abertos ao mesmo tempo sobe de 3 para 8 nas instalações novas
   (`RUNNER_MAX_SESSOES_EXTRAS` na unidade do runner).
+
+### Como atualizar
+
+Nada a configurar: atualize como de costume (peça ao Admin). Depois, no celular, feche e abra o app uma
+vez para ele buscar os arquivos novos. A primeira vez que cada foto for pedida demora um instante a mais,
+porque é quando o painel a baixa; as seguintes vêm na hora. Fotos que você enviou pelo formulário de criar
+agente já saíam do painel e não mudam.
 
 ## [1.0.0] - 2026-10-17
 
