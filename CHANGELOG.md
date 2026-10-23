@@ -7,6 +7,16 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 
 ## [Não lançado]
 
+### Corrigido
+
+- A foto do agente cadastrada por endereço (`https://...`) aparecia pela metade no iPhone, com o verde do
+  avatar por baixo. A mesma foto de fora era pedida várias vezes por página. Agora o painel baixa a foto
+  uma vez, guarda em `/var/lib/iaclaw/web/avatares/` e entrega do próprio endereço do painel
+  (`/api/v1/agents/<agente>/avatar`), inteira e com cache de um ano. O cache se renova sozinho quando você
+  troca o endereço da foto no cadastro. Enquanto a foto carrega, o círculo fica cinza claro em vez da cor
+  do agente. Foto de SVG não é aceita (PNG, JPEG, WebP, GIF e AVIF até 5 MB); se o download falhar, a
+  resposta e o log dizem o motivo.
+
 ### Adicionado
 
 - A aba Sessões do painel agora funciona sozinha em cada agente (modo local): cada card é uma sessão
@@ -17,6 +27,13 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
   `IACLAW_PANEL_SESSOES_URL` o painel usa o modo local; com ela, continua usando o DG Telegram.
 - O limite de cards abertos ao mesmo tempo sobe de 3 para 8 nas instalações novas
   (`RUNNER_MAX_SESSOES_EXTRAS` na unidade do runner).
+
+### Como atualizar
+
+Nada a configurar: atualize como de costume (peça ao Admin). Depois, no celular, feche e abra o app uma
+vez para ele buscar os arquivos novos. A primeira vez que cada foto for pedida demora um instante a mais,
+porque é quando o painel a baixa; as seguintes vêm na hora. Fotos que você enviou pelo formulário de criar
+agente já saíam do painel e não mudam.
 
 ## [1.0.0] - 2026-10-17
 
