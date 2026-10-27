@@ -51,6 +51,8 @@ if (navigator.standalone === true ||
               aria-label="Conversa contínua: desligada"
               title="Conversa contínua: ao terminar de tocar a resposta, grava de novo">🔁 <span class="lbl">contínua</span></button>
       <button id="btnParar" class="btn" type="button" style="display:none">parar</button>
+      <button id="btnApagar" class="btn" type="button" aria-pressed="false"
+              title="Escolher mensagens para apagar da tela">🗑 <span class="lbl">apagar</span></button>
     </div>
     <i class="ferr-sombra esq" id="ferrEsq" aria-hidden="true"></i>
     <i class="ferr-sombra dir" id="ferrDir" aria-hidden="true"></i>
@@ -108,6 +110,11 @@ if (navigator.standalone === true ||
 <div id="atividade" hidden data-tour="atividade"><i class="atv-ponto" aria-hidden="true"></i><span class="atv-txt"><span class="atv-nome"></span><span class="atv-sep"> · </span><span class="atv-acao"></span></span></div>
 
 <div class="barra" data-tour="barra">
+  <div id="barraApagar" hidden role="region" aria-label="Apagar mensagens escolhidas">
+    <span id="barraApagarTxt">Escolha as mensagens que quer apagar da tela.</span>
+    <button type="button" class="btn" id="btnApagarCancela">cancelar</button>
+    <button type="button" class="btn perigo" id="btnApagarOk" disabled>apagar</button>
+  </div>
   <div id="anexoChip" hidden><div id="anexoLista" role="list" aria-label="Anexos desta mensagem"></div><div id="anexoInfo" aria-live="polite"></div></div>
   <div id="avisoAdmin" hidden>Comandos como <code>/compact</code> e <code>/clear</code> funcionam aqui.</div>
   <div class="linha1">

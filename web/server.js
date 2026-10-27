@@ -16,6 +16,7 @@ const { criarCompartilhados } = require('./lib/compartilhados');
 const { criarLeitor, paraContainer } = require('./lib/thread');
 const { criarLeitorRollout } = require('./lib/rollout');
 const { criarConversa, RX_CLIENTE_ID } = require('./lib/conversa');
+const { criarOcultas } = require('./lib/ocultas');
 const { lerMultipart, nomeSeguro, gravaSemSobrescrever } = require('./lib/uploads');
 const { abrirStream } = require('./lib/sse');
 const { criarSala } = require('./lib/sala');
@@ -77,6 +78,7 @@ function criarServidor(opcoes) {
   const alertas = agente => criarAlertas(path.join(config.dataDir, 'alertas', agente.slug + '.json'), agente.chat_id);
   const conversa = criarConversa({ alertas, config, runner, leitor, leitorRollout, midia, log, agora: opcoes.agora, gravaToken: opcoes.gravaToken });
   const compartilhados = criarCompartilhados(conversa);
+  const ocultas = criarOcultas({ dir: process.env.IACLAW_OCULTAS_DIR || '/var/lib/iaclaw/ocultas', log });
   const onboarding = criarOnboarding({ config, registro, conversa, midia, log, imagem: opcoes.imagem });
   const login = criarLogin({ runner, conversa, log, agora: opcoes.agora, oiPrazoMs: opcoes.loginOiPrazoMs, oiPassoMs: opcoes.loginOiPassoMs });
   const cofreAgente = criarCofreAgente({ config, log, reiniciar: opcoes.reiniciarCofre });
@@ -412,6 +414,7 @@ function criarServidor(opcoes) {
         catch (e) { log('aviso', `Acervo de ${agente.slug}: ${e.message}`); return H.erroJson(res, 400, e.message); }
       }
       if (acao === 'messages' && m === 'GET') return mensagens(req, res, url, agente);
+      if (acao === 'ocultar' && m === 'POST') return ocultarMensagens(req, res, agente);
       if (acao === 'stream' && m === 'GET') return stream(req, res, url, agente);
       if (acao === 'wait' && m === 'GET') return esperar(req, res, url, agente);
       if (acao === 'send' && m === 'POST') return enviar(req, res, agente);
@@ -472,17 +475,30 @@ function criarServidor(opcoes) {
     return H.erroJson(res, 404, `Não existe ${m} ${p}. A lista de rotas está no README do Web.`);
   }
 
+  /** Apaga mensagens só da tela do painel. O histórico do agente continua igual. */
+  async function ocultarMensagens(req, res, agente) {
+    let corpo;
+    try { corpo = await H.lerJson(req, 64 * 1024); } catch (e) { return H.erroJson(res, e.status || 400, e.message); }
+    try {
+      const lista = ocultas.oculta(agente.slug, corpo && corpo.ids);
+      return H.enviaJson(res, 200, { ok: true, apagadas: lista.length });
+    } catch (e) {
+      return H.erroJson(res, 400, e.message);
+    }
+  }
+
   async function mensagens(req, res, url, agente) {
     const q = url.searchParams;
     const t = await conversa.thread(agente);
-    const todas = t.msgs;
+    const escondidas = new Set(ocultas.lista(agente.slug));
+    const todas = t.msgs.filter((x) => !escondidas.has(x.id));
     if (q.get('after') != null) {
       const after = numeroOuErro(res, 'after', q.get('after'), 0);
       if (after === undefined) return undefined;
       const limite = numeroOuErro(res, 'limit', q.get('limit'), 80, 1, 500);
       if (limite === undefined) return undefined;
       const mais = todas.filter((x) => x.ep > after);
-      return H.enviaJson(res, 200, { ok: true, msgs: mais.slice(0, limite), avisos: t.avisos, mais_novas: mais.length > limite, limit: limite, after });
+      return H.enviaJson(res, 200, { ok: true, msgs: mais.slice(0, limite), avisos: t.avisos, mais_novas: mais.length > limite, limit: limite, after, ocultas: [...escondidas] });
     }
     const limite = numeroOuErro(res, 'limit', q.get('limit'), 60, 1, 500);
     if (limite === undefined) return undefined;
@@ -490,7 +506,7 @@ function criarServidor(opcoes) {
     if (before === undefined) return undefined;
     const base = before == null ? todas : todas.filter((x) => x.ep < before);
     const msgs = base.slice(Math.max(0, base.length - limite));
-    return H.enviaJson(res, 200, { ok: true, msgs, avisos: t.avisos, mais_antigas: base.length > limite, before, limit: limite });
+    return H.enviaJson(res, 200, { ok: true, msgs, avisos: t.avisos, mais_antigas: base.length > limite, before, limit: limite, ocultas: [...escondidas] });
   }
 
   async function esperar(req, res, url, agente) {
