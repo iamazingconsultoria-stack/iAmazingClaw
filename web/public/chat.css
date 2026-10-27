@@ -168,3 +168,16 @@ select.btn{-webkit-appearance:none;appearance:none;padding-right:26px;
           max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
           vertical-align:top}
 
+
+/* Apagar da tela: caixinha ao lado de cada mensagem e a barra de confirmação */
+.row.com-marca{align-items:center}
+.marca{display:flex;align-items:center;margin:0 8px 0 0;flex:0 0 auto;cursor:pointer}
+.marca input{width:20px;height:20px;margin:0;accent-color:var(--acento,#2563eb);cursor:pointer}
+.row.me.com-marca .marca{order:-1;margin:0 8px 0 0}
+#barraApagar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;
+  background:var(--header);border-top:1px solid var(--line)}
+#barraApagar[hidden]{display:none}
+#barraApagarTxt{flex:1 1 200px;font-size:14px}
+#btnApagarOk.perigo{background:#b91c1c;color:#fff;border-color:#b91c1c}
+#btnApagarOk:disabled{opacity:.5;cursor:default}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}

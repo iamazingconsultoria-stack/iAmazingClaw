@@ -189,6 +189,9 @@ const ehDono = m => !!m && m.origin === 'dono';
 const ehAgente = m => !!m && (m.origin === 'agente' || m.origin === 'rotina');
 
 let msgs = [];          // thread que veio da API
+let ocultas = new Set(); // ids apagados da tela pelo dono (o agente continua lembrando)
+let modoApagar = false; // seleção de mensagens para apagar da tela
+const marcadas = new Set();
 let pendentes = [];     // balões otimistas de quem escreve, ainda não confirmados
 let lerRespostas = false;   // sempre desligada ao abrir; só o toque no botão liga
 let continua = false;
@@ -1193,7 +1196,7 @@ function horaLocal(m) {
 function render(opt) {
   opt = opt || {};
   for (const m of msgs) horaLocal(m);
-  const todas = msgs.slice();
+  const todas = msgs.filter(m => !ocultas.has(m.id));
   // o pendente entra na posição cronológica dele (hora local da criação), e
   // não colado no fim, por baixo das respostas que chegaram depois
   for (const p of pendentes) {
@@ -1229,8 +1232,12 @@ function render(opt) {
     const lado = ehDono(m) ? 'me' : 'her';
     const troca = (anterior !== null && anterior !== lado ? ' gap' : '') +
       (['entrega', 'pedido'].includes(m.alerta) ? ' alerta-' + m.alerta : '');
-    itens.push([m.id, `<div class="row ${lado}${ehVisual(m.media) ? ' vis' : ''}${troca}" data-msg="${esc(m.id)}">` +
-                      `<div class="bub">${htmlCorpo(m)}</div></div>`]);
+    const marca = modoApagar && !m.pendente
+      ? `<label class="marca"><input type="checkbox" data-apagar="${esc(m.id)}"${marcadas.has(m.id) ? ' checked' : ''}>` +
+        `<span class="sr">Apagar esta mensagem da tela</span></label>`
+      : '';
+    itens.push([m.id, `<div class="row ${lado}${ehVisual(m.media) ? ' vis' : ''}${troca}${modoApagar ? ' com-marca' : ''}" data-msg="${esc(m.id)}">` +
+                      `${marca}<div class="bub">${htmlCorpo(m)}</div></div>`]);
     anterior = lado;
   }
   if (!itens.length && carregouUmaVez) itens.push(['vazio', htmlVazio()]);
@@ -1281,6 +1288,56 @@ function aplicaNos(nos) {
     wrap.insertBefore(el, atual);
   }
 }
+
+/* ── Apagar da tela ───────────────────────────────────────────────────────
+   O dono marca as mensagens e apaga só da tela. O agente continua com o histórico. */
+function atualizaBarraApagar() {
+  const n = marcadas.size;
+  $('barraApagarTxt').textContent = n
+    ? (n === 1 ? '1 mensagem marcada para apagar da tela.' : n + ' mensagens marcadas para apagar da tela.')
+    : 'Marque as mensagens que quer apagar da tela.';
+  $('btnApagarOk').disabled = n === 0;
+  $('btnApagarOk').textContent = n ? 'apagar ' + n : 'apagar';
+}
+
+function alternaApagar(ligar) {
+  modoApagar = ligar == null ? !modoApagar : !!ligar;
+  if (!modoApagar) marcadas.clear();
+  $('btnApagar').setAttribute('aria-pressed', modoApagar ? 'true' : 'false');
+  $('barraApagar').hidden = !modoApagar;
+  atualizaBarraApagar();
+  render();
+}
+
+async function apagarMarcadas() {
+  const ids = [...marcadas];
+  if (!ids.length) return;
+  const n = ids.length;
+  const pergunta = n === 1
+    ? 'Apagar esta mensagem da tela? O agente continua lembrando dela.'
+    : 'Apagar estas ' + n + ' mensagens da tela? O agente continua lembrando delas.';
+  if (!window.confirm(pergunta)) return;
+  $('btnApagarOk').disabled = true;
+  try {
+    await api(API + '/ocultar', { method: 'POST', body: { ids: ids } });
+    for (const id of ids) ocultas.add(id);
+    marcadas.clear();
+    alternaApagar(false);
+  } catch (e) {
+    $('barraApagarTxt').textContent = 'Não consegui apagar: ' + e.message;
+    $('btnApagarOk').disabled = false;
+  }
+}
+
+$('btnApagar').addEventListener('click', () => alternaApagar());
+$('btnApagarCancela').addEventListener('click', () => alternaApagar(false));
+$('btnApagarOk').addEventListener('click', apagarMarcadas);
+wrap.addEventListener('change', (ev) => {
+  const c = ev.target;
+  if (!c || !c.matches || !c.matches('input[data-apagar]')) return;
+  if (c.checked) marcadas.add(c.dataset.apagar); else marcadas.delete(c.dataset.apagar);
+  atualizaBarraApagar();
+});
 
 /* ── Visuais na conversa (12/10/2026, docs/ESPEC-VISUAIS.md) ──────────────
    A agente manda um vis-<assunto>.html e o balão vira o visual desenhado num
@@ -1816,6 +1873,7 @@ async function carregar(primeiraVez) {
   try {
     const d = await api(API + '/messages?limit=' + PAGINA);
     const novas = d.msgs || [];
+    if (Array.isArray(d.ocultas)) ocultas = new Set(d.ocultas);
     if (primeiraVez || !msgs.length) {
       geracaoJanela++;
       msgs = novas;
