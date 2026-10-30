@@ -22,7 +22,8 @@ process.env.ANTHROPIC_API_KEY = ANT;
 let n = 0;
 async function nova(config: Record<string, unknown> = {}, opcoes: Record<string, unknown> = {}) {
   n += 1;
-  const id = `sess-${n}`;
+  const id = (opcoes.idFixo as string | undefined) ?? `sess-${n}`;
+  delete opcoes.idFixo;
   const pasta = path.join(amb.estado, id);
   fs.mkdirSync(pasta, { recursive: true });
   const ref: { s?: InstanceType<typeof Sessao> } = {};
