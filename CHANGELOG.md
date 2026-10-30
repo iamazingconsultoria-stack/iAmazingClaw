@@ -18,6 +18,35 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/) e 
 - O limite de cards abertos ao mesmo tempo sobe de 3 para 8 nas instalações novas
   (`RUNNER_MAX_SESSOES_EXTRAS` na unidade do runner).
 
+### Corrigido
+
+- **O primeiro pedido de um card ficava parado na caixa de entrada.** A sessão do card nasce em modo
+  `auto`, e na primeira vez o Claude Code mostrava um aviso sobre esse modo na frente da caixa. O texto
+  do pedido ficava escrito ali, sem ninguém processar, até alguém dar Enter à mão. Agora o aviso já vem
+  marcado como visto. Se ele aparecer mesmo assim, o agente não digita o pedido e o log diz o que fazer.
+- **Reiniciar o Admin levava 90 segundos e derrubava o vigia do container do agente.** O container
+  criado pelo Admin ficava pendurado no serviço dele, e cada reinício esperava 90 segundos e encerrava
+  à força o processo que cuida do container. Agora cada container sobe separado do serviço de quem o ligou.
+- **Erros vermelhos falsos no log logo depois de instalar.** O painel subia antes de existir a lista de
+  agentes e registrava três erros, que sumiam sozinhos. Agora ele só liga depois que a lista existe.
+- **Avisos que não eram problema.** "Digitei 3 Enters e nenhum abriu turno" aparecia no `/compact`
+  automático; "não achei o registro da sessão" aparecia para conversa recém-criada; e "agente fora do
+  ar" se repetia a cada 30 segundos enquanto o agente só esperava o login. Os três agora só aparecem
+  quando há algo de errado de verdade, e uma vez por estado.
+
+### Como atualizar (seu agente sempre livre para conversar)
+
+Nesta versão os agentes ganham uma regra nova: trabalho demorado (montar uma apresentação, um site,
+um relatório, uma pesquisa grande) vai para um card na aba Sessões, e o agente avisa você na conversa
+quando terminar. Tarefa de poucos minutos ele passa para um ajudante em segundo plano. Assim ele
+continua respondendo você enquanto trabalha.
+
+1. **Peça ao Admin, no chat: "atualiza o IAClaw".** A atualização recria os agentes, e é nesse passo
+   que a regra entra nas instruções de cada um, inclusive dos que você já tem. Nada do que você
+   personalizou (`AGENT.md`, `CLAUDE.md`, memória) é tocado.
+2. **Agente que estava desligado** só recebe a regra quando for ligado de novo. Peça ao Admin para
+   aplicar a identidade nova nesse agente.
+
 ## [1.0.0] - 2026-10-17
 
 A v1 troca o plugin do Claude Code por uma plataforma completa: um instalador, um painel web com
