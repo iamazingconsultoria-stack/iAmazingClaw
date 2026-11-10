@@ -340,6 +340,7 @@ const SUBTITULO_ABA = {
   rotinas: 'o que ele faz sozinho, na hora marcada',
   arquivos: 'os arquivos que ele guarda, e os que você sobe',
   cofre: 'as chaves de serviço que ele pode usar',
+  compras: 'em que sites ele pode comprar, e até quanto',
   posts: 'o que ele publicou',
   followers: 'quem conversa com ele',
   reunioes: 'o que foi dito e o que ficou',
@@ -386,6 +387,8 @@ const EXPLICACAO_ABA = {
     + 'deixa um arquivo para ele usar.',
   cofre: 'As chaves de serviço que este agente pode usar (gerar imagem, transcrever áudio). '
     + 'A chave é gerada por você, no site do serviço, e o gasto é cobrado de você.',
+  compras: 'Os sites em que este agente pode comprar e os limites de gasto. Começa desligado, a aprovação '
+    + 'por compra é o padrão e o pagamento fica sempre com você.',
   posts: 'O que ele publicou. Só faz sentido com o poder de Instagram ligado.',
   followers: 'Quem conversa com ele no Instagram.',
   reunioes: 'O que foi dito nas reuniões que ele acompanhou, e o que ficou de cada uma.',
@@ -560,6 +563,7 @@ async function loadPanel(tab, force) {
     // A aba Socorro (js/socorro.js, de outra frente) se carrega sozinha no clique da
     // aba dela. Chamar daqui também carregaria duas vezes.
     case 'cofre': await window.DGCofre.carregar(); break;
+    case 'compras': await window.DGCompras.carregar(); break;
     case 'costs': await loadCosts(); break;
     case 'reunioes': await loadReunioes(); break;
     case 'identity': await loadIdentity(); break;
