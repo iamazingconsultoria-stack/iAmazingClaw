@@ -1,0 +1,13 @@
+/* compras.css: a aba Compras. Reaproveita o cofre.css (cartões, campos, selos, tabela que
+ * vira cartão no celular) e acrescenta só o que é próprio dela. */
+
+#panel-compras { padding-bottom: 40px; }
+
+.compras-lista { list-style: none; margin: 0 0 12px; padding: 0; }
+.compras-lista li {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 0; border-bottom: 1px solid var(--borda, rgba(128,128,128,.25));
+}
+.compras-lista li.compras-vazio { color: var(--texto-suave, inherit); opacity: .75; border-bottom: 0; }
+.compras-check { display: flex; align-items: center; gap: 10px; font-size: 14px; margin: 8px 0 12px; }
+.compras-check input { width: 18px; height: 18px; }

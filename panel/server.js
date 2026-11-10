@@ -66,6 +66,10 @@ const arquivos = buildArquivos(CONFIG);
 // cabeçalho de lib/cofre.js explica cada recusa. Ler antes de mexer.
 const { buildCofre } = require('./lib/cofre');
 const cofre = buildCofre(CONFIG);
+// A política de compras do agente (sites permitidos e limites). Quem decide cada compra é o
+// porteiro scripts/compras.py; este módulo só deixa o dono ver e mudar a política.
+const { buildCompras } = require('./lib/compras');
+const compras = buildCompras(CONFIG);
 const chavesApi = buildChavesApi(CONFIG);
 const { disposicao } = require('./lib/mime');
 // O roteiro pronto virando um link que o dono manda pro cliente. O porque de a
@@ -1452,6 +1456,40 @@ router.post('/api/cofre/aplicar', (req, res) => {
     res.json(r);
   } catch (e) {
     res.status(500).json({ error: `Não consegui aplicar o cofre: ${e.message}` });
+  }
+});
+
+// ─── API: Compras ─────────────────────────────────────────────
+//
+// A política de compras é do DONO. Ler qualquer autenticação lê; GRAVAR é só pela tela
+// (`soDono`): uma chave de API não pode afrouxar o limite do próprio agente. A régua de
+// validação mora em lib/compras.js e é a mesma do porteiro scripts/compras.py.
+
+router.get('/api/compras', (req, res) => {
+  try {
+    res.json(compras.estado());
+  } catch (e) {
+    res.status(500).json({ error: `Não consegui abrir as compras: ${e.message}` });
+  }
+});
+
+function soDono(req, res, next) {
+  if (req.iaclawAuth && req.iaclawAuth.tipo === 'chave-api') {
+    return res.status(403).json({
+      error: 'Uma chave de API não pode mudar a política de compras.',
+      howToFix: 'Quem muda os sites permitidos e os limites é o dono, pela aba Compras do painel (entrando com a senha).',
+    });
+  }
+  next();
+}
+
+router.put('/api/compras', soDono, (req, res) => {
+  try {
+    const r = compras.salvar(req.body, quemFez(req));
+    if (r.erro) return res.status(r.status || 500).json({ error: r.erro });
+    res.json(r);
+  } catch (e) {
+    res.status(500).json({ error: `Não consegui gravar a política de compras: ${e.message}` });
   }
 });
 
