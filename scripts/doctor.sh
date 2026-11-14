@@ -14,6 +14,8 @@
 
 set -uo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=_lib/anexo-seguro.sh
+source "$SCRIPT_DIR/_lib/anexo-seguro.sh"
 
 CONFIG="${1:-${IACLAW_CONFIG:-}}"
 [ -n "$CONFIG" ] || { echo "uso: doctor.sh <.iaclaw/config.sh> [--fix]" >&2; exit 1; }
@@ -55,6 +57,11 @@ F(){ echo "  [consertado] $1"; fixed=$((fixed+1)); }
 I(){ echo "  [info]  $1"; }
 TITULO(){ echo; echo "-- $1"; }
 
+# Convencao deste arquivo: os `2>/dev/null` abaixo ficam em sondagens (systemctl, grep, stat,
+# python de leitura, find) cujo resultado vira P/W/B/I logo em seguida. O erro cru nao diz
+# nada alem do que a mensagem do proprio teste ja diz (unidade ausente, arquivo ausente,
+# JSON invalido). Onde uma falha de escrita ou limpeza mudaria o diagnostico, ela vira aviso.
+
 echo "== IAClaw doctor: $NOME ($SLUG) em $WS =="
 [ "$FIX" = "1" ] && I "modo --fix: vou consertar o que der, nao so reportar."
 
@@ -78,6 +85,7 @@ TITULO "2. Permissoes que travam o Claude sob systemd"
 if python3 -c "import json,sys; d=json.load(open('$CFGJSON')); p=d.get('projects',{}).get('$WS',{}); sys.exit(0 if p.get('hasTrustDialogAccepted') else 1)" 2>/dev/null; then
     P "workspace marcado como confiavel"
 else
+    # Traceback omitido: se a gravacao falhar, o B logo abaixo diz o arquivo e as causas provaveis.
     if python3 - "$CFGJSON" "$WS" <<'PY' 2>/dev/null
 import json,sys
 path,ws=sys.argv[1],sys.argv[2]
@@ -124,6 +132,7 @@ else
     B "o servico $SVC nao existe -> rode install-service.sh"
 fi
 
+# is-enabled/is-active saem com codigo != 0 para unidade desligada ou ausente; o texto ("?") vai no I abaixo.
 EN=$(systemctl is-enabled "$SVC" 2>/dev/null); EN="${EN:-?}"
 AC=$(systemctl is-active  "$SVC" 2>/dev/null); AC="${AC:-?}"
 I "$SVC -> liga no boot: $EN | rodando agora: $AC"
@@ -244,10 +253,10 @@ if [ -f "$WS/CLAUDE.md" ]; then
     else
         W "CLAUDE.md sem as linhas @MEMORY.md e @working-memory.md: o agente comeca a sessao sem as regras que aprendeu (instalacao anterior a 05/10/2026) -> rode com --fix"
         if [ "$FIX" = "1" ] && [ -f "$PLUGIN/templates/CLAUDE.md.tmpl" ]; then
-            cp -p "$WS/CLAUDE.md" "$WS/CLAUDE.md.bak-$(date +%Y%m%d)"
-            { echo; sed -n '/^### O que voce ja aprendeu entra sozinho/,/^@working-memory.md/p' \
-                "$PLUGIN/templates/CLAUDE.md.tmpl" | sed "s/{{DONO}}/${IACLAW_OWNER:-dono}/g"; } >> "$WS/CLAUDE.md"
-            if grep -q "^@MEMORY.md" "$WS/CLAUDE.md"; then
+            if ! anexar_secao_segura "$WS/CLAUDE.md" "$WS" "$(sed -n '/^### O que voce ja aprendeu entra sozinho/,/^@working-memory.md/p' \
+                "$PLUGIN/templates/CLAUDE.md.tmpl" | sed "s/{{DONO}}/${IACLAW_OWNER:-dono}/g")" "$WS/CLAUDE.md.bak-$(date +%Y%m%d)" "$WS_OWNER"; then
+                B "CLAUDE.md: nao acrescentei a secao da memoria: $ANEXO_MOTIVO"
+            elif grep -q "^@MEMORY.md" "$WS/CLAUDE.md"; then
                 F "secao da memoria acrescentada no fim do CLAUDE.md (backup ao lado; vale na proxima sessao)"
             else
                 B "nao consegui acrescentar a secao: o template em $PLUGIN/templates nao tem o trecho (copia do plugin antiga? rode install-core.sh bootstrap)"
@@ -258,12 +267,16 @@ fi
 if [ -f "$WS/MEMORY.md" ] && ! grep -q "^## Regras aprendidas" "$WS/MEMORY.md"; then
     W "MEMORY.md sem a secao Regras aprendidas: as correcoes do dono nao tem onde ficar (a reflexao da noite cria sozinha)"
     if [ "$FIX" = "1" ]; then
-        printf '\n---\n\n## Regras aprendidas\n\n<!-- O que o dono ensinou ou corrigiu e vale pra sempre. UMA linha datada por regra: - (DD/MM/AAAA) <regra>. -->\n\n' \
-            >> "$WS/MEMORY.md" && F "secao Regras aprendidas criada no MEMORY.md"
+        if anexar_secao_segura "$WS/MEMORY.md" "$WS" "$(printf -- '---\n\n## Regras aprendidas\n\n<!-- O que o dono ensinou ou corrigiu e vale pra sempre. UMA linha datada por regra: - (DD/MM/AAAA) <regra>. -->\n')" "$WS/MEMORY.md.bak-$(date +%Y%m%d)" "$WS_OWNER"; then
+            F "secao Regras aprendidas criada no MEMORY.md"
+        else
+            B "MEMORY.md: nao criei a secao Regras aprendidas: $ANEXO_MOTIVO"
+        fi
     fi
 fi
 if [ "$FIX" = "1" ] && [ "$WS_OWNER" != "root" ]; then
-    chown "$WS_OWNER:" "$WS/CLAUDE.md" "$WS/MEMORY.md" 2>/dev/null
+    chown -h "$WS_OWNER:" "$WS/CLAUDE.md" "$WS/MEMORY.md" \
+        || W "nao consegui passar CLAUDE.md e MEMORY.md para o usuario $WS_OWNER (o agente pode nao conseguir gravar neles) -> rode como root"
 fi
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -367,12 +380,24 @@ ULTIMO_DIARIO=""
 for d in "$WS"/memory/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9].md; do
     [ -f "$d" ] && ULTIMO_DIARIO="$(basename "$d" .md)"   # o glob ja vem em ordem de data
 done
+# Dia sem conversa com o dono: a reflexao e pulada de proposito e nao ha diario. Ela anota o dia
+# aqui; para a conta de "dias sem diario", o dia pulado vale como dia em que a reflexao funcionou.
+ULTIMA_PULADA="$(grep -E '^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$' "$WS/.iaclaw/logs/reflexoes-puladas.txt" 2>/dev/null | sort | tail -n 1)"
+if [ -n "$ULTIMA_PULADA" ] && [[ "$ULTIMA_PULADA" > "$ULTIMO_DIARIO" ]]; then
+    ULTIMO_DIARIO="$ULTIMA_PULADA"
+    DIARIO_PULADO=1
+fi
 if [ -z "$ULTIMO_DIARIO" ]; then
     I "nenhum diario escrito ainda (normal no primeiro dia de vida)"
 else
+    # date -d falha com nome de diario fora do formato de data; cai em "hoje" (0 dias) em vez de abortar.
     DIAS_SEM=$(( ( $(date +%s) - $(date -d "$ULTIMO_DIARIO" +%s 2>/dev/null || date +%s) ) / 86400 ))
     if [ "$DIAS_SEM" -le 1 ]; then
-        P "a reflexao da noite esta escrevendo o diario (ultimo: $ULTIMO_DIARIO)"
+        if [ "${DIARIO_PULADO:-0}" = 1 ]; then
+            P "a reflexao da noite esta em dia (a de $ULTIMO_DIARIO foi pulada de proposito: dia sem conversa com o dono, por isso nao tem diario)"
+        else
+            P "a reflexao da noite esta escrevendo o diario (ultimo: $ULTIMO_DIARIO)"
+        fi
     else
         B "a reflexao da noite nao escreve o diario ha $DIAS_SEM dias (ultimo: $ULTIMO_DIARIO). O recado das 23:30 sai, mas a sessao nao executa: veja a secao 6 acima e o docs/EMERGENCIA.md, secoes 3.3 (login vencido ou outro erro no ultimo turno) e 3.7 (sessao travada)"
     fi
@@ -435,11 +460,15 @@ if ( : > "/tmp/iaclaw-inject-${SLUG}.lock" ) 2>/dev/null; then
 else
     B "nao consigo escrever /tmp/iaclaw-inject-${SLUG}.lock (duas rotinas podem falar juntas e embaralhar o texto)"
 fi
+# find sem permissao em algum item de /tmp so reduz a contagem; a limpeza abaixo avisa se falhar.
 ORPHANS=$(find /tmp -maxdepth 1 -name "iaclaw-poke-${SLUG}-*.txt" -mtime +1 2>/dev/null | wc -l)
 if [ "$ORPHANS" -gt 0 ]; then
     if [ "$FIX" = "1" ]; then
-        find /tmp -maxdepth 1 -name "iaclaw-poke-${SLUG}-*.txt" -mtime +1 -delete 2>/dev/null
-        F "limpei $ORPHANS recado(s) antigo(s) esquecido(s) em /tmp"
+        if find /tmp -maxdepth 1 -name "iaclaw-poke-${SLUG}-*.txt" -mtime +1 -delete; then
+            F "limpei $ORPHANS recado(s) antigo(s) esquecido(s) em /tmp"
+        else
+            W "nao consegui apagar os $ORPHANS recado(s) antigo(s) em /tmp (permissao?) -> apague a mao: /tmp/iaclaw-poke-${SLUG}-*.txt"
+        fi
     else
         W "$ORPHANS recado(s) antigo(s) esquecido(s) em /tmp (rode com --fix pra limpar)"
     fi
@@ -585,16 +614,45 @@ if [ -d "$EXTDIR" ]; then
 fi
 [ "$NEXT" = "0" ] && I "nenhuma extensao instalada (o agente roda inteiro assim; o DG Alive acrescenta a vida emocional)"
 
+# Mesa de tarefas LOCAL (IAClaw Web): o agente usa iaclaw-mesa, que fala com o Web pela caixa
+# (iaclaw-api). Nao depende do DG Telegram nem de variavel nenhuma.
+for MESA_CMD in iaclaw-mesa iaclaw-api; do
+    if command -v "$MESA_CMD" >/dev/null 2>&1 || [ -x "$PLUGIN/bin/$MESA_CMD" ] || [ -x "/opt/iaclaw/app/bin/$MESA_CMD" ]; then
+        P "mesa de tarefas local: o comando $MESA_CMD existe"
+    elif [ "$MESA_CMD" = "iaclaw-mesa" ]; then
+        W "mesa de tarefas local: o comando iaclaw-mesa nao foi encontrado -> atualize o IAClaw (a imagem do agente traz o comando) e rode 'sudo iaclaw agente reparar $SLUG'"
+    else
+        W "mesa de tarefas local: o comando iaclaw-api (a caixa do agente) nao foi encontrado -> atualize o IAClaw e rode 'sudo iaclaw agente reparar $SLUG'; sem ele o agente nao fala com o Web"
+    fi
+done
+if [ -f "$WS/CLAUDE.md" ]; then
+    # So a secao nova conta: a antiga tinha o titulo com "(so se o seu ambiente tiver IACLAW_MESA_URL)".
+    if grep -q '^## Mesa de tarefas *$' "$WS/CLAUDE.md"; then
+        P "mesa de tarefas local: o CLAUDE.md tem a secao Mesa de tarefas"
+    else
+        W "o CLAUDE.md nao tem a secao Mesa de tarefas atual: o agente nao sabe quando criar e atualizar tarefas na mesa -> rode com --fix"
+        if [ "$FIX" = "1" ] && grep -q '^## Mesa de tarefas *$' "$PLUGIN/templates/CLAUDE.md.tmpl" 2>/dev/null; then
+            if anexar_secao_segura "$WS/CLAUDE.md" "$WS" "$(awk '/^## /{f=($0 ~ /^## Mesa de tarefas *$/)} f' "$PLUGIN/templates/CLAUDE.md.tmpl" \
+                    | sed "s/{{DONO}}/${IACLAW_OWNER:-dono}/g")" "$WS/CLAUDE.md.bak-$(date +%Y%m%d)-mesa" "$WS_OWNER"; then
+                F "secao Mesa de tarefas acrescentada no fim do CLAUDE.md (backup ao lado; vale na proxima leitura)"
+            else
+                B "CLAUDE.md: nao acrescentei a secao Mesa de tarefas: $ANEXO_MOTIVO"
+            fi
+        fi
+    fi
+fi
+
 # Mesa de tarefas do DG Telegram (opcional, 05/10/2026): so existe pra quem tem o app, entao
 # ficar sem ela e escolha, nao falta. A chave nunca e impressa: entra no curl pela entrada
 # padrao (nem a lista de processos mostra) e so o codigo HTTP volta pra tela.
 MESA_URL="${IACLAW_MESA_URL:-}"; MESA_KEY="${IACLAW_MESA_KEY:-}"
 if [ -z "$MESA_URL" ] && [ -z "$MESA_KEY" ]; then
-    I "mesa de tarefas: desligada (sem IACLAW_MESA_URL no config; e opcional, so pra quem tem o DG Telegram)"
+    I "integracao antiga com o DG Telegram: desligada (sem IACLAW_MESA_URL no config). E opcional e a mesa de tarefas local nao depende dela"
 elif [ -z "$MESA_URL" ] || [ -z "$MESA_KEY" ]; then
     if [ -z "$MESA_URL" ]; then MESA_FALTA="IACLAW_MESA_URL"; else MESA_FALTA="IACLAW_MESA_KEY"; fi
     B "mesa de tarefas pela metade: falta $MESA_FALTA no config.sh, e sem as duas o agente nao usa a mesa -> docs/MESA-DE-TAREFAS.md"
 else
+    # curl mudo de proposito: a falha de conexao vira HTTP 000 e o case abaixo explica.
     MESA_HTTP=$(printf 'Authorization: Bearer %s\n' "$MESA_KEY" \
         | curl -s --noproxy '*' -m 8 -o /dev/null -w '%{http_code}' -H @- "${MESA_URL%/}?agente=${SLUG}" 2>/dev/null)
     case "$MESA_HTTP" in
@@ -605,43 +663,98 @@ else
         000|"") W "mesa de tarefas: ninguem respondeu em $MESA_URL em 8 s (DG Telegram fora do ar, ou endereco errado)" ;;
         *) W "mesa de tarefas: GET $MESA_URL deu HTTP $MESA_HTTP (o esperado e 200)" ;;
     esac
-    # Quadro de avisos da equipe: mesma chave e mesmo servidor da mesa (a base e a URL da mesa
-    # sem o /api/v1/tarefas). So o codigo HTTP volta; o texto dos avisos nao e impresso aqui.
-    AVISOS_URL="${MESA_URL%/}"; AVISOS_URL="${AVISOS_URL%/api/v1/tarefas}/api/v1/avisos"
-    AV_HTTP=$(printf 'Authorization: Bearer %s\n' "$MESA_KEY" \
-        | curl -s --noproxy '*' -m 8 -o /dev/null -w '%{http_code}' -H @- "$AVISOS_URL/injecao?formato=texto" 2>/dev/null)
-    case "$AV_HTTP" in
-        200) P "quadro de avisos da equipe respondendo (GET $AVISOS_URL/injecao deu 200)" ;;
-        404) W "quadro de avisos: $AVISOS_URL/injecao deu 404 (o DG Telegram desta maquina ainda nao tem o quadro?)" ;;
-        000|"") W "quadro de avisos: ninguem respondeu em $AVISOS_URL em 8 s" ;;
-        *) W "quadro de avisos: GET $AVISOS_URL/injecao deu HTTP $AV_HTTP (o esperado e 200; o motivo fica em .iaclaw/logs/avisos.log)" ;;
-    esac
-    # O hook que traz os avisos: vem do hooks.json do plugin quando o plugin esta habilitado no
-    # Claude, ou do .claude/settings.json do workspace (instalacao a mao). Sem nenhum dos dois, o
-    # agente posta mas nao le o que os outros postam.
-    if grep -qs '"iaclaw@[^"]*": *true' "$CFGDIR/settings.json" && grep -qs 'avisos' "$PLUGIN/hooks/hooks.json"; then
-        P "o hook do quadro de avisos esta ligado (hooks.json do plugin)"
-    elif grep -qs 'avisos.py' "$WS/.claude/settings.json"; then
-        P "o hook do quadro de avisos esta ligado (.claude/settings.json do workspace)"
-    else
-        W "o hook do quadro de avisos nao esta ligado: o agente posta, mas nao recebe o que os outros postam -> docs/QUADRO-DE-AVISOS.md, secao Ligar o hook"
-    fi
-    if [ -s "$WS/.iaclaw/logs/avisos.log" ]; then
-        I "  ultima linha do log do quadro: $(tail -1 "$WS/.iaclaw/logs/avisos.log" | cut -c1-160)"
-    fi
     # Mesa ligada mas CLAUDE.md de antes da regra: o agente tem a chave e nao sabe quando usar.
-    for SECAO in "Mesa de tarefas" "Quadro de avisos da equipe"; do
-        [ -f "$WS/CLAUDE.md" ] || break
-        grep -q "^## $SECAO" "$WS/CLAUDE.md" && continue
+    # (O quadro de avisos tem bloco proprio logo abaixo: ele nao depende da mesa.)
+    SECAO="Mesa de tarefas"
+    while [ -f "$WS/CLAUDE.md" ] && ! grep -q "^## $SECAO" "$WS/CLAUDE.md"; do
         W "a mesa esta configurada, mas o CLAUDE.md nao tem a secao $SECAO: o agente nao sabe quando usar -> rode com --fix"
         if [ "$FIX" = "1" ] && grep -q "^## $SECAO" "$PLUGIN/templates/CLAUDE.md.tmpl" 2>/dev/null; then
-            [ -f "$WS/CLAUDE.md.bak-$(date +%Y%m%d)-mesa" ] || cp -p "$WS/CLAUDE.md" "$WS/CLAUDE.md.bak-$(date +%Y%m%d)-mesa"
-            { echo; SECAO="$SECAO" awk '/^## /{f=(index($0, "## " ENVIRON["SECAO"]) == 1)} f' "$PLUGIN/templates/CLAUDE.md.tmpl" \
-                | sed "s/{{DONO}}/${IACLAW_OWNER:-dono}/g"; } >> "$WS/CLAUDE.md"
-            [ "$WS_OWNER" != "root" ] && chown "$WS_OWNER:" "$WS/CLAUDE.md" 2>/dev/null
-            F "secao $SECAO acrescentada no fim do CLAUDE.md (backup ao lado; vale na proxima leitura)"
+            if anexar_secao_segura "$WS/CLAUDE.md" "$WS" "$(SECAO="$SECAO" awk '/^## /{f=(index($0, "## " ENVIRON["SECAO"]) == 1)} f' "$PLUGIN/templates/CLAUDE.md.tmpl" \
+                    | sed "s/{{DONO}}/${IACLAW_OWNER:-dono}/g")" "$WS/CLAUDE.md.bak-$(date +%Y%m%d)-mesa" "$WS_OWNER"; then
+                F "secao $SECAO acrescentada no fim do CLAUDE.md (backup ao lado; vale na proxima leitura)"
+            else
+                B "CLAUDE.md: nao acrescentei a secao $SECAO: $ANEXO_MOTIVO"
+            fi
+        fi
+        break
+    done
+fi
+
+# Quadro de avisos da equipe (17/10/2026): vem de fabrica e nao depende da mesa nem do DG Telegram.
+# O IAClaw Web grava o retrato local ~/.iaclaw/retratos/avisos.json e o hook le esse arquivo.
+AV_RETRATO="$WS/.iaclaw/retratos/avisos.json"
+AV_LOG="$WS/.iaclaw/logs/avisos.log"
+# O hook que traz os avisos: vem do hooks.json do plugin quando o plugin esta habilitado no
+# Claude, ou do .claude/settings.json do workspace (instalacao a mao). Sem nenhum dos dois, o
+# agente posta mas nao le o que os outros postam.
+if grep -qs '"iaclaw@[^"]*": *true' "$CFGDIR/settings.json" && grep -qs 'avisos' "$PLUGIN/hooks/hooks.json"; then
+    P "o hook do quadro de avisos esta ligado (hooks.json do plugin)"
+elif grep -qs 'avisos.py' "$WS/.claude/settings.json"; then
+    P "o hook do quadro de avisos esta ligado (.claude/settings.json do workspace)"
+else
+    W "o hook do quadro de avisos nao esta ligado: o agente posta, mas nao recebe o que os outros postam -> docs/QUADRO-DE-AVISOS.md, secao A leitura (hook)"
+fi
+if [ "${IACLAW_AVISOS:-}" = "off" ]; then
+    I "quadro de avisos desligado neste agente (IACLAW_AVISOS=off): o hook nao injeta nada"
+fi
+if [ ! -e "$AV_RETRATO" ]; then
+    I "o retrato do quadro ainda nao existe ($AV_RETRATO): o Web grava no primeiro aviso, ou ao reparar o agente"
+elif AV_INFO=$(python3 - "$AV_RETRATO" <<'PY' 2>&1
+import json, sys
+try:
+    d = json.load(open(sys.argv[1]))
+except Exception as e:
+    print(f"ilegivel ({e})"); sys.exit(1)
+if not isinstance(d, dict) or d.get("versao") != 1:
+    print(f"versao {d.get('versao') if isinstance(d, dict) else '?'} (o hook le a 1)"); sys.exit(1)
+print(f"{len(d.get('avisos', []))} aviso(s) para este agente, cursor {d.get('cursor')}")
+PY
+); then
+    AV_QUANDO=$(date -r "$AV_RETRATO" '+%d/%m/%Y %H:%M' 2>/dev/null || echo "?")
+    P "retrato do quadro de avisos valido: $AV_INFO (gravado em $AV_QUANDO)"
+else
+    W "retrato do quadro de avisos em $AV_RETRATO: $AV_INFO; o hook nao injeta nada ate o Web regravar -> reinicie o IAClaw Web ou rode sudo iaclaw agente reparar $SLUG"
+fi
+if [ -s "$AV_LOG" ]; then
+    I "  ultima linha do log do quadro: $(tail -1 "$AV_LOG" | cut -c1-160)"
+fi
+if [ -f "$WS/CLAUDE.md" ] && ! grep -q "^## Quadro de avisos da equipe" "$WS/CLAUDE.md"; then
+    W "o CLAUDE.md nao tem a secao Quadro de avisos da equipe: o agente nao sabe quando postar -> rode com --fix"
+    if [ "$FIX" = "1" ] && grep -q "^## Quadro de avisos da equipe" "$PLUGIN/templates/CLAUDE.md.tmpl" 2>/dev/null; then
+        if anexar_secao_segura "$WS/CLAUDE.md" "$WS" "$(awk '/^## /{f=(index($0, "## Quadro de avisos da equipe") == 1)} f' "$PLUGIN/templates/CLAUDE.md.tmpl" \
+                | sed "s/{{DONO}}/${IACLAW_OWNER:-dono}/g")" "$WS/CLAUDE.md.bak-$(date +%Y%m%d)-avisos" "$WS_OWNER"; then
+            F "secao Quadro de avisos da equipe acrescentada no fim do CLAUDE.md (backup ao lado; vale na proxima leitura)"
+        else
+            B "CLAUDE.md: nao acrescentei a secao Quadro de avisos da equipe: $ANEXO_MOTIVO"
+        fi
+    fi
+fi
+
+# AGENTS.md (o Codex le este arquivo; o Claude le o CLAUDE.md): as mesmas secoes que o CLAUDE.md
+# precisa ter. Os dois nascem da mesma fonte (scripts/gerar-instrucoes.sh), mas o AGENTS.md de um
+# agente criado antes dessa versao nao tem as secoes novas. So se acrescenta o que falta, no fim,
+# com backup ao lado: o que o dono personalizou nunca e reescrito.
+if [ -L "$WS/AGENTS.md" ]; then
+    # Nem ler: um link para fora do workspace faria o root abrir (e, com --fix, escrever em) outro arquivo.
+    anexo_arquivo_seguro "$WS/AGENTS.md" "$WS" || true
+    B "AGENTS.md: $ANEXO_MOTIVO"
+elif [ -f "$WS/AGENTS.md" ]; then
+    AG_FALTA=0
+    for SECAO in "Mesa de tarefas" "Quadro de avisos da equipe" "A lousa" "Texto pra copiar" "Logins de sistemas" "Agendar e coisa sua" "Lembretes para o"; do
+        if grep -q "^## $SECAO" "$WS/AGENTS.md"; then continue; fi
+        AG_FALTA=1
+        W "o AGENTS.md nao tem a secao \"$SECAO\": o agente no Codex nao sabe essa parte das instrucoes -> rode com --fix"
+        if [ "$FIX" = "1" ] && grep -q "^## $SECAO" "$PLUGIN/templates/AGENTS.md.tmpl" 2>/dev/null; then
+            if anexar_secao_segura "$WS/AGENTS.md" "$WS" "$(SECAO="$SECAO" awk '/^## /{f=(index($0, "## " ENVIRON["SECAO"]) == 1)} f' "$PLUGIN/templates/AGENTS.md.tmpl" \
+                    | sed "s/{{DONO}}/${IACLAW_OWNER:-dono}/g")" "$WS/AGENTS.md.bak-$(date +%Y%m%d)" "$WS_OWNER"; then
+                F "secao $SECAO acrescentada no fim do AGENTS.md (backup ao lado; vale na proxima sessao)"
+            else
+                B "AGENTS.md: nao acrescentei a secao $SECAO: $ANEXO_MOTIVO"
+                break
+            fi
         fi
     done
+    [ "$AG_FALTA" = "0" ] && P "AGENTS.md tem as secoes da mesa, do quadro de avisos, da lousa, da tela, da agenda e dos lembretes"
 fi
 
 # Instalacao da era anterior a fusao: enquanto as duas camadas existirem juntas, rotina
@@ -654,7 +767,9 @@ fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 TITULO "11. Log recente"
-if journalctl -u "$SVC" --no-pager -n 40 2>/dev/null \
+if ! LOG_RECENTE=$(journalctl -u "$SVC" --no-pager -n 40 2>&1); then
+    W "nao consegui ler o log de $SVC (journalctl falhou: $(printf '%s' "$LOG_RECENTE" | head -1 | cut -c1-120)) -> rode como root ou com acesso ao journal"
+elif printf '%s\n' "$LOG_RECENTE" \
    | grep -qiE "cannot be used with root|Input must be provided|plugin not installed|trust dialog"; then
     B "o log mostra um erro conhecido -> journalctl -u $SVC -n 40"
 else
@@ -674,5 +789,5 @@ if [ "$bad" -eq 0 ]; then
 fi
 echo ">> ainda faltam $bad item(ns) acima."
 [ "$FIX" = "0" ] && echo "   muitos deles eu conserto sozinho: rode de novo com --fix."
-echo "   se travar, envie o resultado deste diagnostico para rafael@iamazingconsultoria.com.br."
+echo "   se travar, /iaclaw:report manda um diagnostico sanitizado pro autor."
 exit 1

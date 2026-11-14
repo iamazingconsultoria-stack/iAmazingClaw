@@ -13,7 +13,7 @@ Navegador do dono
 Caddy (portas 80 e 443)
       │
       ▼
-IAClaw Web (127.0.0.1:8300)
+IAClaw Web (127.0.0.1:8300, ou a porta de --porta-painel)
       ├── conversa do Admin ──► runner do Admin ──► Claude Code ou Codex
       │                         (no servidor, como root)
       │
@@ -46,7 +46,7 @@ montagens controladas e regras de rede. Os testes de isolamento conferem esses l
 
 ## Instalação e primeiro agente
 
-O [instalador](../INSTALAR.md) confere os requisitos, instala dependências, configura o HTTPS e o
+O [instalador](../INSTALL.md) confere os requisitos, instala dependências, configura o HTTPS e o
 firewall e liga o Web e o Admin. A senha do painel é guardada como hash. Ao terminar, a saída
 mostra o endereço, o usuário e um link de primeiro acesso (uso único, 30 minutos) para a pessoa cadastrar
 a senha e continuar no navegador. Só o hash do código fica em disco.
@@ -75,8 +75,9 @@ O contrato está em [Primeiro agente pelo Admin](../web/docs/PRIMEIRO-AGENTE.md)
 | `iaclaw-web` | Interface web e API autenticada |
 | `iaclaw-admin` | Execução da sessão administradora |
 | `iaclaw-imagem` | Construção da imagem dos agentes, quando solicitada |
-| `iaclaw-firewall` | Regras de isolamento da rede dos agentes |
-| `caddy` | HTTPS e encaminhamento para o Web |
+| `iaclaw-anonimizar-instalar@` | Instalação opcional do detector de nomes da anonimização de documentos, disparada pela tela Anonimizar |
+| `iaclaw-firewall` | Regras de isolamento da rede dos agentes. O instalador força o netavark a usar iptables (`firewall_driver = "iptables"` em `/etc/containers/containers.conf.d`), porque no Ubuntu 26.04 o modo nftables padrão é bloqueado pelo `ufw` e os containers ficam sem internet |
+| `caddy` | HTTPS e encaminhamento para o Web (não existe no modo `--proxy-existente`: o HTTPS é do nginx ou túnel que você já tinha) |
 
 O registro `/etc/iaclaw/agentes.json` informa ao Web quais agentes existem e onde ficam seus
 serviços. Tokens e senhas não pertencem a esse registro. Os pedidos do primeiro agente ficam

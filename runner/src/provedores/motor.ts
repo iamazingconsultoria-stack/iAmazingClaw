@@ -20,9 +20,10 @@ export class ErroDeMotor extends Error {
 }
 
 /** Por que a sessão não pode conversar agora. `login` = falta entrar com a conta;
- *  `chave` = o modo escolhido exige uma chave que não está no ambiente. */
+ *  `chave` = o modo escolhido exige uma chave que não está no ambiente;
+ *  `login-expirado` = a conta estava conectada e a credencial morreu (a sessão tem conversa e volta por retomada). */
 export interface Recusa {
-  tipo: "login" | "chave";
+  tipo: "login" | "chave" | "login-expirado";
   mensagem: string;
   comoResolver: string;
 }
@@ -46,6 +47,8 @@ export interface CtxMotor {
   variavelDoModo: string | null;
   pastaDeHooks: string;
   pastaDeEstado: string;
+  /** Raiz do plugin do IAClaw (a pasta com hooks/dispatch.ts). undefined = descobrir subindo a partir do runner; null = não há plugin. */
+  raizDoPlugin?: string | null;
   /** A identidade (persona) concatenada: o arquivo gravado e o texto dele. */
   identidade: { arquivo: string | null; texto: string | null };
   /** Só o Claude: o arquivo de `--settings` com os hooks de status. */

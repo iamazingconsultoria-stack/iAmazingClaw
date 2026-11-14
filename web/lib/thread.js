@@ -18,7 +18,7 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { marcar } = require('./alertas');
-const { descreveUso, descreveResultado } = require('./trilha');
+const { descreveUso, descrevePerguntas } = require('./trilha');
 
 const DGCHAT_ABRE = /<dgchat\b[^>]*>/;
 const DGCHAT_ATTR = /\b(from|chat|msg|ts)="([^"]*)"/g;
@@ -39,6 +39,28 @@ const CANAL_USER = /\buser="([^"]*)"/;
 const POKE = /\/tmp\/iaclaw-poke-([a-zA-Z0-9_.-]+?)-\d{8}-\d{6}\.txt/;
 const RETORNO_SISTEMA = /^(stop hook feedback|\[request interrupted|caveat: the messages below)/i;
 const ECO_COMANDO = /^<(command-name|command-message|command-args|local-command-stdout|local-command-stderr|local-command-caveat)\b/;
+const ANSI = /\u001b(?:\[[0-9;?]*[ -\/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)|[@-Z\\-_])/g;
+const SAIDA_COMANDO = /^<local-command-(stdout|stderr)>([\s\S]*?)(?:<\/local-command-\1>)?\s*$/;
+const TAG_NOME_COMANDO = /<command-name>([\s\S]*?)<\/command-name>/;
+const TAG_ARGS_COMANDO = /<command-args>([\s\S]*?)<\/command-args>/;
+const MAX_SAIDA_COMANDO = 4000;
+// Compactação (/compact). O Claude Code grava o /compact como se fosse fala do dono e depois um "resultado do
+// comando" quase vazio; para o dono isso é ruído. No lugar entram dois avisos curtos DA AGENTE (balão do lado dela),
+// na voz dela, porque é a agente que "some" por uns 45 segundos enquanto resume a conversa.
+const AVISO_COMPACTANDO = 'Tô compactando a conversa pra voltar mais leve... já volto';
+const AVISO_COMPACTADA = 'Voltei, conversa compactada.';
+// Compactação dada como interrompida: chegou um turno normal (fala do dono ou da agente) depois do "/compact" cru e
+// sem compact_boundary, ou o prazo venceu. Sem este aviso o "já volto" ficaria pendurado para sempre (sessão que caiu).
+const AVISO_COMPACTACAO_INTERROMPIDA = 'A compactação não terminou, sigo com a conversa como estava.';
+const avisoFalhaCompactacao = (motivo) => `Não consegui compactar a conversa: ${motivo}`;
+// Linha user que o Claude Code grava NO INÍCIO da compactação: conteúdo string pura "/compact" (ou "/compact instruções").
+const LINHA_COMPACT = /^\/compact(?:\s[\s\S]*)?$/;
+const NOME_COMPACT = /^\/?compact$/;
+// Uma tentativa de /compact que nunca terminou (sessão caiu, comando cancelado) não pode engolir o aviso de início
+// da próxima: passado esse prazo, um novo /compact conta como compactação nova.
+const PRAZO_COMPACTACAO_S = 600;
+// Saída do terminal que, vinda de um /compact, indica falha (o stderr já indica por si).
+const FALHA_COMPACT = /\b(error|erro|fail|falh|cancel|abort|not enough|cannot|could not)/i;
 const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g;
 const ANEXO_LINHA = /^\[anexo:\s*(.+?)\]\s*$/gm;
 const ROTULO_EMOJI = { photo: '📷 foto', video: '🎬 vídeo', audio: '🎤 áudio', document: '📄 arquivo' };
@@ -64,7 +86,7 @@ function parseDgchat(texto) {
   let interno = texto.slice(m.index + m[0].length);
   const fim = interno.lastIndexOf(DGCHAT_FECHA);
   if (fim >= 0) interno = interno.slice(0, fim);
-  interno = interno.split('<\\/dgchat>').join(DGCHAT_FECHA).trim();
+  interno = interno.split('<\\/dgchat').join('</dgchat').split('<\\dgchat').join('<dgchat').trim();
   return { attrs, interno };
 }
 
@@ -124,6 +146,13 @@ function paraHost(caminho, agente) {
   if (cont && host && (c === cont || c.startsWith(cont + '/'))) return host + c.slice(cont.length);
   return c;
 }
+/** O caminho (já no host) está dentro de <home_host>/uploads? Compara o caminho normalizado, então `uploads/../.claude` não passa. */
+function ehUploadDoServidor(host, agente) {
+  if (!agente.home_host || !host) return false;
+  const pasta = path.resolve(agente.home_host, 'uploads');
+  const alvo = path.resolve(host);
+  return alvo.startsWith(pasta + path.sep);
+}
 function paraContainer(caminhoHost, agente) {
   const cont = agente.home_container && agente.home_container.replace(/\/+$/, '');
   const host = agente.home_host && agente.home_host.replace(/\/+$/, '');
@@ -167,12 +196,17 @@ function criarMontagem({ tz, midia }) {
     });
   }
 
-  /** A fala do dono, com os marcadores [anexo: ...] virando mídia. `dg` vem de parseDgchat. */
+  /** A fala da pessoa, com os marcadores [anexo: ...] virando mídia. `dg` vem de parseDgchat.
+   *  Texto digitado pela pessoa (o dono ou um colaborador) é só texto: quem escreve `[anexo: /qualquer/caminho]`
+   *  não pode transformar um arquivo do servidor em mídia. Só vira mídia o caminho dentro de `uploads/` da
+   *  casa do agente, que é onde o próprio servidor grava o que a pessoa enviou (e de onde a mídia volta depois
+   *  de um restart). O resto fica no texto, como a pessoa escreveu. */
   function empurraDono(estado, agente, dg, ep) {
     const caminhos = [];
-    const corpo = dg.interno.replace(ANEXO_LINHA, (_, cam) => {
+    const corpo = dg.interno.replace(ANEXO_LINHA, (linha, cam) => {
       const visto = cam.trim();
       const host = paraHost(visto, agente);
+      if (!ehUploadDoServidor(host, agente)) return linha;
       caminhos.push({ host, visto, nome: path.basename(host) });
       return '';
     }).replace(/\n{3,}/g, '\n\n').trim();
@@ -222,24 +256,36 @@ function criarMontagem({ tz, midia }) {
   }
 
   /**
-   * Um item da trilha de comandos (o que o agente rodou). Entra na posição certa por ep: o resultado só
-   * chega depois do tool_use, e outras falas podem ter entrado no meio (a tela diffa por id).
-   * Não passa por `marcar`: o texto é de máquina, nunca vira alerta.
+   * O resultado de um comando de barra que o terminal imprimiu (<local-command-stdout>): sem códigos ANSI,
+   * cortado em 4000 caracteres com aviso. Como a trilha, é texto de máquina: não passa por `marcar`.
    */
-  function empurraTrilha(estado, { id, ep, uso, res }) {
+  function empurraComando(estado, { ep, texto, saida }) {
+    const limpo = String(texto).replace(ANSI, '').trim();
+    if (!limpo) return;
+    const cortado = limpo.length > MAX_SAIDA_COMANDO;
+    const corpo = cortado
+      ? `${limpo.slice(0, MAX_SAIDA_COMANDO)}\n[saída cortada: o terminal devolveu ${limpo.length} caracteres e a conversa mostra os primeiros ${MAX_SAIDA_COMANDO}]`
+      : limpo;
     const { hhmm, dia } = fmtHoraDia(ep, tz);
-    const item = {
-      id: crypto.createHash('sha1').update(`trilha|${ep}|${id}|${uso.titulo}`).digest('hex').slice(0, 16),
-      ep, hhmm, dia, origin: 'trilha', text: `rodou: ${uso.titulo}`, kind: 'text', media: null,
+    estado.eventos.push({
+      id: crypto.createHash('sha1').update(`comando|${ep}|${saida}|${limpo}`).digest('hex').slice(0, 16),
+      ep, hhmm, dia, origin: 'comando', text: corpo, kind: 'text', media: null,
       fmt: 'text', editada: false, reacoes: [], cita: null, via: 'plataforma', quem: 'agente',
-      trilha: { ferramenta: uso.ferramenta, titulo: uso.titulo, comando: uso.comando, saida: res.saida, cortado: res.cortado, erro: res.erro },
-    };
-    let i = estado.eventos.length;
-    while (i > 0 && estado.eventos[i - 1].ep > item.ep) i--;
-    estado.eventos.splice(i, 0, item);
+      comando: { saida, cortado },
+    });
   }
 
-  return { epDe, monta, empurra, empurraDono, empurraAgente, empurraDonoWhatsapp, empurraAgenteWhatsapp, empurraTrilha };
+  /**
+   * Aviso curto da própria agente (hoje: compactação). Mesmo formato de uma fala dela, para o balão ir do lado da
+   * agente sem mexer na tela. `sistema` marca que não é resposta a um pedido (o /wait da API não o conta como resposta).
+   * Push: o servidor não dispara notificação a partir da thread (só a Mesa, os lembretes e o foco chamam push.enviar),
+   * então este aviso não notifica nem conta como mensagem nova do dono (origin nunca é 'dono').
+   */
+  function empurraAviso(estado, agente, { ep, text, sistema }) {
+    estado.eventos.push({ ...monta(estado, agente, { ep, origin: 'agente', text, kind: 'text', media: null, via: 'plataforma', quem: 'agente' }), sistema });
+  }
+
+  return { epDe, monta, empurra, empurraDono, empurraAgente, empurraDonoWhatsapp, empurraAgenteWhatsapp, empurraComando, empurraAviso };
 }
 
 /**
@@ -293,10 +339,10 @@ function criarLeitor({ log, tz, canalTelegram, midia }) {
   const estados = new Map(); // chave -> estado incremental
 
   function novoEstado() {
-    return { offset: 0, ino: null, trigger: 'owner', chatCorrente: '', eventos: [], versao: 0, ultimoEp: 0, msgsVistas: new Set(), waPendentes: new Map(), restoParcial: Buffer.alloc(0), trilhaPend: new Map() };
+    return { offset: 0, ino: null, trigger: 'owner', chatCorrente: '', eventos: [], versao: 0, ultimoEp: 0, msgsVistas: new Set(), waPendentes: new Map(), restoParcial: Buffer.alloc(0), trilhaPend: new Map(), compactandoEp: null, fimCompactEp: 0, ecoCompact: false };
   }
 
-  const { epDe, empurra, empurraDono, empurraAgente, empurraDonoWhatsapp, empurraAgenteWhatsapp, empurraTrilha } = criarMontagem({ tz, midia });
+  const { epDe, empurra, empurraDono, empurraAgente, empurraDonoWhatsapp, empurraAgenteWhatsapp, empurraComando, empurraAviso } = criarMontagem({ tz, midia });
 
   /**
    * Casa os tool_result de um turno user com os envios de WhatsApp pendentes. Sucesso: o evento
@@ -321,14 +367,17 @@ function criarLeitor({ log, tz, canalTelegram, midia }) {
     }
   }
 
-  /** Casa os tool_result com os comandos pendentes da trilha. O que ainda não tem resultado fica em `trilhaPend` (o cartão de permissão lê dali). */
+  /**
+   * Casa os tool_result com os comandos pendentes da trilha. O que ainda não tem resultado fica em `trilhaPend`
+   * (o cartão de permissão lê dali). Resolvido, o comando só sai do Map: NÃO vira item no histórico. O dono pediu
+   * que as linhas "rodou: ..." saíssem da conversa; a atividade aparece só na barrinha de status.
+   */
   function resolvePendentesTrilha(estado, blocos) {
     for (const b of blocos) {
       if (!b || b.type !== 'tool_result') continue;
       const pend = estado.trilhaPend.get(b.tool_use_id);
       if (!pend) continue;
       estado.trilhaPend.delete(b.tool_use_id);
-      empurraTrilha(estado, { id: b.tool_use_id, ep: pend.ep, uso: pend.uso, res: descreveResultado(b) });
     }
   }
 
@@ -360,17 +409,76 @@ function criarLeitor({ log, tz, canalTelegram, midia }) {
     }
   }
 
+  /**
+   * Um turno normal (fala do dono por qualquer canal, ou linha da agente) com compactação em andamento prova que ela
+   * não vai terminar. Na sequência real nada de turno aparece entre o "/compact" cru e o boundary (eco, stdout, resumo
+   * e caveat não contam). O aviso entra logo antes do evento que provou a interrupção.
+   */
+  function interrompeCompactacao(estado, agente, ep) {
+    if (estado.compactandoEp === null) return;
+    estado.compactandoEp = null;
+    empurraAviso(estado, agente, { ep: ep - 0.0005, text: AVISO_COMPACTACAO_INTERROMPIDA, sistema: 'compactacao' });
+  }
+
+  /** Início da compactação. Não duplica enquanto uma estiver em andamento (e recente). */
+  function inicioCompactacao(estado, agente, ep) {
+    if (estado.compactandoEp !== null) {
+      if (ep - estado.compactandoEp < PRAZO_COMPACTACAO_S) return;
+      interrompeCompactacao(estado, agente, ep); // a anterior nunca terminou: fecha antes de abrir a nova
+    }
+    estado.compactandoEp = ep;
+    empurraAviso(estado, agente, { ep, text: AVISO_COMPACTANDO, sistema: 'compactacao' });
+  }
+
+  /**
+   * Saída do terminal que pertence ao /compact: some como "resultado do comando". Só uma falha vira aviso.
+   * Decisão de robustez: o dono é quem ficaria no escuro se a compactação desse erro, então stderr (sempre) e
+   * stdout que cheire a erro (logo após o eco do /compact) viram "Não consegui compactar..." com a primeira
+   * linha do erro, e a compactação deixa de estar "em andamento". O sucesso não gera nada aqui: quem diz
+   * "Voltei" é o compact_boundary, que é o sinal estrutural (o texto do stdout muda entre versões).
+   */
+  function saidaDeCompactacao(estado, agente, ep, saida, texto) {
+    const limpo = String(texto).replace(ANSI, '').trim();
+    const falha = saida === 'stderr' || (!/^Compacted\b/.test(limpo) && FALHA_COMPACT.test(limpo));
+    estado.ecoCompact = false;
+    if (!falha) return;
+    const linha = (limpo.split('\n').find((l) => l.trim()) || '').trim().slice(0, 300) || 'o terminal não explicou o motivo';
+    estado.compactandoEp = null;
+    empurraAviso(estado, agente, { ep, text: avisoFalhaCompactacao(linha), sistema: 'compactacao' });
+  }
+
+  /** compact_boundary: a compactação terminou (manual ou automática). Garante o aviso de início antes do de fim. */
+  function fimCompactacao(estado, agente, ep) {
+    if (estado.compactandoEp === null) {
+      // Sem início (compactação automática, ou versão que só grava o eco depois): sintetiza o início logo antes.
+      empurraAviso(estado, agente, { ep: ep - 0.001, text: AVISO_COMPACTANDO, sistema: 'compactacao' });
+    }
+    estado.compactandoEp = null;
+    estado.fimCompactEp = ep;
+    empurraAviso(estado, agente, { ep, text: AVISO_COMPACTADA, sistema: 'compactacao' });
+  }
+
   function processaLinha(estado, agente, linha) {
     // Pré-filtro barato: a maioria das linhas (tool_result gigantes, thinking) não interessa.
-    if (!/"type"\s*:\s*"(?:user|assistant|attachment|queue-operation)"/.test(linha)) return;
+    // A linha system do compact_boundary também passa (é o sinal de fim da compactação).
+    if (!/"type"\s*:\s*"(?:user|assistant|attachment|queue-operation)"/.test(linha) && !linha.includes('"compact_boundary"')) return;
     // O tool_result do WhatsApp não menciona "whatsapp" (só o tool_use_id), então com envio
     // pendente as linhas de tool_result também passam. Sem pendentes, o filtro continua barato.
     const resultadoPendente = (estado.waPendentes.size > 0 || estado.trilhaPend.size > 0) && linha.includes('"tool_result"');
-    if (!resultadoPendente && !/dgchat|<channel|canal-externo|plataforma|iaclaw-poke|telegram__|__whatsapp_|"name":"(?:Bash|Write|Edit|MultiEdit|NotebookEdit)"/.test(linha)) return;
+    // Com compactação em andamento, qualquer fala da agente passa: é ela que prova que a compactação morreu no
+    // meio (a sessão voltou a responder sem compact_boundary). Sem isso, uma resposta em texto puro, sem dgchat
+    // nem ferramenta, era descartada aqui e o "já volto" ficava pendurado até vencer o prazo.
+    const provaInterrupcao = estado.compactandoEp !== null && /"type"\s*:\s*"assistant"/.test(linha);
+    if (!resultadoPendente && !provaInterrupcao && !/dgchat|<channel|canal-externo|plataforma|iaclaw-poke|command-name|local-command-std|compact_boundary|"content"\s*:\s*"\s*\/compact|telegram__|__whatsapp_|"name":"(?:Bash|Write|Edit|MultiEdit|NotebookEdit|AskUserQuestion)"/.test(linha)) return;
 
     let o;
     try { o = JSON.parse(linha); } catch (_) { return; } // linha truncada (transcript sendo escrito) não derruba nada
     if (!o || o.isSidechain === true) return;
+    if (o.isCompactSummary === true) return; // o resumo que o Claude Code injeta depois de compactar: nunca é fala
+    if (o.type === 'system') {
+      if (o.subtype === 'compact_boundary') fimCompactacao(estado, agente, epDe(o.timestamp, estado));
+      return;
+    }
     if (estado.waPendentes.size > 0) descartaPendentesVelhos(estado, agente, o.timestamp);
     const m = o.message || {};
     const fila = o.type === 'attachment' && o.attachment?.type === 'queued_command'
@@ -383,7 +491,44 @@ function criarLeitor({ log, tz, canalTelegram, midia }) {
       let txt = textoDosBlocos(cont).replace(REMINDER, '').trim();
       if (!txt) return;
       if (RETORNO_SISTEMA.test(txt) || txt.includes('STOP BLOQUEADO')) return;
-      if (ECO_COMANDO.test(txt)) return;
+      // Início de uma compactação: o Claude Code grava o "/compact" cru (string pura) em tempo real, na hora em que começa.
+      if (!fila && typeof cont === 'string' && LINHA_COMPACT.test(txt)) {
+        inicioCompactacao(estado, agente, epDe(o.timestamp, estado));
+        return;
+      }
+      if (ECO_COMANDO.test(txt)) {
+        // Eco de comando de barra: o que a pessoa digitou vira fala dela; o que o terminal imprimiu vira
+        // "resultado do comando". O resto (command-message sozinho, caveat) continua escondido.
+        const nome = TAG_NOME_COMANDO.exec(txt);
+        if (nome && !fila) {
+          const n = nome[1].trim();
+          if (n && NOME_COMPACT.test(n)) {
+            // O eco do /compact não é fala do dono. Ele leva o timestamp do INÍCIO da compactação, mas o Claude Code
+            // o grava junto com o fim. Se o início já saiu (linha "/compact" crua) ou se o compact_boundary desta
+            // mesma compactação já passou (eco com ep <= fim), não repete o aviso.
+            const ep = epDe(o.timestamp, estado);
+            estado.ecoCompact = true;
+            if (ep > estado.fimCompactEp) inicioCompactacao(estado, agente, ep);
+            return;
+          }
+          estado.ecoCompact = false;
+          if (n) {
+            const a = TAG_ARGS_COMANDO.exec(txt);
+            const args = a ? a[1].trim() : '';
+            estado.trigger = 'owner';
+            empurra(estado, agente, { ep: epDe(o.timestamp, estado), origin: 'dono', text: `${n.startsWith('/') ? n : `/${n}`}${args ? ` ${args}` : ''}`, caminhos: [], via: 'plataforma', quem: 'pessoa' });
+          }
+          return;
+        }
+        const saida = SAIDA_COMANDO.exec(txt);
+        if (saida && !fila) {
+          const ep = epDe(o.timestamp, estado);
+          // Resultado de /compact: pelo eco anterior, ou pelo texto "Compacted" (versões sem eco).
+          if (estado.ecoCompact || /^Compacted\b/.test(saida[2].replace(ANSI, '').trim())) saidaDeCompactacao(estado, agente, ep, saida[1], saida[2]);
+          else empurraComando(estado, { ep, texto: saida[2], saida: saida[1] });
+        }
+        return;
+      }
       if (txt.startsWith('<plataforma ')) { if (!fila) estado.trigger = 'cron'; return; } // aviso do sistema: o agente que fala depois age por conta própria
       const pk = POKE.exec(txt);
       if (pk) {
@@ -401,7 +546,9 @@ function criarLeitor({ log, tz, canalTelegram, midia }) {
           estado.msgsVistas.add(dg.attrs.msg);
         }
         estado.trigger = 'owner';
-        empurraDono(estado, agente, dg, epDe(o.timestamp, estado));
+        const epDg = epDe(o.timestamp, estado);
+        if (!fila) interrompeCompactacao(estado, agente, epDg);
+        empurraDono(estado, agente, dg, epDg);
         return;
       }
 
@@ -413,7 +560,9 @@ function criarLeitor({ log, tz, canalTelegram, midia }) {
           estado.msgsVistas.add(k);
         }
         estado.trigger = 'owner';
-        empurraDonoWhatsapp(estado, agente, ce, epDe(o.timestamp, estado));
+        const epCe = epDe(o.timestamp, estado);
+        if (!fila) interrompeCompactacao(estado, agente, epCe);
+        empurraDonoWhatsapp(estado, agente, ce, epCe);
         return;
       }
 
@@ -425,20 +574,28 @@ function criarLeitor({ log, tz, canalTelegram, midia }) {
         if (id) estado.msgsVistas.add('tg:' + id);
         estado.trigger = 'owner';
         const ep = epDe(o.timestamp, estado);
+        if (!fila) interrompeCompactacao(estado, agente, ep);
         empurra(estado, agente, { ep, origin: 'dono', text: tg.interno, caminhos: [], via: 'telegram', quem: tg.user });
       }
       return;
     }
 
     if (o.type === 'assistant' && Array.isArray(cont)) {
+      if (cont.length) interrompeCompactacao(estado, agente, epDe(o.timestamp, estado));
       for (const b of cont) {
         if (!b || b.type !== 'tool_use') continue;
         const nome = String(b.name || '');
         const inp = b.input || {};
         const origin = estado.trigger === 'cron' ? 'rotina' : 'agente';
+        if (nome === 'AskUserQuestion') {
+          // Pergunta de escolha: fica no mesmo controle de pendentes (o tool_result tira), mas sem `uso`,
+          // para não aparecer como comando no cartão de permissão. A tela de pergunta lê por perguntaPendente().
+          if (typeof b.id === 'string' && b.id) estado.trilhaPend.set(b.id, { ep: epDe(o.timestamp, estado), perguntaId: b.id, perguntas: descrevePerguntas(inp) });
+          continue;
+        }
         const uso = descreveUso(nome, inp);
         if (uso) {
-          if (typeof b.id === 'string' && b.id) estado.trilhaPend.set(b.id, { ep: epDe(o.timestamp, estado), uso });
+          if (typeof b.id === 'string' && b.id) estado.trilhaPend.set(b.id, { ep: epDe(o.timestamp, estado), uso, id: b.id });
           continue;
         }
         if (nome.endsWith(TOOL_TEXTO) || nome.endsWith(TOOL_ARQUIVO)) {
@@ -475,11 +632,101 @@ function criarLeitor({ log, tz, canalTelegram, midia }) {
     const estado = estados.get(`${slug}|${caminho}`);
     if (!estado || !estado.trilhaPend.size) return null;
     let ultimo = null;
-    for (const p of estado.trilhaPend.values()) if (!ultimo || p.ep >= ultimo.ep) ultimo = p;
-    return ultimo ? { ferramenta: ultimo.uso.ferramenta, titulo: ultimo.uso.titulo, comando: ultimo.uso.comando } : null;
+    for (const p of estado.trilhaPend.values()) if (p.uso && (!ultimo || p.ep >= ultimo.ep)) ultimo = p;
+    return ultimo ? { id: ultimo.id || null, ferramenta: ultimo.uso.ferramenta, titulo: ultimo.uso.titulo, comando: ultimo.uso.comando } : null;
   }
 
-  return { ler, pendente, esquece(caminho, slug) { estados.delete(`${slug}|${caminho}`); } };
+  /**
+   * A pergunta de escolha (AskUserQuestion) mais recente sem resultado: { id, perguntas } ou null.
+   * Devolve null também quando o input veio num formato que não dá para dirigir pelo teclado com segurança.
+   */
+  function perguntaPendente(caminho, slug) {
+    const estado = estados.get(`${slug}|${caminho}`);
+    if (!estado || !estado.trilhaPend.size) return null;
+    let ultimo = null;
+    for (const p of estado.trilhaPend.values()) if (p.perguntaId && (!ultimo || p.ep >= ultimo.ep)) ultimo = p;
+    return ultimo && ultimo.perguntas ? { id: ultimo.perguntaId, perguntas: ultimo.perguntas } : null;
+  }
+
+  return { ler, pendente, perguntaPendente, esquece(caminho, slug) { estados.delete(`${slug}|${caminho}`); } };
 }
 
-module.exports = { parseCanalExterno, desescapa, criarLeitor, criarMontagem, lerIncremental, fmtHoraDia, parseDgchat, parseCanalTelegram, paraHost, paraContainer, textoDosBlocos, ROTULO_EMOJI };
+// ── prova de autoria de uma pendência ────────────────────────────────────────
+const CAUDA_AUTORIA = 4 * 1024 * 1024;
+const ABRE_ENVELOPE = /^<dgchat\b([^>]*)>/;
+const ATTR_GENERICO = /\b([a-z_]+)="([^"]*)"/g;
+const LINHA_DE_INTERESSE = /"type"\s*:\s*"(?:user|assistant|attachment|queue-operation)"/;
+const cacheAutoria = new Map(); // caminho -> { chave, valor }
+
+/** Lê só o envelope que o servidor monta. O corpo da mensagem não é lido: nada do que a pessoa digita vale aqui. */
+function envelopeDoServidor(texto) {
+  const m = ABRE_ENVELOPE.exec(texto);
+  if (!m) return null;
+  const attrs = {};
+  let a;
+  ATTR_GENERICO.lastIndex = 0;
+  while ((a = ATTR_GENERICO.exec(m[1])) !== null) { if (!(a[1] in attrs)) attrs[a[1]] = a[2]; }
+  return attrs.chat && attrs.msg ? attrs : null;
+}
+
+/**
+ * Quem enviou a última mensagem de usuário antes do uso de ferramenta `toolUseId`, lida do transcript que o runner
+ * de fato executou. Devolve o `colaborador_id` do envelope se (e só se): a última mensagem de usuário antes do uso
+ * é um envelope <dgchat> do chat do agente com esse atributo, e nenhuma outra mensagem de usuário (de qualquer
+ * origem) vem depois dela, a não ser a própria (a mesma mensagem reentregue da fila). Dúvida de qualquer tipo
+ * (arquivo ilegível, linha quebrada, id fora da cauda lida, formato novo) devolve null: a pendência é do dono.
+ */
+function provaAutoria(caminho, toolUseId, chatEsperado) {
+  if (!caminho || !toolUseId || !chatEsperado) return null;
+  let st;
+  try { st = fs.statSync(caminho); } catch (_) { return null; }
+  const chave = `${st.size}|${st.mtimeMs}|${toolUseId}|${chatEsperado}`;
+  const guardado = cacheAutoria.get(caminho);
+  if (guardado && guardado.chave === chave) return guardado.valor;
+  let valor = null;
+  try { valor = provaAutoriaSemCache(caminho, st.size, toolUseId, chatEsperado); } catch (_) { valor = null; }
+  cacheAutoria.set(caminho, { chave, valor });
+  return valor;
+}
+
+function provaAutoriaSemCache(caminho, tamanho, toolUseId, chatEsperado) {
+  const ini = Math.max(0, tamanho - CAUDA_AUTORIA);
+  const buf = Buffer.alloc(tamanho - ini);
+  const fd = fs.openSync(caminho, 'r');
+  try { fs.readSync(fd, buf, 0, buf.length, ini); } finally { fs.closeSync(fd); }
+  let linhas = buf.toString('utf8').split('\n');
+  if (ini > 0) linhas = linhas.slice(1); // a primeira linha da cauda pode estar cortada
+  const itens = []; // { uso: true } ou { env }
+  for (let i = 0; i < linhas.length; i++) {
+    const linha = linhas[i];
+    if (!linha.trim() || !LINHA_DE_INTERESSE.test(linha)) continue;
+    let o;
+    try { o = JSON.parse(linha); } catch (_) { return null; }
+    if (!o || o.isSidechain === true) continue;
+    if (o.type === 'assistant') {
+      const c = o.message && o.message.content;
+      if (Array.isArray(c) && c.some((b) => b && b.type === 'tool_use' && b.id === toolUseId)) itens.push({ uso: true });
+      continue;
+    }
+    const fila = (o.type === 'attachment' && o.attachment && o.attachment.type === 'queued_command') || (o.type === 'queue-operation' && o.operation === 'enqueue');
+    if (o.type !== 'user' && !fila) continue;
+    const cont = fila ? (o.type === 'attachment' ? o.attachment.prompt : o.content) : (o.message && o.message.content);
+    // Devolução de ferramenta não é mensagem de ninguém.
+    if (Array.isArray(cont) && cont.length && cont.every((b) => b && b.type === 'tool_result')) continue;
+    const txt = textoDosBlocos(cont).replace(REMINDER, '').trim();
+    const env = o.isMeta === true || o.isCompactSummary === true ? null : envelopeDoServidor(txt);
+    itens.push({ env });
+  }
+  const iUso = itens.findIndex((x) => x.uso);
+  if (iUso < 0) return null;
+  const antes = itens.slice(0, iUso).filter((x) => !x.uso);
+  const ultima = antes[antes.length - 1];
+  if (!ultima || !ultima.env || ultima.env.chat !== chatEsperado || !ultima.env.colaborador_id) return null;
+  for (const x of itens.slice(iUso + 1)) {
+    if (x.uso) continue;
+    if (!x.env || x.env.msg !== ultima.env.msg || x.env.colaborador_id !== ultima.env.colaborador_id) return null;
+  }
+  return ultima.env.colaborador_id;
+}
+
+module.exports = { provaAutoria, parseCanalExterno, desescapa, criarLeitor, criarMontagem, lerIncremental, fmtHoraDia, parseDgchat, parseCanalTelegram, paraHost, paraContainer, textoDosBlocos, ROTULO_EMOJI };

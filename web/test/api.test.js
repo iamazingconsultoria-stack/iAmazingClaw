@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
-const { subirWeb, pastaTemp } = require('./ajuda');
+const { subirWeb, pastaTemp, entregaAoAgente } = require('./ajuda');
 const { criarRunnerFalso } = require('./runner-falso');
 const { montarEnvelope } = require('../lib/conversa');
 
@@ -24,6 +24,7 @@ async function cenario(opRunner, opWeb) {
   fs.mkdirSync(path.join(home, 'out'), { recursive: true });
   fs.writeFileSync(path.join(home, 'uploads', '2026-10-12', 'foto.png'), 'png');
   fs.writeFileSync(path.join(home, 'out', 'relatorio.pdf'), '0123456789');
+  entregaAoAgente(home);
   const agentes = [
     { slug: 'ana', nome: 'Ana', tipo: 'agente', runner: `http://127.0.0.1:${pAna}`, agente_id: 'ana1', chat_id: 'c_ana', avatar: '🌿', cor: '#2f9e5e', provedor: 'claude', modelo: 'sonnet', transcripts_dir: transcripts, home_host: home, home_container: '/home/agente' },
     { slug: 'admin', nome: 'Admin', tipo: 'admin', runner: `http://127.0.0.1:${pAdmin}`, agente_id: 'adm1', chat_id: 'c_admin', avatar: '🛠', provedor: 'claude', modelo: 'opus', transcripts_dir: transcripts, home_host: pastaTemp('home-adm'), home_container: '/opt/iaclaw/admin' },
@@ -49,6 +50,16 @@ test('GET /api/v1/agents: Admin primeiro, formato esperado e voz/microfone falso
     const tts = await s.t.c.post('/api/v1/tts', { json: { text: 'oi', agent_id: 'ana' } });
     assert.equal(tts.status, 503); assert.match(tts.json.erro, /ELEVENLABS_API_KEY/);
     assert.equal((await s.t.c.get('/api/v1/tts/cota')).status, 503);
+  } finally { await s.fechar(); }
+});
+
+test('GET /api/v1/agents: ultima_ts em epoch ms da última mensagem; null (nunca 0) sem conversa', async () => {
+  const s = await cenario();
+  try {
+    const ag = (await s.t.c.get('/api/v1/agents')).json.agentes;
+    const ana = ag.find((x) => x.id === 'ana'), admin = ag.find((x) => x.id === 'admin');
+    assert.ok(Number.isFinite(ana.ultima_ts) && ana.ultima_ts > 1.7e12, `ultima_ts da Ana: ${ana.ultima_ts}`);
+    assert.equal(admin.ultima_ts, null);
   } finally { await s.fechar(); }
 });
 
@@ -180,7 +191,7 @@ test('send: runner fora do ar vira 502 com motivo', async () => {
   } finally { await s.t.fechar(); await s.rAdmin.fechar(); }
 });
 
-test('send: no Admin, "/..." vai cru; em agente comum vai dentro do envelope', async () => {
+test('send: "/compact" vai cru para o Admin e para o agente comum; texto comum vai no envelope', async () => {
   const s = await cenario();
   try {
     await s.t.c.post('/api/v1/agents/admin/send', { json: { text: '/compact' } });
@@ -188,7 +199,8 @@ test('send: no Admin, "/..." vai cru; em agente comum vai dentro do envelope', a
     await s.t.c.post('/api/v1/agents/ana/send', { json: { text: '/compact' } });
     assert.equal(s.rAdmin.rec.inputs[0].text, '/compact');
     assert.match(s.rAdmin.rec.inputs[1].text, /^<dgchat from="pessoa" chat="c_admin"/);
-    assert.match(s.rAna.rec.inputs[0].text, /^<dgchat from="pessoa" chat="c_ana"[^>]*>\/compact<\/dgchat>$/);
+    // Mudou com os comandos de barra: antes só o Admin mandava cru, agora vale para todos (com checagem do catálogo).
+    assert.equal(s.rAna.rec.inputs[0].text, '/compact');
   } finally { await s.fechar(); }
 });
 
@@ -208,7 +220,7 @@ test('messages: pagina pela fixture (limit, before, after) com o formato da tela
   try {
     const todas = (await s.t.c.get('/api/v1/agents/ana/messages')).json;
     assert.equal(todas.ok, true);
-    assert.equal(todas.msgs.length, 9);
+    assert.equal(todas.msgs.length, 10); // inclui o eco "/clear" da fixture, que agora aparece
     assert.equal(todas.mais_antigas, false);
     assert.deepEqual(todas.avisos, []);
     const p1 = (await s.t.c.get('/api/v1/agents/ana/messages?limit=3')).json;
@@ -216,7 +228,7 @@ test('messages: pagina pela fixture (limit, before, after) com o formato da tela
     assert.equal(p1.mais_antigas, true); assert.equal(p1.limit, 3);
     const p2 = (await s.t.c.get(`/api/v1/agents/ana/messages?limit=3&before=${p1.msgs[0].ep}`)).json;
     assert.deepEqual(p2.msgs.map((m) => m.id), todas.msgs.slice(-6, -3).map((m) => m.id));
-    const dep = (await s.t.c.get(`/api/v1/agents/ana/messages?after=${todas.msgs[6].ep}`)).json;
+    const dep = (await s.t.c.get(`/api/v1/agents/ana/messages?after=${todas.msgs[7].ep}`)).json;
     assert.equal(dep.msgs.length, 2);
     assert.equal((await s.t.c.get('/api/v1/agents/ana/messages?limit=0')).status, 400);
     assert.equal((await s.t.c.get('/api/v1/agents/ana/messages?before=abc')).status, 400);
@@ -317,7 +329,7 @@ test('stream SSE: ola, msgs, atividade (ocioso) e msgs novas quando o transcript
     assert.equal(r.eventos[0].dados.agente, 'ana');
     assert.ok('versao_js' in r.eventos[0].dados);
     const primeiro = r.eventos.find((e) => e.event === 'msgs');
-    assert.equal(primeiro.dados.novas.length, 9);
+    assert.equal(primeiro.dados.novas.length, 10);
     assert.ok(Number(primeiro.id) > since, 'o id do evento é o maior ep entregue');
     const ativ = r.eventos.find((e) => e.event === 'atividade');
     assert.equal(ativ.dados.agentes.ana.estado, 'ocioso');
@@ -521,11 +533,68 @@ test('registro: relido quando o mtime muda; sinônimo tokenArquivo; arquivo ause
 test('páginas: / vai para o Admin, /a/<slug> serve a conversa e slug inexistente leva 404 com motivo', async () => {
   const s = await cenario();
   try {
-    assert.equal((await s.t.c.get('/')).headers.location, '/a/admin');
+    // sem cookie, "/" abre o primeiro agente que não é o Admin; com o cookie do último usado, abre esse; cookie de agente que sumiu não quebra
+    assert.equal((await s.t.c.get('/')).headers.location, '/a/ana');
+    assert.equal((await s.t.c.get('/', { headers: { Cookie: 'iaclaw_agente=admin' } })).headers.location, '/a/admin');
+    assert.equal((await s.t.c.get('/', { headers: { Cookie: 'iaclaw_agente=ana' } })).headers.location, '/a/ana');
+    assert.equal((await s.t.c.get('/', { headers: { Cookie: 'iaclaw_agente=fantasma' } })).headers.location, '/a/ana');
+    assert.equal((await s.t.c.get('/', { headers: { Cookie: 'iaclaw_agente=%E0%A4%A' } })).headers.location, '/a/ana');
     const ok = await s.t.c.get('/a/ana');
     assert.equal(ok.status, 200); assert.match(ok.texto, /conversa de teste/);
     const nao = await s.t.c.get('/a/fantasma');
     assert.equal(nao.status, 404); assert.match(nao.texto, /Não existe agente/);
     assert.equal((await s.t.c.get('/api/saude', { semCookie: true })).json.ok, true);
   } finally { await s.fechar(); }
+});
+
+test('avatar por https sai pelo mesmo domínio e sem foto dá 404 explicado', async () => {
+  const s = await cenario();
+  try {
+    const sem = await s.t.c.get('/api/v1/agents/ana/avatar');
+    assert.equal(sem.status, 404); assert.match(sem.json.erro, /não tem foto/);
+  } finally { await s.fechar(); }
+});
+
+test('send: voz:true põe voz="1" no fim dos atributos do envelope; sem voz (ou outro valor) não põe', async () => {
+  const s = await cenario();
+  try {
+    await s.t.c.post('/api/v1/agents/ana/send', { json: { text: 'falado', voz: true } });
+    await s.t.c.post('/api/v1/agents/ana/send', { json: { text: 'escrito' } });
+    await s.t.c.post('/api/v1/agents/ana/send', { json: { text: 'texto da string', voz: 'true' } });
+    await s.t.c.post('/api/v1/agents/ana/send', { json: { text: 'um', voz: 1 } });
+    const [a, b, c, d] = s.rAna.rec.inputs.map((i) => i.text);
+    assert.match(a, /^<dgchat from="pessoa" chat="c_ana" msg="[^"]+" ts="[^"]+" voz="1">falado<\/dgchat>$/);
+    for (const t of [b, c, d]) assert.ok(!t.includes('voz='), t);
+  } finally { await s.fechar(); }
+});
+
+test('send: comando de barra não leva a tag de voz', async () => {
+  const s = await cenario();
+  try {
+    const r = await s.t.c.post('/api/v1/agents/ana/send', { json: { text: '/compact', voz: true } });
+    assert.equal(r.status, 200, r.texto);
+    for (const i of s.rAna.rec.inputs) assert.ok(!i.text.includes('voz='), i.text);
+  } finally { await s.fechar(); }
+});
+
+test('montarEnvelope: voz só com true', () => {
+  const base = { from: 'pessoa', chat: 'c', msg: 'm', ts: 't', text: 'x' };
+  assert.equal(montarEnvelope({ ...base, voz: true }), '<dgchat from="pessoa" chat="c" msg="m" ts="t" voz="1">x</dgchat>');
+  assert.equal(montarEnvelope({ ...base, voz: 'true' }), '<dgchat from="pessoa" chat="c" msg="m" ts="t">x</dgchat>');
+  assert.equal(montarEnvelope(base), '<dgchat from="pessoa" chat="c" msg="m" ts="t">x</dgchat>');
+});
+
+test('upload: se o agente trocou uploads por um atalho, a rota recusa com motivo e nada é gravado fora da casa', async () => {
+  const s = await cenario();
+  const alvo = pastaTemp('alvo-upload');
+  try {
+    fs.rmSync(path.join(s.home, 'uploads'), { recursive: true, force: true });
+    fs.symlinkSync(alvo, path.join(s.home, 'uploads'));
+    const limite = '----teste1234';
+    const r = await s.t.c.post('/api/v1/agents/ana/upload', { corpo: multipart(limite, { enviar: '0' }, 'x.png', Buffer.from([1, 2])), headers: { 'Content-Type': `multipart/form-data; boundary=${limite}` } });
+    assert.equal(r.status, 500);
+    assert.equal(r.json.ok, false);
+    assert.match(r.json.erro, /atalho/);
+    assert.deepEqual(fs.readdirSync(alvo), [], 'nada apareceu no alvo do atalho');
+  } finally { await s.fechar(); fs.rmSync(alvo, { recursive: true, force: true }); }
 });

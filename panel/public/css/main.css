@@ -46,6 +46,9 @@ html[data-tema="escuro"]{
    (a barra do ditado, a faixa de aviso da Conversa, o recado do leitor) ganhava do
    estilo do navegador e aparecia com `hidden` e tudo. */
 [hidden]{display:none!important}
+/* sem fundo no html, o app instalado no iPhone mostrava uma faixa branca no pé */
+html{background:var(--bg);min-height:100%}
+body{min-height:100dvh}
 body{margin:0;background:var(--bg);color:var(--texto);
      font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
      -webkit-font-smoothing:antialiased}
@@ -273,7 +276,8 @@ button,input,select{font:inherit;color:inherit}
   border:1px dashed color-mix(in srgb,var(--erro) 45%,var(--linha))}
 .rotina-topo{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .rotina-nome{font-size:13.5px;font-weight:600;min-width:0}
-.rotina-quando{font-size:12.5px;color:var(--acento1);white-space:nowrap}
+/* agenda longa ("em 13-17/10, às 00:00, 05:00, ...") quebra dentro do cartão em vez de vazar no celular */
+.rotina-quando{font-size:12.5px;color:var(--acento1);white-space:normal;overflow-wrap:anywhere;min-width:0}
 html[data-tema="escuro"] .rotina-quando{color:var(--acento2)}
 .rotina-recado{font-size:12.5px;color:var(--fraco);margin-top:5px;font-style:italic}
 .rotina-desc{font-size:12.5px;color:var(--fraco);margin-top:5px}
@@ -494,7 +498,7 @@ body.menu-aberto .veu{opacity:1;visibility:visible}
    * colunas espremidas numa faixa que rola na horizontal. Num celular isso quer
    * dizer que as colunas da direita (na de Custos, justamente Duração e CUSTO)
    * ficam fora da tela, e ninguém rola uma tabela para o lado sem saber que
-   * existe algo lá. O padrão de construção do Danilo é explícito: sem rolagem
+   * existe algo lá. O padrão de construção do mantenedor é explícito: sem rolagem
    * horizontal, tabela vira cartão.
    *
    * O rótulo de cada campo vem do `data-rot` que o `rotularTabelas()` do
@@ -597,7 +601,7 @@ body.menu-aberto .veu{opacity:1;visibility:visible}
 
 /* ── Texto rico (12/10/2026) ────────────────────────────────────────────────
  * POR QUE: o pensamento do agente chegava como um bloco cru, com asteriscos e
- * crases à mostra, endereço enorme e "- " grudado (Danilo, 12/10). Agora todo
+ * crases à mostra, endereço enorme e "- " grudado (12/10). Agora todo
  * texto livre curto passa por DGMarkdown.rico/ricoLinha (js/markdown.js) e cai
  * aqui. Regra de ouro: nada rola na horizontal em 390 px, então tudo quebra. */
 .rt{white-space:normal;overflow-wrap:anywhere;word-break:break-word;max-width:100%;min-width:0;line-height:1.55}
@@ -623,3 +627,59 @@ html[data-tema="escuro"] .rt-titulo{color:var(--acento2)}
 .bolha .rt{white-space:normal}
 .bolha.de-voce a,.bolha.de-voce .rt-titulo{color:inherit;text-decoration:underline}
 .bolha.de-voce code{background:rgba(255,255,255,.2)}
+
+/* ─── sob a plataforma: a casca da Conversa (web/public/casca.js) assume o menu e o cabeçalho ───
+   Só vale com html.casca, que o casca.js liga. Painel solto não carrega a casca e não passa por aqui.
+   O menu lateral próprio (.lado), o véu, o ☰ e o "← conversa" saem; o cabeçalho do painel (título da
+   aba, Tutorial, selo de saúde) vira uma faixa de título dentro da área de conteúdo. */
+html.casca .lado,html.casca .veu,html.casca .btn-menu,html.casca .btn-voltar{display:none!important}
+html.casca .app{display:block;min-height:0}
+html.casca .principal{min-width:0}
+/* o segundo cabeçalho sai; o selo de estado e a frase da aba vão para a faixa discreta no alto do conteúdo
+   (moveEstadoParaConteudo, js/app.js). O .header escondido guarda só o título e o botão Tutorial da aba. */
+html.casca .header{display:none!important}
+html.casca .faixa-estado{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin:0 0 14px}
+html.casca .faixa-estado .header-sub{flex:1 1 220px;min-width:0;margin:0}
+html.casca .faixa-estado .header-status{flex:0 1 auto;margin-left:auto}
+@media (max-width:860px){
+  html.casca .content{padding-left:14px;padding-right:14px}
+  html.casca .faixa-estado .header-sub{display:block;flex-basis:100%;font-size:13px}
+  html.casca .faixa-estado .header-status{flex:1 1 100%;margin-left:0}
+}
+/* fonte e cor: as da casca (a pilha --fonte do casca.css e a cor do agente, --accent). Sem isto o painel seria roxo e de outra fonte. */
+html.casca body{font-family:var(--fonte)}
+html.casca{--acento1:var(--accent,#2f9e5e);--acento2:color-mix(in srgb,var(--accent,#2f9e5e) 70%,#1d3b8f)}
+/* o Tutorial da aba é o do cabeçalho da casca (que clica neste botão); dois botões iguais confundem */
+html.casca .btn-tutorial-aba{display:none!important}
+
+/* Largura: sob a casca a área de conteúdo usa a tela toda ao lado do menu (o teto de 1280px deixava sobra em monitor largo).
+   O min-width:0 evita que tabela ou código largo empurre a página para os lados; quem precisar rola dentro do próprio bloco. */
+html.casca .content{max-width:none;min-width:0}
+html.casca .principal,html.casca .panel{min-width:0;max-width:100%}
+
+/* ─── sob a plataforma, ENQUANTO a tela abre (html.casca.carregando, posto pelo servidor no HTML) ───
+   O painel nasce escondido: nada do layout antigo (retrato, "--", "carregando a conversa") chega a ser pintado.
+   No lugar fica a marcação do cabeçalho (58px) e, no computador, do menu fixo (240px), com as mesmas medidas
+   e cores do casca.css e do menu-lado.css para não haver salto quando os reais aparecem por cima, e um
+   indicador neutro no meio da área de conteúdo. O app.js tira a classe quando a aba inicial está aberta. */
+html.casca.carregando body{background:#fff}
+html.casca.carregando .principal{visibility:hidden}
+html.casca.carregando body::before{content:"";position:fixed;top:0;left:0;right:0;height:calc(58px + env(safe-area-inset-top));
+  background:#fff;border-bottom:1px solid rgba(0,0,0,.08);box-shadow:0 1px 4px rgba(0,0,0,.08);z-index:18}
+html.casca.carregando .app::after{content:"";position:fixed;top:50%;left:50%;width:28px;height:28px;margin:-14px 0 0 -14px;
+  border:3px solid #dfe5e1;border-top-color:#9aa6a0;border-radius:50%;z-index:19;animation:painel-gira .9s linear infinite}
+@keyframes painel-gira{to{transform:rotate(360deg)}}
+@media (min-width:1100px){
+  html.casca.carregando body::after{content:"";position:fixed;top:0;bottom:0;left:0;width:240px;background:#fff;
+    border-right:1px solid #e1e8e3;z-index:19}
+  html.casca.carregando .app::after{left:calc(50% + 120px)}
+}
+@media (prefers-reduced-motion:reduce){html.casca.carregando .app::after{animation:none}}
+
+/* Falha ao abrir a tela (app.js, falhaNoBoot): a causa e o que fazer aparecem na própria tela. */
+.erro-boot{margin:16px;padding:14px 16px;border:1px solid #e0b4b0;border-left-width:4px;border-radius:10px;background:#fff6f5;
+  color:#5b1a14;font-size:14px;line-height:1.5;overflow-wrap:anywhere}
+.erro-boot b{display:block;margin-bottom:4px;font-size:15px}
+
+/* No iPhone, campo com fonte abaixo de 16px dá zoom quando recebe o foco. Regra: nada dá zoom no app instalado. */
+@media (pointer:coarse){input,textarea,select{font-size:16px!important}}

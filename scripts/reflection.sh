@@ -14,6 +14,11 @@
 #            leve no dia seguinte. Use onde a injecao na sessao viva NAO funciona (kernel
 #            legacy_tiocsti=0 + sem tmux). Custa API 1x/dia (so a consolidacao pede Opus).
 #
+# DIA SEM CONVERSA: se o registro das sessoes foi lido com sucesso e nao ha NENHUMA mensagem do dono
+# no dia, a reflexao e pulada (log + Pulso "ok" + exit 0): acordar o modelo so para dizer "nada
+# aconteceu" custa cache de contexto a toa. Na duvida (leitura falhou, pasta ausente, motor que o
+# thread_log nao le, config antiga sem IACLAW_PROVEDOR) ela roda. IACLAW_REFLECT_SEMPRE=1 forca.
+#
 # Uso:  bash reflection.sh <.iaclaw/config.sh>
 # Roda pelo timer iaclaw-<slug>-reflection.timer.
 
@@ -29,7 +34,8 @@ source "$CONFIG"
 SLUG="$IACLAW_SLUG"
 PLUGIN="${IACLAW_PLUGIN_ROOT:-$IACLAW_WORKSPACE/.iaclaw/plugin}"
 LOG="$IACLAW_WORKSPACE/.iaclaw/logs/reflection.log"
-mkdir -p "$(dirname "$LOG")" 2>/dev/null
+mkdir -p "$(dirname "$LOG")" \
+    || echo "reflection.sh: nao consegui criar a pasta do log $(dirname "$LOG"); a reflexao segue sem registro em arquivo" >&2
 cd "$IACLAW_WORKSPACE" || exit 1
 
 # Pulso: registra ok/erro no ledger (rc final via trap EXIT). Degrada gracioso se a lib
@@ -43,6 +49,7 @@ NAME="${IACLAW_NAME:-a assistente}"
 # virar (senao escreveria o diario do dia errado e a chave de verificacao mudaria). O retrigger
 # passa IACLAW_REFLECT_DATE com a data do 1o disparo.
 TODAY="${IACLAW_REFLECT_DATE:-$(date '+%Y-%m-%d')}"
+# date -d falha com data fora do formato esperado; o `||` cai no dia de hoje.
 DOW=$(date -d "$TODAY" '+%d' 2>/dev/null || date '+%d')
 
 # ─── eco do passado (Module 4): memory_search sobre a working-memory de hoje ────
@@ -115,8 +122,11 @@ fi
 # conversas". E a materia-prima dos objetivos, das tarefas, das crencas e da sugestao de
 # skill. Teto de ~4 KB pra o recado nao virar um livro.
 CONVERSA_BLOCK=""
-CONVERSA=$(IACLAW_REFLECT_DIA="$TODAY" python3 - "$PLUGIN/scripts/_lib" <<'PYCONV' 2>>"$LOG"
-import os, sys
+# A contagem de mensagens do dono (sem LLM) sai por um arquivo a parte, para nao misturar com o texto
+# que vai para o prompt: so um numero quando a leitura foi completa, ou "duvida: <motivo>".
+CONTAGEM_ARQ="$(mktemp 2>/dev/null)" || CONTAGEM_ARQ=""
+CONVERSA=$(IACLAW_REFLECT_DIA="$TODAY" IACLAW_REFLECT_CONTAGEM_ARQ="$CONTAGEM_ARQ" python3 - "$PLUGIN/scripts/_lib" <<'PYCONV' 2>>"$LOG"
+import json, os, sys
 from datetime import datetime, timezone, timedelta
 sys.path.insert(0, sys.argv[1])
 import thread_log
@@ -126,20 +136,97 @@ try:
 except Exception:  # noqa: BLE001  python antigo: -03:00
     tz = timezone(timedelta(hours=-3))
 dia = os.environ["IACLAW_REFLECT_DIA"]
+contagem_arq = os.environ.get("IACLAW_REFLECT_CONTAGEM_ARQ")
+
+
+def informa(texto):
+    if contagem_arq:
+        with open(contagem_arq, "w") as f:
+            f.write(texto + "\n")
+
+
 sd = thread_log.resolve_session_dir()
 if not sd.is_dir():
+    informa(f"duvida: a pasta de sessoes {sd} nao existe")
     sys.exit(0)
 try:
     # A conversa que travou o agente (modo de seguranca) nao volta pela reflexao: este
-    # recado e digitado na sessao viva, e foi um recado assim que travou a Isa de novo.
+    # recado e digitado na sessao viva, e foi um recado assim que travou a agente de referência de novo.
     import quarentena
     regras = quarentena.carregar()
 except Exception as e:  # noqa: BLE001
     print(f"reflexao: nao consegui ler a quarentena ({e}); sigo sem o filtro", file=sys.stderr)
     regras = None
+
+try:
+    inicio_do_dia = datetime.strptime(dia, "%Y-%m-%d").replace(tzinfo=tz).timestamp() - 3600
+except ValueError:
+    inicio_do_dia = None
+# Path.glob engole PermissionError e devolveria lista vazia ("zero mensagens"): lista com scandir.
+try:
+    with os.scandir(sd) as it:
+        todos = sorted((sd / d.name for d in it if d.name.endswith(".jsonl")),
+                       key=lambda q: q.stat().st_mtime, reverse=True)
+except OSError as e:
+    informa(f"duvida: nao consegui listar {sd}: {e}")
+    sys.exit(0)
+cache = {}
+
+
+def leitura_falha(p):
+    """Motivo de o transcript nao ter sido lido por inteiro, ou "". build_thread_log devolve [] se nao
+    abre o arquivo e pula linha JSON invalida; para CONTAR mensagens isso viraria "zero". Unica
+    tolerancia: a ULTIMA linha sem quebra de linha no fim, que e uma escrita em andamento naquele
+    instante (se ela ja terminou com \\n e esta quebrada, e transcript corrompido: duvida)."""
+    try:
+        with open(p, "rb") as f:
+            linhas = f.read().split(b"\n")
+    except OSError as e:
+        return f"nao consegui abrir {p.name} ({e})"
+    for i, l in enumerate(linhas):
+        if not l.strip():
+            continue
+        try:
+            json.loads(l)
+        except ValueError:
+            if i == len(linhas) - 1:  # sem \n no fim: ainda sendo escrita
+                continue
+            return f"linha {i + 1} de {p.name} nao e JSON valido (transcript truncado ou corrompido)"
+    return ""
+
+
+def eventos(p):
+    if p not in cache:
+        cache[p] = thread_log.build_thread_log(str(p), last=0)
+    return cache[p]
+
+
+# Conta as mensagens do dono no dia em TODA sessao mexida desde o comeco do dia (um arquivo
+# parado antes disso nao pode ter fala deste dia). Antes do filtro da quarentena: mensagem
+# bloqueada continua sendo conversa. Data que nao da para ler = duvida, nunca "zero".
+dono_no_dia, duvida = 0, ""
+for p in todos:
+    if inicio_do_dia is not None and p.stat().st_mtime < inicio_do_dia:
+        continue
+    motivo = leitura_falha(p)
+    if motivo:
+        duvida = duvida or motivo
+        continue
+    for e in eventos(p):
+        if e.get("origin") != "owner":
+            continue
+        try:
+            q = datetime.fromisoformat(e["ts"]).replace(tzinfo=timezone.utc).astimezone(tz)
+        except (ValueError, KeyError):
+            duvida = f"mensagem do dono sem data legivel em {p.name}"
+            continue
+        if q.strftime("%Y-%m-%d") == dia:
+            dono_no_dia += 1
+informa(f"duvida: {duvida}" if duvida else str(dono_no_dia))
+
 linhas, vistos = [], set()
-for p in sorted(sd.glob("*.jsonl"), key=lambda q: q.stat().st_mtime, reverse=True)[:5]:
-    for e in thread_log.build_thread_log(str(p), last=0):
+for p in todos[:5]:
+    for e in eventos(p):
         if regras and regras.evento_bloqueado(p.stem, e.get("ts"), e.get("text")):
             continue
         try:
@@ -166,6 +253,7 @@ for _, l in reversed(linhas):  # do fim pro comeco: se nao couber, sobra o mais 
 print("\n".join(reversed(out)))
 PYCONV
 )
+CONVERSA_RC=$?
 if [ -n "$CONVERSA" ]; then
     CONVERSA_BLOCK="
 
@@ -174,6 +262,35 @@ if [ -n "$CONVERSA" ]; then
 ${CONVERSA}"
 else
     echo "[$(date '+%F %T')] reflexao ${TODAY}: nenhuma mensagem no canal hoje (ou transcript ilegivel; ver linhas acima)" >> "$LOG"
+fi
+
+# ─── dia sem conversa com o dono: nao acorda o modelo ─────────────────────────
+# So pula com certeza. Qualquer duvida cai em "reflete" (o custo de uma reflexao a mais e
+# pequeno; o de perder o dia de quem conversou so por um canal que nao li e alto).
+CONTAGEM=""
+[ -n "$CONTAGEM_ARQ" ] && CONTAGEM="$(head -n 1 "$CONTAGEM_ARQ" 2>/dev/null)"
+[ -n "$CONTAGEM_ARQ" ] && rm -f "$CONTAGEM_ARQ"
+if [ "${IACLAW_REFLECT_SEMPRE:-0}" = "1" ]; then
+    echo "[$(date '+%F %T')] reflexao ${TODAY}: IACLAW_REFLECT_SEMPRE=1, reflito mesmo sem conversa com o dono" >> "$LOG"
+elif [ "${IACLAW_PROVEDOR:-}" != "claude" ]; then
+    # So o registro do Claude e lido aqui. Codex (rollout em outra pasta) e config sem IACLAW_PROVEDOR
+    # (agente criado antes da variavel existir; 'iaclaw agente reparar <slug>' regrava) nao tem prova.
+    echo "[$(date '+%F %T')] reflexao ${TODAY}: provedor '${IACLAW_PROVEDOR:-nao informado}'; so pulo o dia sem conversa quando o provedor e 'claude' (leio so o registro dele), entao reflito" >> "$LOG"
+elif [ "$CONVERSA_RC" -ne 0 ]; then
+    echo "[$(date '+%F %T')] reflexao ${TODAY}: a leitura das conversas falhou (codigo ${CONVERSA_RC}, motivo nas linhas acima); sem prova de que o dia foi parado, reflito" >> "$LOG"
+elif [ -z "$CONTAGEM_ARQ" ]; then
+    echo "[$(date '+%F %T')] reflexao ${TODAY}: nao consegui criar o arquivo temporario da contagem de mensagens do dono (mktemp falhou; confira espaco em disco e permissao de /tmp); reflito" >> "$LOG"
+elif [ "$CONTAGEM" = "0" ]; then
+    echo "[$(date '+%F %T')] reflexao ${TODAY}: PULADA, dia sem conversa com o dono (0 mensagens dele no registro das sessoes). Para rodar mesmo assim: IACLAW_REFLECT_SEMPRE=1 bash ${PLUGIN}/scripts/reflection.sh ${CONFIG}" >> "$LOG"
+    # O doctor usa esta lista para nao acusar "reflexao sem escrever diario" nos dias parados.
+    echo "$TODAY" >> "$IACLAW_WORKSPACE/.iaclaw/logs/reflexoes-puladas.txt" \
+        || echo "[$(date '+%F %T')] reflexao ${TODAY}: nao consegui anotar o dia em reflexoes-puladas.txt; o doctor pode estranhar a falta do diario" >> "$LOG"
+    declare -F pulso >/dev/null && pulso ok "dia sem conversa com o dono; reflexão pulada"
+    exit 0
+elif [[ "$CONTAGEM" =~ ^[0-9]+$ ]]; then
+    echo "[$(date '+%F %T')] reflexao ${TODAY}: ${CONTAGEM} mensagem(ns) do dono no dia; reflito" >> "$LOG"
+else
+    echo "[$(date '+%F %T')] reflexao ${TODAY}: contagem de mensagens do dono incerta (${CONTAGEM:-vazia}); reflito" >> "$LOG"
 fi
 
 # ─── passos extras vindos das extensoes instaladas ────────────────────────────
@@ -196,7 +313,7 @@ if [ -d "$EXT_DIR" ]; then
             EXT_BLOCK="${EXT_BLOCK}
 ${n}. ${linha}"
         done < <(grep -vE '^\s*(#|$)' "$f")
-    done < <(find "$EXT_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)
+    done < <(find "$EXT_DIR" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | sort)  # a pasta pode sumir entre o teste acima e a leitura: sem ela, nao ha extensoes
 fi
 
 # ─── prep deterministico: monta o prompt de reflexao (sem chamar claude) ───────
@@ -329,14 +446,15 @@ if [ "$REFLECT_MODE" = "headless" ]; then
     if [ "$RC" -eq 0 ]; then
         echo "[$(date '+%F %T')] reflexao ${TODAY}: restart-fresh pos-consolidacao (teto ${RESTART_THRESHOLD})" >> "$LOG"
         # --ignore-cooldown: o auto-compact do timer pode ter rodado minutos antes e o
-        # cooldown bloqueava o restart noturno (bug visto na Isa em 30/06). A checagem
+        # cooldown bloqueava o restart noturno (bug visto na agente de referência em 30/06). A checagem
         # de ociosidade continua valendo (nao corta conversa tarde da noite).
         IACLAW_COMPACT_MODE=restart python3 "$PLUGIN/scripts/auto-compact.py" \
             --threshold "$RESTART_THRESHOLD" --ignore-cooldown >> "$LOG" 2>&1
     else
         echo "[$(date '+%F %T')] reflexao ${TODAY}: consolidacao FALHOU (exit $RC) — NAO reinicio (preservo a sessao)" >> "$LOG"
         bash "$PLUGIN/scripts/notify-owner.sh" \
-            "⚠️ Reflexao noturna ${TODAY}: consolidacao falhou (exit $RC). Sessao NAO reiniciada. Ver reflection.log." >/dev/null 2>&1 || true
+            "⚠️ Reflexao noturna ${TODAY}: consolidacao falhou (exit $RC). Sessao NAO reiniciada. Ver reflection.log." >/dev/null 2>&1 \
+            || echo "[$(date '+%F %T')] reflexao ${TODAY}: o aviso ao dono NAO saiu (notify-owner.sh falhou)" >> "$LOG"
     fi
     echo "[$(date '+%F %T')] reflexao ${TODAY}: fim (headless)" >> "$LOG"
     exit "$RC"

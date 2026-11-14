@@ -1,0 +1,46 @@
+[Unit]
+Description=IAClaw runner (o processo que é o agente: abre o terminal do Claude/Codex e fala HTTP com o painel)
+After=network.target
+# O runner.json vem de uma montagem somente leitura do host (o agente não o reescreve).
+# Sem ele o agente ainda não foi configurado: a unidade fica quieta em vez de falhar.
+ConditionPathExists=/etc/iaclaw-runner/runner.json
+
+[Service]
+Type=simple
+User=agente
+Environment=HOME=/home/agente
+Environment=RUNNER_AGENT_FILE=/etc/iaclaw-runner/runner.json
+Environment=RUNNER_STATE_FILE=/home/agente/.plataforma/runner-state.json
+Environment=RUNNER_PORT=4300
+Environment=RUNNER_BIND=0.0.0.0
+Environment=RUNNER_LOG=/home/agente/.iaclaw/logs/runner.log
+Environment=RUNNER_TOKEN_FILE=/run/iaclaw/segredos/runner.token
+# Quantas sessões paralelas (cards) podem existir ao mesmo tempo. Sessão que dorme não gasta memória, e o
+# teto de capacidade do runner já barra acordar mais do que a máquina aguenta; por isso o limite é folgado.
+Environment=RUNNER_MAX_SESSOES_EXTRAS=8
+Environment=CLAUDE_CONFIG_DIR=/home/agente/.claude
+Environment=CODEX_HOME=/home/agente/.codex
+# O runner junta esta frase ao aviso de "ainda não fez login" que o dono vê.
+Environment="RUNNER_LOGIN_HINT=Abra o painel do agente e use o botão Entrar com a assinatura."
+# Cofre do agente (chaves de API). O "-" deixa a unidade subir mesmo sem o arquivo.
+EnvironmentFile=-/run/iaclaw/cofre/cofre.env
+# O runner precisa saber QUAIS variáveis vieram do cofre para entregá-las ao agente (as
+# herdadas ele tira). O cofre.env é do root e o runner roda como agente, então um passo
+# como root (o "+") copia só os NOMES para um arquivo legível. O "-" deixa o agente subir
+# se o passo falhar; o motivo fica no journal da unidade.
+Environment=IACLAW_COFRE_ARQUIVO=/run/iaclaw-cofre-nomes
+ExecStartPre=+-/bin/bash /opt/iaclaw/app/scripts/cofre-nomes.sh /run/iaclaw/cofre/cofre.env /run/iaclaw-cofre-nomes
+# Catálogo dos provedores (Claude, Codex). O runner já o acha sozinho por este mesmo
+# caminho; fica explícito para não depender de onde o dist foi parar.
+Environment=IACLAW_CATALOGO=/opt/iaclaw/app/providers/catalogo.json
+# Variáveis que o Claude Code põe no ambiente de quem o chama. Se o runner as herdasse,
+# o claude que ele abre se acharia filho de outra sessão e se comportaria como tal.
+UnsetEnvironment=CLAUDECODE CLAUDE_CODE_SESSION_ID CLAUDE_CODE_CHILD_SESSION CLAUDE_CODE_ENTRYPOINT CLAUDE_CODE_EXECPATH CLAUDE_PID
+WorkingDirectory=/home/agente
+ExecStartPre=/bin/mkdir -p /home/agente/.iaclaw/logs
+ExecStart=/usr/bin/node /opt/iaclaw/app/runner/dist/index.js
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

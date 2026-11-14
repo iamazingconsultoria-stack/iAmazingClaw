@@ -1,0 +1,105 @@
+import type { Sessao } from "../sessao.js";
+import { gravarFila } from "../fila-ocioso.js";
+import { log } from "../logger.js";
+import { ErroDeMotor } from "../provedores/motor.js";
+import { JANELA_DE_PRONTIDAO_MS, PRONTO_APOS_SPAWN_MS, QUIETO_ANTES_DE_DIGITAR_MS } from "./constantes.js";
+
+const MOTIVOS_DE_TELA_BLOQUEADA = ["runner:dialogo-auto-mode", "runner:tela-de-confianca"];
+
+/** Guarda um texto para digitar assim que o agente ficar ocioso. É como uma
+ *  rotina agendada (ou o cliente, numa sessão que estava dormindo) fala com ele
+ *  sem atropelar o turno em andamento. A fila é FIFO: nenhum texto apaga outro. */
+export function enfileirarQuandoOcioso(s: Sessao, texto: string): void {
+  s.marcarAtividade();
+  s.filaQuandoIdle.push({ texto, em: Date.now() });
+  espelharFila(s);
+  log.info(
+    s.a("entrada"),
+    `${texto.length} caracteres enfileirados para quando ficar ocioso (fila: ${s.filaQuandoIdle.length})`,
+  );
+  talvezSoltarFila(s);
+}
+
+/** Solta UM item por vez: o próximo sai no próximo idle, depois que o turno do
+ *  anterior terminar. Soltar a fila toda de uma vez empilharia vários prompts
+ *  no mesmo turno. */
+export function talvezSoltarFila(s: Sessao): void {
+  if (!s.filaQuandoIdle.length || !s.proc || s.soltandoFila) return;
+  const desdeSpawn = Date.now() - s.spawnEm;
+  if (desdeSpawn < JANELA_DE_PRONTIDAO_MS) {
+    const quieto = s.ultimaSaidaEm ? Date.now() - s.ultimaSaidaEm : Infinity;
+    if (desdeSpawn < PRONTO_APOS_SPAWN_MS || quieto < QUIETO_ANTES_DE_DIGITAR_MS) {
+      // O TUI ainda está desenhando: olha de novo daqui a pouco, sem perder a vez.
+      if (!s.reolharFila) {
+        s.reolharFila = setTimeout(() => {
+          s.reolharFila = null;
+          talvezSoltarFila(s);
+        }, 400);
+        s.reolharFila.unref();
+      }
+      return;
+    }
+  }
+  if (s.estado.status !== "idle") return;
+  s.itemEmVoo = s.filaQuandoIdle.shift()!;
+  const texto = s.itemEmVoo.texto;
+  s.soltandoFila = true;
+  if (!s.bloqueioDaFilaLogado) log.info(
+    s.a("entrada"),
+    `soltando os ${texto.length} caracteres enfileirados (agente ocioso; restam ${s.filaQuandoIdle.length} na fila)`,
+  );
+  s.digitarEEnviar(texto, true)
+    .then(() => {
+      s.bloqueioDaFilaLogado = false;
+    })
+    .catch((err) => {
+      // Tela que bloqueia a caixa (aviso do auto mode, confiança de pasta do Codex): nada foi digitado,
+      // então o pedido NÃO pode sumir. Volta para a frente da fila (o `finally` abaixo persiste), a sessão
+      // fica como estava e a fila olha de novo sozinha a cada poucos segundos. É seguro repetir: o primeiro
+      // passo de digitarEEnviar só OLHA a tela. Quando o dono responder o aviso no terminal, sai uma vez.
+      if (err instanceof ErroDeMotor && MOTIVOS_DE_TELA_BLOQUEADA.includes(err.statusReason)) {
+        if (s.itemEmVoo) s.filaQuandoIdle.unshift(s.itemEmVoo);
+        if (!s.bloqueioDaFilaLogado) {
+          s.bloqueioDaFilaLogado = true;
+          log.erro(s.a("entrada"), `${err.message} O pedido continua na fila (${s.filaQuandoIdle.length} pendente(s)) e a fila tenta de novo sozinha`, err.comoResolver);
+        }
+        agendarReintento(s);
+        return;
+      }
+      log.erro(
+        s.a("entrada"),
+        `falhei ao digitar o texto enfileirado: ${err instanceof Error ? err.message : err}`,
+        "reenviar pelo POST /api/agents/:id/input",
+      );
+    })
+    .finally(() => {
+      s.soltandoFila = false;
+      s.itemEmVoo = null;
+      espelharFila(s);
+    });
+}
+
+/** Um único timer de nova tentativa; `cancelarReintentoDaFila` o desarma ao parar a sessão. */
+function agendarReintento(s: Sessao): void {
+  if (s.reintentoDaFila) return;
+  s.reintentoDaFila = setTimeout(() => {
+    s.reintentoDaFila = null;
+    talvezSoltarFila(s);
+  }, s.reintentoTelaBloqueadaMs);
+  s.reintentoDaFila.unref();
+}
+
+export function cancelarReintentoDaFila(s: Sessao): void {
+  if (s.reintentoDaFila) clearTimeout(s.reintentoDaFila);
+  s.reintentoDaFila = null;
+  // A vigia do Enter sem recibo também morre quando a sessão para.
+  if (s.vigiaDoRecibo) clearTimeout(s.vigiaDoRecibo);
+  s.vigiaDoRecibo = null;
+  s.bloqueioDaFilaLogado = false;
+}
+
+/** Grava no disco o que ainda não foi entregue: o item em digitação e a fila. */
+export function espelharFila(s: Sessao): void {
+  const pendentes = s.itemEmVoo ? [s.itemEmVoo, ...s.filaQuandoIdle] : s.filaQuandoIdle;
+  gravarFila(s.arquivoDaFila, pendentes, s.a("fila"));
+}

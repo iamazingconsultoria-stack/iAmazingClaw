@@ -9,7 +9,8 @@ import path from "node:path";
 import { erro, json, lerCorpo } from "../http-util.js";
 import type { GerenteDeSessoes } from "../sessoes.js";
 import type { Sessao } from "../sessao.js";
-import { ErroCatalogo, rotulo, validar } from "./catalogo.js";
+import { ErroCatalogo, rotulo, validar, type Catalogo } from "./catalogo.js";
+import { provedorDoVocabulario } from "./escolha.js";
 import { lerCanais } from "./canais.js";
 import { Conferidor, conferirProvedor } from "./conferido.js";
 import { ErroDeLogin, LoginAssistido } from "./login.js";
@@ -66,6 +67,31 @@ function rotuloSeguro(
   }
 }
 
+function binarioNoPath(nome: string, pathDoAmbiente: string | undefined): boolean {
+  for (const pasta of (pathDoAmbiente ?? "").split(path.delimiter)) {
+    if (!pasta) continue;
+    try {
+      fs.accessSync(path.join(pasta, nome), fs.constants.X_OK);
+      return true;
+    } catch {
+      // não há um executável com esse nome nesta pasta do PATH: segue para a próxima
+    }
+  }
+  return false;
+}
+
+/**
+ * Os provedores que um card novo pode usar neste agente: estão liberados no catálogo e o programa do
+ * provedor está instalado (no PATH do mesmo ambiente com que o agente sobe). Não confere o login
+ * (seria um comando de vários segundos por provedor); se faltar login, criar o card responde
+ * SEM_LOGIN com o que fazer. A ordem é a do catálogo.
+ */
+export function provedoresDisponiveis(cat: Catalogo, pathDoAmbiente: string | undefined): string[] {
+  return Object.entries(cat.provedores)
+    .filter(([id, p]) => p.disponivel && provedorDoVocabulario(id) !== null && binarioNoPath(p.binario, pathDoAmbiente))
+    .map(([id]) => id);
+}
+
 /** Devolve true quando a rota era do provedor (e já respondeu). */
 export async function tratarRotasDeProvedor(
   req: http.IncomingMessage,
@@ -86,6 +112,10 @@ export async function tratarRotasDeProvedor(
     const { escolha, catalogo } = s.lerEscolha();
     const amb = s.ambienteDaEscolha(escolha, catalogo);
     const home = amb.codexHome ?? undefined;
+    // ?fresco=1: sem o cache de 60 s, para quem vai decidir algo a partir do resultado (o Web, antes de deixar um colaborador
+    // conectar conta). O campo `fresco` na resposta é o sinal de que este runner entende o pedido; runner antigo não o manda.
+    const fresco = url.searchParams.get("fresco") === "1";
+    if (fresco) conferidor.invalidar(s.id);
     const conferido = await conferidor.obter(s.id, `${escolha.provedor}|${escolha.auth}`, () =>
       conferirProvedor({
         provedor: escolha.provedor,
@@ -94,6 +124,7 @@ export async function tratarRotasDeProvedor(
         cwd: s.config.cwd,
         codexApiAindaSemLogin: escolha.provedor === "codex" && escolha.auth === "api" && !!home && !fs.existsSync(path.join(home, "auth.json")),
       }),
+      fresco ? 25_000 : undefined,
     );
     const canais =
       s.papel === "principal"
@@ -115,7 +146,9 @@ export async function tratarRotasDeProvedor(
       modelo: escolha.modelo,
       rotulo: rotuloSeguro(catalogo, escolha.provedor, escolha.auth, escolha.modelo, home),
       origem: escolha.origem,
+      disponiveis: provedoresDisponiveis(catalogo, amb.env.PATH ?? process.env.PATH),
       conferido,
+      ...(fresco ? { fresco: true } : {}),
       login: login.visao(s.id),
       ...canais,
     });

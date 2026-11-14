@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Conversa - IAClaw</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#2f9e5e">
@@ -23,9 +23,20 @@ if (navigator.standalone === true ||
 <link rel="icon" href="/icons/icon-192.png">
 <link rel="stylesheet" href="/chat.css">
 <link rel="stylesheet" href="/conversa.css">
+<link rel="stylesheet" href="/login-expirado.css">
+<link rel="stylesheet" href="/conectar-cartoes.css">
+<link rel="stylesheet" href="/modal-login.css">
 <link rel="stylesheet" href="/onboarding.css">
 <link rel="stylesheet" href="/menu-lado.css">
 <link rel="stylesheet" href="/campo-cofre.css">
+<link rel="stylesheet" href="/barra.css">
+<link rel="stylesheet" href="/sigilo.css">
+<link rel="stylesheet" href="/lembretes.css">
+<link rel="stylesheet" href="/foco-tela.css">
+<link rel="stylesheet" href="/sem-zoom.css">
+<link rel="stylesheet" href="/papel.css">
+<script src="/sem-zoom.js"></script>
+<script src="/papel.js"></script>
 </head>
 <body>
 
@@ -46,6 +57,11 @@ if (navigator.standalone === true ||
   <button class="btn" id="btnTutorial" type="button" title="Visita guiada desta tela: o que é cada parte e por que está aqui">Tutorial</button>
   <div class="ferr" id="ferr">
     <div class="tools" id="tools" role="toolbar" aria-label="Ferramentas da conversa">
+      <a id="btnMesa" class="btn" href="/mesa" data-tour="btn-mesa" title="Abrir a Mesa de tarefas" aria-label="Abrir a Mesa de tarefas">📋 <span class="lbl">Mesa</span></a>
+      <a id="btnSessoes" class="btn" href="#" hidden data-tour="btn-sessoes" title="Sessões de trabalho deste agente" aria-label="Abrir as Sessões deste agente">🖥 <span class="lbl">Sessões</span></a>
+      <a id="btnAnon" class="btn" href="/anonimizar" hidden data-tour="btn-anon" title="Documentos anonimizados: abrir a tela de Anonimizar" aria-label="Documentos anonimizados">🕶 <span class="lbl">Documentos anonimizados</span></a>
+      <a id="btnLembretes" class="btn" href="/lembretes" data-tour="btn-lembretes" title="Abrir os lembretes" aria-label="Abrir os lembretes">⏰ <span class="lbl">Lembretes</span></a>
+      <button id="btnNaoLida" class="btn" type="button" data-tour="btn-nao-lida" title="Marcar esta conversa como não lida e voltar à lista de agentes" aria-label="Marcar esta conversa como não lida">✉ <span class="lbl">não lida</span></button>
       <button id="btnLer" class="btn" title="Ler as respostas em voz alta" data-tour="ler">🔊 <span class="lbl">ler</span></button>
       <button id="btnContinua" class="btn" type="button" aria-pressed="false"
               aria-label="Conversa contínua: desligada"
@@ -57,38 +73,13 @@ if (navigator.standalone === true ||
   </div>
 </header>
 
-<div id="overlayMenu"></div>
-<aside id="menu" aria-label="Menu do agente">
-  <button class="fechar" id="btnFechaMenu" aria-label="Fechar o menu">✕</button>
-  <div class="ml-marca" data-tour="gm-marca">
-    <div class="ml-moldura" id="mlMoldura" aria-hidden="true"></div>
-    <div class="ml-nome" id="mlNome">IAClaw</div>
-    <div class="ml-sub" id="mlSub"></div>
-    <button type="button" class="gm-tut" id="gmTutorial" title="Visita guiada: o que é cada parte e por que está aqui">Tutorial</button>
-    <div class="ml-troca" id="mlTroca" data-tour="agentes" hidden>
-      <button type="button" id="mlTrocaBtn" aria-haspopup="true" aria-expanded="false"><span>trocar de agente</span><span class="ml-seta" aria-hidden="true">▾</span></button>
-      <div class="ml-lista" id="mlLista" role="menu"></div>
-    </div>
-  </div>
-  <nav class="ml-tabs" id="mlTabs" aria-label="Páginas do agente">
-    <div data-tour="gm-conversa"><button type="button" class="ml-tab ativo" id="gmIrConversa" aria-current="page"><span class="ml-ico" aria-hidden="true">◔</span>Conversa</button></div>
-    <div id="mlPainel" data-tour="gm-painel" hidden></div>
-  </nav>
-  <section class="ml-config" id="mlConfig" data-tour="gm-config" aria-label="Configurações">
-    <h3>Configurações</h3>
-    <button type="button" class="ml-tab" id="mlInstalar"><span class="ml-ico" aria-hidden="true">⤓</span><span class="ml-tx">Instalar o app<small id="mlInstalarSub"></small></span></button>
-    <p class="ml-ajuda" id="mlInstalarAjuda" role="status" hidden></p>
-  </section>
-  <div class="pe">
-    <div class="conta">
-      <form method="post" action="/sair" id="formSair"><button type="submit" class="sair">Sair</button></form>
-    </div>
-  </div>
-</aside>
+<!-- O menu vem da marcação da casca (casca.js, MARCACAO_MENU): uma fonte só para todas as telas -->
+<div id="menuPonto"></div>
 
 <div id="chat" data-tour="thread"><div class="wrap" id="wrap"></div>
   <section id="loginCartao" class="lc" role="region" aria-label="Conectar a sua conta" tabindex="-1" hidden></section>
-  <section id="permCartao" class="pc" role="alertdialog" aria-live="assertive" aria-label="Permissão pedida pelo agente" tabindex="-1" hidden></section></div>
+  <section id="permCartao" class="pc" role="alertdialog" aria-live="assertive" aria-label="Permissão pedida pelo agente" tabindex="-1" hidden></section>
+  <section id="perguntaCartao" class="pc pq" role="alertdialog" aria-live="polite" aria-label="Pergunta de escolha do agente" tabindex="-1" hidden></section></div>
 
 <aside id="alertasMensagem" data-tour="alertas" aria-label="Entregas e pedidos não vistos" hidden>
   <div id="alertasPilha"></div>
@@ -98,13 +89,47 @@ if (navigator.standalone === true ||
         title="Ir para a mensagem mais nova" hidden>↓<span
         id="fimNovas" class="fimnovas" hidden></span></button>
 
+<div id="faixaReinicio" role="status" aria-live="polite" hidden><span class="rico" aria-hidden="true">↻</span><span class="rtxt"></span></div>
+<dialog id="dlgReinicio" aria-labelledby="dlgReinicioTit" aria-describedby="dlgReinicioTxt">
+  <h2 id="dlgReinicioTit">Reiniciar a sessão?</h2>
+  <p id="dlgReinicioTxt">Isto reinicia o processo do agente quando ele travar. A conversa continua de onde estava.</p>
+  <div class="dacoes"><button type="button" id="dlgReinicioNao">Cancelar</button><button type="button" class="perigo" id="dlgReinicioSim">Reiniciar</button></div>
+</dialog>
+<dialog id="dlgLoginExpirado" class="le" role="dialog" aria-modal="true" aria-labelledby="leTit" aria-describedby="leTxt">
+  <h2 id="leTit"></h2>
+  <p id="leTxt"></p>
+  <div id="leCartao"></div>
+  <p id="leErro" role="alert" hidden></p>
+  <p id="leEstado" role="status" aria-live="polite" hidden></p>
+  <p class="le-conectar" id="leConectar"><a href="/conectar">Abrir a página Conectar conta</a></p>
+  <div class="le-acoes">
+    <button type="button" id="lePrimario" class="le-primario"></button>
+    <button type="button" id="leSecundario" class="le-secundario"></button>
+    <button type="button" id="leAgoraNao" class="le-link"></button>
+  </div>
+</dialog>
+<dialog id="dlgModalLogin" class="cn-escopo" role="dialog" aria-modal="true" aria-labelledby="mlTit" aria-describedby="mlIntro">
+  <div id="mlLogin">
+    <h2 id="mlTit"></h2>
+    <p id="mlIntro"></p>
+    <div id="mlCartoes" class="ml-cartoes"></div>
+    <div class="ml-acoes"><button type="button" id="mlDepois" class="ml-link"></button><button type="button" id="mlNunca" class="ml-link"></button></div>
+  </div>
+  <div id="mlFim" hidden>
+    <h2 id="mlTitFim"></h2>
+    <p id="mlAgora"></p>
+    <ul id="mlItens" class="ml-itens"></ul>
+    <div id="mlVideo"></div>
+    <div class="ml-acoes"><button type="button" id="mlComecar" class="ml-primario"></button></div>
+  </div>
+</dialog>
 <div class="faixa" id="faixaErro"><span class="txt"></span>
   <button class="x" aria-label="Fechar aviso">✕</button></div>
 <div class="faixa" id="faixaAviso"><span class="txt"></span>
   <button class="x" aria-label="Fechar aviso">✕</button></div>
 <div class="faixa" id="faixaAudio" aria-live="polite"><span class="txt"></span></div>
 
-<div id="atividade" hidden data-tour="atividade"><i class="atv-ponto" aria-hidden="true"></i><span class="atv-txt"><span class="atv-nome"></span><span class="atv-sep"> · </span><span class="atv-acao"></span></span></div>
+<div id="atividade" hidden data-tour="atividade"><span class="atv-pts" aria-hidden="true"><i></i><i></i><i></i></span><span class="atv-txt"><span class="atv-nome"></span><span class="atv-sep"> · </span><span class="atv-acao"></span></span></div>
 
 <div class="barra" data-tour="barra">
   <div id="anexoChip" hidden><div id="anexoLista" role="list" aria-label="Anexos desta mensagem"></div><div id="anexoInfo" aria-live="polite"></div></div>
@@ -118,6 +143,8 @@ if (navigator.standalone === true ||
     <button id="btnMic" aria-label="Gravar áudio" data-tour="mic">🎤</button>
     <button id="btnEnviar" aria-label="Enviar">➤</button>
   </div>
+  <!-- celular: fileira das agentes no lugar do respiro em branco do rodapé; o conversa.js preenche -->
+  <nav id="trocaBaixo" class="troca-baixo" aria-label="Trocar de agente" data-tour="troca-baixo"></nav>
 </div>
 
 <audio id="player" preload="auto" playsinline></audio>
@@ -138,12 +165,27 @@ if (navigator.standalone === true ||
 </section>
 <script src="/midias-cache.js"></script>
 <script src="/login-cartao.js"></script>
+<script src="/login-expirado.js"></script>
+<script src="/provedores.js"></script>
+<script src="/conectar-puro.js"></script>
+<script src="/conectar-cartoes.js"></script>
+<script src="/modal-login.js"></script>
 <script src="/trilha-tela.js"></script>
 <script src="/rolagem.js"></script>
+<script src="/conversa-puro.js"></script>
 <script src="/tour.js"></script>
 <script src="/menu-lado.js"></script>
+<script src="/casca.js"></script>
+<script>window.DGCasca.injetaMenu("menuPonto");</script>
 <script src="/onboarding.js"></script>
 <script src="/campo-cofre.js"></script>
+<script src="/barra.js"></script>
+<script src="/sigilo.js"></script>
+<script src="/lembretes-faixa.js"></script>
+<script src="/atualizacao-faixa.js"></script>
+<script src="/ronda-comum.js"></script>
+<script src="/seguranca-resumo.js"></script>
+<script src="/foco-tela.js"></script>
 <script src="/conversa.js"></script>
 <script>
 /* Teclado do iPhone (o teclado, a barra de sugestões ou a de preenchimento
