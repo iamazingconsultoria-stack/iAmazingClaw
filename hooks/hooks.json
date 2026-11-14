@@ -1,5 +1,5 @@
 {
-  "description": "IAClaw — hooks de plugin do MODO SERVIDOR (v0.1): recall por palavra-chave, registro do fio do Telegram e re-injecao pos-compactacao. O dispatch.ts garante que eles SO agem dentro de um workspace IAClaw servidor (Linux) — em qualquer outra sessao/SO saem em silencio. O modo LOCAL nao usa estes hooks: registra os proprios no .claude/settings.json do workspace do agente. O quadro de avisos da equipe (avisos.py) tem entrada propria, com timeout proprio, pra nao comer os 8 s do recall.",
+  "description": "IAClaw — hooks de plugin do MODO SERVIDOR (v0.1): recall por palavra-chave, registro do fio do Telegram e re-injecao pos-compactacao. O dispatch.ts garante que eles SO agem dentro de um workspace IAClaw servidor (Linux) — em qualquer outra sessao/SO saem em silencio. O modo LOCAL nao usa estes hooks: registra os proprios no .claude/settings.json do workspace do agente. O quadro de avisos da equipe (avisos.py, le o retrato local gravado pelo IAClaw Web, sem rede) tem entrada propria, com timeout proprio, pra nao comer os 8 s do recall.",
   "hooks": {
     "UserPromptSubmit": [
       {

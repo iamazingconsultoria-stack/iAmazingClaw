@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
+import os from "node:os";
 import {
   dormir, abrirServidorDeHooks, chaveFalsa, chaveFalsaOpenai, esperarAte, lerLinhasJson, lerTexto, logarClaude, prepararAmbiente,
 } from "./apoio-teste.js";
@@ -122,20 +122,20 @@ test("digitar e enviar: o Enter vira turno pelo recibo do hook, e a sessão volt
 });
 
 /** Sobe a sessão com o gatilho do Stop perdido num prazo curto; devolve o hook falso e um escritor de transcript. */
-async function novaComRedeCurta(prazoMs: number) {
+async function novaComRedeCurta(prazoMs: number, opcoes: Record<string, unknown> = {}) {
   logarClaude(amb);
-  const { s, pasta, hooks } = await nova({}, { quietoParaOlharTranscriptMs: prazoMs });
+  const { s, pasta, hooks, id } = await nova({}, { quietoParaOlharTranscriptMs: prazoMs, ...opcoes });
   await s.subir("nova");
   await esperarAte(() => s.estado.status === "idle", 8_000);
   const settings = JSON.parse(fs.readFileSync(path.join(pasta, "runner-hooks", `${s.id}.settings.json`), "utf8"));
   const nonce: string = settings.hooks.Stop[0].hooks[0].command.match(/--nonce ([0-9a-f]+)/)[1];
-  const hook = (event: string) => s.receberHook({ agentId: s.id, event, nonce });
+  const hook = (event: string, extra: Record<string, unknown> = {}) => s.receberHook({ agentId: s.id, event, nonce, ...extra });
   const arquivo = path.join(process.env.CLAUDE_CONFIG_DIR?.trim() || path.join(os.homedir(), ".claude"), "projects", "proj-teste", `${s.estado.sessionId}.jsonl`);
   fs.mkdirSync(path.dirname(arquivo), { recursive: true });
   /** Grava o transcript; `em` é o deslocamento em ms em relação a agora. */
   const transcript = (linhas: Array<[Record<string, unknown>, number]>) =>
     fs.writeFileSync(arquivo, linhas.map(([o, em]) => JSON.stringify({ ...o, timestamp: new Date(Date.now() + em).toISOString() })).join("\n") + "\n");
-  return { s, hooks, hook, transcript };
+  return { s, hooks, hook, transcript, id };
 }
 const FIM_DO_TURNO = { type: "system", subtype: "turn_duration" };
 
@@ -180,6 +180,86 @@ test("Stop perdido: waiting_input mudo não muda, mesmo com o fim do turno no tr
   assert.equal(s.estado.status, "waiting_input");
   await dormir(2_000);
   assert.equal(s.estado.status, "waiting_input");
+});
+
+test("AskUserQuestion: PreToolUse vira waiting_input/pergunta, a resposta (PostToolUse) volta a working e zera o motivo", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  const settings = JSON.parse(fs.readFileSync(path.join(amb.estado, s.id, "runner-hooks", `${s.id}.settings.json`), "utf8"));
+  assert.equal(settings.hooks.PostToolUse[0].matcher, "AskUserQuestion", "só a ferramenta de pergunta dispara o PostToolUse");
+  hook("UserPromptSubmit");
+  hook("PreToolUse", { toolName: "AskUserQuestion" });
+  assert.equal(s.estado.status, "waiting_input");
+  assert.equal(s.estado.motivo, "pergunta");
+  hook("Notification");
+  assert.equal(s.estado.motivo, "pergunta", "a permissão não rebaixa a pergunta aberta");
+  hook("PostToolUse", { toolName: "AskUserQuestion" });
+  assert.equal(s.estado.status, "working");
+  assert.equal(s.estado.motivo, null);
+});
+
+test("permissão: Notification põe motivo permissao, e sair de waiting_input limpa o motivo", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  hook("UserPromptSubmit");
+  hook("PreToolUse", { toolName: "Bash" });
+  assert.equal(s.estado.motivo ?? null, null);
+  hook("Notification");
+  assert.equal(s.estado.status, "waiting_input");
+  assert.equal(s.estado.motivo, "permissao");
+  hook("UserPromptSubmit");
+  assert.equal(s.estado.status, "working");
+  assert.equal(s.estado.motivo, null);
+});
+
+test("pergunta dispensada: o Stop sem PostToolUse não deixa o agente preso em waiting_input", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  hook("UserPromptSubmit");
+  hook("PreToolUse", { toolName: "AskUserQuestion" });
+  hook("Stop");
+  assert.equal(s.estado.status, "working", "volta a working e o Stop confirmado leva a idle");
+  assert.equal(s.estado.motivo, null);
+});
+
+test("StopBloqueado depois do Stop cancela o idle agendado", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  hook("UserPromptSubmit");
+  hook("Stop");
+  assert.ok(s.stopPendente, "o Stop agenda o idle");
+  hook("StopBloqueado");
+  assert.equal(s.stopPendente, null, "o idle agendado foi cancelado, então a fila não é solta");
+  assert.equal(s.estado.status, "working");
+  assert.equal(s.estado.statusReason, "hook:Stop devolvido pela trava de resposta");
+  // A recuperação rápida (reenvio pela tool em menos de 6s) termina num Stop que precisa valer.
+  hook("PreToolUse", { toolName: "mcp__dgchat__reply" });
+  hook("Stop");
+  assert.ok(s.stopPendente, "o Stop da recuperação agenda o idle, o agente não fica preso em working");
+});
+
+test("aviso da trava que sobrou (Stop perdido) não engole o Stop da recuperação", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  hook("UserPromptSubmit");
+  hook("StopBloqueado");
+  hook("PreToolUse", { toolName: "mcp__dgchat__reply" });
+  hook("Stop");
+  assert.ok(s.stopPendente, "atividade nova zera o aviso, e o Stop seguinte agenda o idle");
+});
+
+test("StopBloqueado antes do Stop faz o Stop seguinte ser ignorado, uma vez só", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  hook("UserPromptSubmit");
+  hook("StopBloqueado");
+  hook("Stop");
+  assert.equal(s.stopPendente, null, "o Stop do mesmo turno não agenda idle");
+  assert.equal(s.estado.status, "working");
+  hook("Stop");
+  assert.ok(s.stopPendente, "o Stop seguinte, sem novo bloqueio, volta ao normal");
+});
+
+test("Stop normal, sem StopBloqueado, agenda o idle", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  hook("UserPromptSubmit");
+  hook("Stop");
+  assert.ok(s.stopPendente);
+  assert.equal(s.estado.status, "working");
 });
 
 test("modelo escolhido vai em --model (id canônico, também pelo apelido)", async () => {
@@ -372,5 +452,571 @@ test("aviso do modo Bypass: com a chave no settings por spawn o fake não abre o
     assert.equal(s.estado.statusReason, "hook:SessionStart");
   } finally {
     delete process.env.FAKE_AVISO_BYPASS;
+  }
+});
+
+test("auto mode: o settings traz skipAutoPermissionPrompt só no permissionMode auto", async () => {
+  logarClaude(amb);
+  const lerSettings = (pasta: string, id: string) =>
+    JSON.parse(fs.readFileSync(path.join(pasta, "runner-hooks", `${id}.settings.json`), "utf8"));
+  const auto = await nova({ permissionMode: "auto" });
+  await auto.s.subir("nova");
+  assert.equal(lerSettings(auto.pasta, auto.s.id).skipAutoPermissionPrompt, true);
+  for (const modo of ["default", "bypassPermissions"]) {
+    const outro = await nova({ permissionMode: modo });
+    await outro.s.subir("nova");
+    assert.equal("skipAutoPermissionPrompt" in lerSettings(outro.pasta, outro.s.id), false, `modo ${modo}`);
+  }
+});
+
+test("auto mode: com a chave no settings o fake não abre a pergunta e o texto vira turno", async () => {
+  logarClaude(amb);
+  process.env.FAKE_AVISO_AUTO = "1";
+  try {
+    const { s, id } = await nova({ permissionMode: "auto" });
+    await s.subir("nova");
+    await esperarAte(() => s.estado.status === "idle", 8_000, "o SessionStart virar idle");
+    await dormir(400);
+    await s.digitarEEnviar("pedido do card");
+    const prompts = lerLinhasJson(amb.logDosClis).filter((l) => l.modo === "prompt" && l.texto === "pedido do card");
+    assert.ok(prompts.length >= 1, `o prompt chegou ao CLI (sessão ${id})`);
+  } finally {
+    delete process.env.FAKE_AVISO_AUTO;
+  }
+});
+
+test("pergunta do auto mode na tela (sem a chave no settings): NÃO digita o texto e falha com o motivo", async () => {
+  logarClaude(amb);
+  process.env.FAKE_AVISO_AUTO = "1";
+  try {
+    // permissionMode default de propósito: simula runner antigo/settings que falhou, sem a chave.
+    const { s } = await nova({ permissionMode: "default" });
+    await s.subir("nova");
+    await esperarAte(() => s.estado.status === "idle", 8_000, "o SessionStart virar idle");
+    await esperarAte(() => lerLinhasJson(amb.logDosClis).some((l) => l.modo === "aviso-auto"), 5_000, "o fake abrir a pergunta");
+    await dormir(300);
+    const antes = lerLinhasJson(amb.logDosClis).filter((l) => l.modo === "prompt" || l.modo === "tecla-no-aviso").length;
+    await assert.rejects(s.digitarEEnviar("texto que cairia no menu"), /Make auto mode your default permission mode/);
+    await dormir(300);
+    const depois = lerLinhasJson(amb.logDosClis).filter((l) => l.modo === "prompt" || l.modo === "tecla-no-aviso").length;
+    assert.equal(depois, antes, "nenhuma tecla chegou ao CLI");
+    assert.match(lerTexto(amb.logDoRunner), /Make auto mode your default permission mode.*skipAutoPermissionPrompt/s);
+  } finally {
+    delete process.env.FAKE_AVISO_AUTO;
+  }
+});
+
+test("ehDialogoDeAutoMode: reconhece a pergunta aberta, ignora a já respondida e a citação solta", async () => {
+  const { ehDialogoDeAutoMode } = await import("./sessao/telas.js");
+  const dialogo =
+    "\u001b[2JMake\u001b[1Cauto\u001b[1Cmode\u001b[1Cyour default permission mode?\r\nAuto mode lets Claude handle permission prompts.\r\n" +
+    "\u276f Yes, set auto mode as my default permission mode\r\n  No, keep Default\r\n";
+  assert.equal(ehDialogoDeAutoMode(dialogo), true);
+  const depois = dialogo + "\r\n" + "> pronto para o pedido ".repeat(10) + "? for shortcuts";
+  assert.equal(ehDialogoDeAutoMode(depois), false, "pergunta já respondida: o prompt voltou depois dela");
+  // Cenário do Codex: limpeza de tela + prompt curto (menos de 80 caracteres) depois do diálogo.
+  assert.equal(ehDialogoDeAutoMode(dialogo + "\u001b[2J\u001b[H\u276f \r\n? for shortcuts"), false, "limpou a tela e redesenhou um prompt curto");
+  assert.equal(ehDialogoDeAutoMode(dialogo + "\u001b[3J\u001b[H\u276f"), false);
+  assert.equal(ehDialogoDeAutoMode(dialogo + "\u001b[?1049l\r\nvoltou"), false, "saiu da tela alternativa");
+  assert.equal(ehDialogoDeAutoMode(dialogo + "\r\n\u276f"), false, "prompt redesenhado sem limpeza");
+  assert.equal(ehDialogoDeAutoMode("lixo velho\u001b[2J" + dialogo), true, "a limpeza ANTES do diálogo não o esconde");
+  assert.equal(ehDialogoDeAutoMode("o usuário falou em Make auto mode your default permission mode?"), false);
+});
+
+test("fila + pergunta do auto mode: o pedido NÃO some, a sessão NÃO vira errored, um só log por bloqueio; ao fechar o aviso entrega uma vez", async () => {
+  logarClaude(amb);
+  process.env.FAKE_AVISO_AUTO = "1";
+  try {
+    const { s } = await nova({ permissionMode: "default" }, { reintentoTelaBloqueadaMs: 300 });
+    await s.subir("nova");
+    await esperarAte(() => lerLinhasJson(amb.logDosClis).some((l) => l.modo === "aviso-auto"), 5_000, "o fake abrir a pergunta");
+    const teclas = () => lerLinhasJson(amb.logDosClis).filter((l) => l.modo === "prompt" || l.modo === "tecla-no-aviso").length;
+    const marca = teclas();
+    const pedido = "pedido do card que não pode se perder";
+    const logAntes = lerTexto(amb.logDoRunner).length;
+    s.enfileirarQuandoOcioso(pedido);
+    await esperarAte(() => s.bloqueioDaFilaLogado, 15_000, "a fila reconhecer o bloqueio");
+    await dormir(2_000); // várias rodadas de nova tentativa
+    assert.notEqual(s.estado.status, "errored");
+    assert.deepEqual(s.filaQuandoIdle.map((i) => i.texto), [pedido]);
+    const noDisco = JSON.parse(fs.readFileSync(s.arquivoDaFila, "utf8"));
+    assert.deepEqual(noDisco.itens.map((i: { texto: string }) => i.texto), [pedido]);
+    assert.equal(teclas(), marca, "nenhuma tecla chegou ao CLI");
+    const novoLog = lerTexto(amb.logDoRunner).slice(logAntes);
+    assert.equal((novoLog.match(/Make auto mode your default permission mode/g) ?? []).length, 1, "um só log de erro por bloqueio");
+    assert.match(novoLog, /responder o aviso no terminal do agente.*Não reenvie/s);
+
+    // O dono responde o aviso no terminal: o pedido sai uma vez só e a fila esvazia.
+    s.escrever("2");
+    const entregues = () => lerLinhasJson(amb.logDosClis).filter((l) => l.modo === "prompt" && l.texto === pedido).length;
+    await esperarAte(() => entregues() === 1, 15_000, "o pedido ser entregue depois que o aviso sumiu");
+    await esperarAte(() => s.filaQuandoIdle.length === 0 && !s.itemEmVoo, 5_000);
+    await dormir(1_000);
+    assert.equal(entregues(), 1, "entregue uma vez só");
+    assert.equal(fs.existsSync(s.arquivoDaFila), false, "a fila persistida esvaziou");
+  } finally {
+    delete process.env.FAKE_AVISO_AUTO;
+  }
+});
+
+test("fila + pergunta do auto mode: parar a sessão cancela o timer de nova tentativa", async () => {
+  logarClaude(amb);
+  process.env.FAKE_AVISO_AUTO = "1";
+  try {
+    const { s } = await nova({ permissionMode: "default" }, { reintentoTelaBloqueadaMs: 300 });
+    await s.subir("nova");
+    await esperarAte(() => lerLinhasJson(amb.logDosClis).some((l) => l.modo === "aviso-auto"), 5_000);
+    s.enfileirarQuandoOcioso("pedido que fica guardado");
+    await esperarAte(() => s.bloqueioDaFilaLogado, 15_000, "a fila reconhecer o bloqueio");
+    await s.pararEEsperar("fim do teste");
+    assert.equal(s.reintentoDaFila, null, "sem timer pendente");
+    assert.equal(s.filaQuandoIdle.length, 1, "o pedido continua guardado");
+  } finally {
+    delete process.env.FAKE_AVISO_AUTO;
+  }
+});
+
+test("fila sem a pergunta do auto mode (chave no settings): o pedido enfileirado é entregue normalmente", async () => {
+  logarClaude(amb);
+  process.env.FAKE_AVISO_AUTO = "1";
+  try {
+    const { s } = await nova({ permissionMode: "auto" });
+    await s.subir("nova");
+    s.enfileirarQuandoOcioso("pedido entregue pela fila");
+    await esperarAte(
+      () => lerLinhasJson(amb.logDosClis).some((l) => l.modo === "prompt" && l.texto === "pedido entregue pela fila"),
+      15_000,
+      "o pedido chegar ao CLI",
+    );
+    await esperarAte(() => s.filaQuandoIdle.length === 0 && !s.itemEmVoo, 5_000);
+    assert.notEqual(s.estado.status, "errored");
+  } finally {
+    delete process.env.FAKE_AVISO_AUTO;
+  }
+});
+
+// --- recibo do Enter: sinais de processamento sem UserPromptSubmit ------------------------------------
+
+test("recibo: só o PreCompact conta (e só para comando de barra); PreToolUse e UserPromptSubmit não mexem nele", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  const base = s.compactsIniciados;
+  hook("UserPromptSubmit");
+  hook("PreToolUse", { toolName: "Bash" });
+  assert.equal(s.compactsIniciados, base);
+  hook("PreCompact");
+  assert.equal(s.compactsIniciados, base + 1);
+});
+
+test("recibo: esperarRecibo aceita PreCompact só quando é comando de barra; PreToolUse nunca vale", async () => {
+  const { esperarRecibo } = await import("./sessao/digitacao.js");
+  const falso = (extra: Record<string, unknown> = {}) =>
+    ({ hooksVivos: true, motor: { reciboPorRollout: false }, promptsAceitos: 0, compactsIniciados: 0, ...extra }) as never;
+  const mexer = (s: unknown, campo: string) => setTimeout(() => ((s as Record<string, number>)[campo] += 1), 150);
+
+  const compact = falso();
+  const espera1 = esperarRecibo(compact, 0, 2_000, 0);
+  mexer(compact, "compactsIniciados");
+  assert.equal(await espera1, true, "PreCompact depois do Enter de um /comando vale como recibo");
+
+  const textoComum = falso();
+  const espera2 = esperarRecibo(textoComum, 0, 500);
+  mexer(textoComum, "compactsIniciados");
+  assert.equal(await espera2, false, "para texto comum o PreCompact não vale");
+
+  assert.equal(await esperarRecibo(falso({ compactsIniciados: 5 }), 0, 300, 5), false, "PreCompact ANTERIOR ao Enter não vale");
+  assert.equal(await esperarRecibo(falso(), 0, 300), false, "texto preso: nenhum recibo");
+
+  const aceito = falso();
+  const espera3 = esperarRecibo(aceito, 0, 2_000);
+  mexer(aceito, "promptsAceitos");
+  assert.equal(await espera3, true, "UserPromptSubmit continua sendo o recibo normal");
+});
+
+const ERRO_SEM_RECIBO = /digitei (\d) Enters e nenhum abriu turno/;
+const PASSOS_CURTOS = { reciboVigiaPassosMs: [150, 150] };
+
+test("recibo: turno anterior emitindo PreToolUse com a mensagem presa NÃO esconde o erro; o 2º Enter que entrega confirma", async () => {
+  logarClaude(amb);
+  const { enviarComRecibo } = await import("./sessao/digitacao.js");
+  const { s } = await nova({}, { ...PASSOS_CURTOS });
+  await s.subir("nova");
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  const nonce = s.nonce ?? undefined;
+  const hook = (event: string, extra: Record<string, unknown> = {}) => s.receberHook({ agentId: s.id, event, nonce, ...extra });
+  const original = s.escrever.bind(s);
+  const enters: string[] = [];
+  const trocar = (f: (t: string) => void) => { (s as unknown as { escrever: (t: string) => void }).escrever = f; };
+  try {
+    // Mensagem presa: os Enters são engolidos e um turno ANTERIOR segue emitindo PreToolUse.
+    trocar((t) => { enters.push(t); });
+    const ticker = setInterval(() => hook("PreToolUse", { toolName: "Bash" }), 300);
+    const marca = lerTexto(amb.logDoRunner).length;
+    await enviarComRecibo(s);
+    assert.equal(enters.length, 3, "os 3 Enters normais saíram e a função já voltou");
+    assert.match(lerTexto(amb.logDoRunner).slice(marca), /continuo tentando em segundo plano/);
+    await esperarAte(() => ERRO_SEM_RECIBO.test(lerTexto(amb.logDoRunner).slice(marca)), 5_000, "o erro final da vigia");
+    clearInterval(ticker);
+    assert.match(lerTexto(amb.logDoRunner).slice(marca), /digitei 5 Enters e nenhum abriu turno/);
+
+    // O 2º Enter entrega: o UserPromptSubmit chega depois dele e o runner para por aí.
+    enters.length = 0;
+    trocar((t) => { enters.push(t); if (enters.length === 2) hook("UserPromptSubmit"); });
+    const marca2 = lerTexto(amb.logDoRunner).length;
+    await enviarComRecibo(s);
+    assert.equal(enters.length, 2);
+    assert.doesNotMatch(lerTexto(amb.logDoRunner).slice(marca2), ERRO_SEM_RECIBO);
+  } finally {
+    trocar(original);
+  }
+});
+
+test("recibo atrasado: o turno só abre no 4º Enter, a vigia loga 'abriu atrasado' e não dá o ERRO", async () => {
+  logarClaude(amb);
+  const { enviarComRecibo } = await import("./sessao/digitacao.js");
+  const { s } = await nova({}, { ...PASSOS_CURTOS });
+  await s.subir("nova");
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  const original = s.escrever.bind(s);
+  const enters: string[] = [];
+  const trocar = (f: (t: string) => void) => { (s as unknown as { escrever: (t: string) => void }).escrever = f; };
+  try {
+    trocar((t) => {
+      enters.push(t);
+      if (enters.length === 4) s.receberHook({ agentId: s.id, event: "UserPromptSubmit", nonce: s.nonce ?? undefined });
+    });
+    const marca = lerTexto(amb.logDoRunner).length;
+    await enviarComRecibo(s);
+    await esperarAte(() => /abriu atrasado/.test(lerTexto(amb.logDoRunner).slice(marca)), 5_000, "o log do turno atrasado");
+    // A sessão fica em working depois do hook e o 5º passo não bate mais nada.
+    await new Promise((r) => setTimeout(r, 500));
+    assert.equal(enters.length, 4, "3 normais + 1 atrasado");
+    assert.match(lerTexto(amb.logDoRunner).slice(marca), /o Enter atrasado 4\/5/);
+    assert.doesNotMatch(lerTexto(amb.logDoRunner).slice(marca), ERRO_SEM_RECIBO);
+  } finally {
+    trocar(original);
+  }
+});
+
+test("recibo atrasado: o recibo chega sozinho logo depois do 3º Enter, sem Enter extra e sem ERRO", async () => {
+  logarClaude(amb);
+  const { enviarComRecibo } = await import("./sessao/digitacao.js");
+  const { s } = await nova({}, { ...PASSOS_CURTOS });
+  await s.subir("nova");
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  const original = s.escrever.bind(s);
+  const enters: string[] = [];
+  const trocar = (f: (t: string) => void) => { (s as unknown as { escrever: (t: string) => void }).escrever = f; };
+  try {
+    trocar((t) => {
+      enters.push(t);
+      // Aceita 80ms depois da janela do 3º Enter (reciboMs), sozinho.
+      if (enters.length === 3) setTimeout(() => s.receberHook({ agentId: s.id, event: "UserPromptSubmit", nonce: s.nonce ?? undefined }), s.motor.reciboMs + 80);
+    });
+    const marca = lerTexto(amb.logDoRunner).length;
+    await enviarComRecibo(s);
+    await esperarAte(() => /abriu atrasado/.test(lerTexto(amb.logDoRunner).slice(marca)), 5_000, "o log do turno atrasado");
+    assert.equal(enters.length, 3, "nenhum Enter a mais");
+    assert.doesNotMatch(lerTexto(amb.logDoRunner).slice(marca), ERRO_SEM_RECIBO);
+  } finally {
+    trocar(original);
+  }
+});
+
+test("recibo atrasado: parar a sessão durante a vigia não escreve mais Enter", async () => {
+  logarClaude(amb);
+  const { enviarComRecibo } = await import("./sessao/digitacao.js");
+  const { s } = await nova({}, { reciboVigiaPassosMs: [400, 400] });
+  await s.subir("nova");
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  const original = s.escrever.bind(s);
+  const enters: string[] = [];
+  (s as unknown as { escrever: (t: string) => void }).escrever = (t: string) => { enters.push(t); };
+  try {
+    const marca = lerTexto(amb.logDoRunner).length;
+    await enviarComRecibo(s);
+    assert.equal(enters.length, 3);
+    s.parar("teste: parada durante a vigia");
+    (s as unknown as { escrever: (t: string) => void }).escrever = original;
+    (s as unknown as { escrever: (t: string) => void }).escrever = (t: string) => { enters.push(t); };
+    await new Promise((r) => setTimeout(r, 1_200));
+    assert.equal(enters.length, 3, "nenhum Enter depois da parada");
+    assert.doesNotMatch(lerTexto(amb.logDoRunner).slice(marca), ERRO_SEM_RECIBO);
+  } finally {
+    (s as unknown as { escrever: (t: string) => void }).escrever = original;
+  }
+});
+
+test("recibo atrasado: outra escrita no terminal durante a vigia cancela os Enters atrasados", async () => {
+  logarClaude(amb);
+  const { enviarComRecibo } = await import("./sessao/digitacao.js");
+  const { s } = await nova({}, { reciboVigiaPassosMs: [300, 300] });
+  await s.subir("nova");
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  const original = s.escrever.bind(s);
+  const escritas: string[] = [];
+  // Conta como o escrever de verdade: toda escrita soma em entradasManuais.
+  (s as unknown as { escrever: (t: string) => void }).escrever = (t: string) => { escritas.push(t); s.entradasManuais += 1; };
+  try {
+    const marca = lerTexto(amb.logDoRunner).length;
+    await enviarComRecibo(s);
+    assert.equal(escritas.length, 3);
+    // O dono limpa a caixa pelo terminal e começa outro texto, sem enviar.
+    s.escrever("\u0015");
+    s.escrever("rascunho ainda sem confirmacao");
+    await new Promise((r) => setTimeout(r, 1_000));
+    assert.equal(escritas.at(-1), "rascunho ainda sem confirmacao", "nenhum Enter depois do rascunho");
+    await esperarAte(() => /parei de insistir no Enter/.test(lerTexto(amb.logDoRunner).slice(marca)), 3_000, "o log da desistência");
+    assert.doesNotMatch(lerTexto(amb.logDoRunner).slice(marca), ERRO_SEM_RECIBO);
+  } finally {
+    (s as unknown as { escrever: (t: string) => void }).escrever = original;
+  }
+});
+
+test("recibo atrasado: escrita no terminal enquanto o 3º Enter espera o recibo também cancela a vigia", async () => {
+  logarClaude(amb);
+  const { enviarComRecibo } = await import("./sessao/digitacao.js");
+  const { s } = await nova({}, { reciboVigiaPassosMs: [300, 300] });
+  await s.subir("nova");
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  const original = s.escrever.bind(s);
+  const escritas: string[] = [];
+  (s as unknown as { escrever: (t: string) => void }).escrever = (t: string) => {
+    escritas.push(t);
+    s.entradasManuais += 1;
+    // Logo depois do 3º Enter, o dono limpa a caixa e começa outro texto, ainda durante a espera do recibo.
+    if (t === "\r" && escritas.filter((e) => e === "\r").length === 3) {
+      setTimeout(() => {
+        s.escrever("\u0015");
+        s.escrever("rascunho ainda sem confirmacao");
+      }, 10);
+    }
+  };
+  try {
+    const marca = lerTexto(amb.logDoRunner).length;
+    await enviarComRecibo(s);
+    await new Promise((r) => setTimeout(r, 1_000));
+    assert.equal(escritas.at(-1), "rascunho ainda sem confirmacao", "nenhum Enter depois do rascunho");
+    await esperarAte(() => /parei de insistir no Enter/.test(lerTexto(amb.logDoRunner).slice(marca)), 3_000, "o log da desistência");
+  } finally {
+    (s as unknown as { escrever: (t: string) => void }).escrever = original;
+  }
+});
+
+test("recibo atrasado: terminal trocado durante a espera do 3º Enter não recebe Enter da vigia", async () => {
+  logarClaude(amb);
+  const { enviarComRecibo } = await import("./sessao/digitacao.js");
+  const { s } = await nova({}, { reciboVigiaPassosMs: [300, 300] });
+  await s.subir("nova");
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  const original = s.escrever.bind(s);
+  const procOriginal = s.proc;
+  const escritas: Array<{ t: string; proc: unknown }> = [];
+  (s as unknown as { escrever: (t: string) => void }).escrever = (t: string) => {
+    escritas.push({ t, proc: s.proc });
+    // Logo depois do 3º Enter, o terminal é trocado por outro (como num reinício), ainda durante a espera.
+    if (t === "\r" && escritas.length === 3) {
+      setTimeout(() => {
+        (s as unknown as { proc: unknown }).proc = { trocado: true };
+      }, 10);
+    }
+  };
+  try {
+    await enviarComRecibo(s);
+    await new Promise((r) => setTimeout(r, 1_000));
+    assert.equal(escritas.length, 3, "nenhuma tecla depois da troca");
+    assert.ok(escritas.every((e) => e.proc === procOriginal), "só o terminal original recebeu Enter");
+    assert.equal(s.vigiaDoRecibo, null, "a vigia não foi armada para o terminal novo");
+  } finally {
+    (s as unknown as { proc: unknown }).proc = procOriginal;
+    (s as unknown as { escrever: (t: string) => void }).escrever = original;
+  }
+});
+
+test("recibo: /compact sem UserPromptSubmit é confirmado pelo PreCompact e não dá alarme", async () => {
+  logarClaude(amb);
+  const { enviarComRecibo } = await import("./sessao/digitacao.js");
+  const { s } = await nova();
+  await s.subir("nova");
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  const original = s.escrever.bind(s);
+  (s as unknown as { escrever: (t: string) => void }).escrever = () => {
+    setTimeout(() => s.receberHook({ agentId: s.id, event: "PreCompact", nonce: s.nonce ?? undefined }), 200);
+  };
+  try {
+    const marca = lerTexto(amb.logDoRunner).length;
+    await enviarComRecibo(s, true);
+    assert.doesNotMatch(lerTexto(amb.logDoRunner).slice(marca), /digitei \d Enters e nenhum abriu turno/);
+  } finally {
+    (s as unknown as { escrever: (t: string) => void }).escrever = original;
+  }
+});
+
+// --- login expirado (caso real de 19/10/2026) --------------------------------------------------
+
+const ERRO_DE_LOGIN = {
+  type: "assistant",
+  isApiErrorMessage: true,
+  error: "authentication_failed",
+  message: { model: "<synthetic>", role: "assistant", content: [{ type: "text", text: "Login expired · Please run /login" }] },
+};
+/** Quantas subidas do CLI falso esta sessão já teve; uma linha do log pela metade (escrita agora) conta como "ainda não". */
+const subidasDe = (id: string) => {
+  try {
+    return entradasDe(id).length;
+  } catch {
+    return -1;
+  }
+};
+const recadosDeLogin = (): Array<Record<string, any>> => {
+  try {
+    return lerLinhasJson(amb.logDosClis).filter((l) => l.modo === "prompt" && String(l.texto).includes("login-reconectado"));
+  } catch {
+    return [];
+  }
+};
+const CREDENCIAL = () => path.join(amb.claudeDir, ".credentials.json");
+/** Põe a data da credencial `emMs` à frente de agora, como se o login tivesse sido refeito. */
+const renovarCredencial = (emMs = 5_000) => {
+  logarClaude(amb);
+  const t = new Date(Date.now() + emMs);
+  fs.utimesSync(CREDENCIAL(), t, t);
+};
+
+test("login expirado: StopFailure authentication_failed tira de working, vira errored/login-expirado e recusa turno", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  hook("UserPromptSubmit");
+  assert.equal(s.estado.status, "working");
+  hook("StopFailure", { error: "authentication_failed", lastAssistantMessage: "Failed to authenticate: OAuth session expired and could not be refreshed" });
+  assert.equal(s.estado.status, "errored");
+  assert.equal(s.estado.statusReason, "runner:login-expirado");
+  assert.equal(s.estado.motivo, "login");
+  assert.match(s.estado.loginExpiradoEm ?? "", /^\d{4}-\d\d-\d\dT/);
+  assert.match(s.estado.error ?? "", /expirou às \d\d:\d\d/);
+  assert.match(s.estado.error ?? "", /O que fazer/);
+  const recusa = s.recusaDeEntrada();
+  assert.equal(recusa?.tipo, "login-expirado");
+  assert.ok(lerTexto(amb.logDoRunner).includes("login expirado detectado por hook StopFailure"));
+  assert.equal(s.temPtyVivo(), true, "o terminal continua vivo para o /login");
+});
+
+test("StopFailure por outro motivo (rate_limit): sai de working para idle, sem login expirado", async () => {
+  const { s, hook } = await novaComRedeCurta(60_000);
+  hook("UserPromptSubmit");
+  hook("StopFailure", { error: "rate_limit", lastAssistantMessage: "Rate limit reached" });
+  assert.equal(s.estado.status, "idle");
+  assert.equal(s.estado.statusReason, "hook:StopFailure rate_limit");
+  assert.equal(s.recusaDeEntrada(), null);
+  assert.ok(lerTexto(amb.logDoRunner).includes("o turno terminou com erro da API (rate_limit"));
+});
+
+test("login expirado: o erro sintético no fim do transcript, com o terminal mudo, tem o mesmo efeito", async () => {
+  const { s, hook, transcript } = await novaComRedeCurta(600);
+  renovarCredencial(-60_000);
+  hook("UserPromptSubmit");
+  transcript([[{ type: "user", message: { role: "user", content: "oi" } }, 50], [ERRO_DE_LOGIN, 100]]);
+  await esperarAte(() => s.estado.statusReason === "runner:login-expirado", 5_000, "a rede de segurança achar o erro de login");
+  assert.equal(s.estado.status, "errored");
+});
+
+test("login expirado: com a credencial renovada DEPOIS do erro, a linha velha no transcript não derruba o agente", async () => {
+  const { s, hook, transcript } = await novaComRedeCurta(600);
+  hook("UserPromptSubmit");
+  transcript([[ERRO_DE_LOGIN, 100]]);
+  renovarCredencial(60_000);
+  await dormir(1_500);
+  assert.equal(s.estado.status, "working", "o erro é anterior à credencial: não conta (e este turno não tem turn_duration)");
+});
+
+test("login expirado: credencial mais nova que o erro reinicia RETOMANDO a mesma sessão e entrega UM recado", async () => {
+  logarClaude(amb);
+  const { s, hook, id } = await novaComRedeCurta(60_000, { vigiaLoginExpiradoMs: 100 });
+  const sessionId = s.estado.sessionId!;
+  hook("UserPromptSubmit");
+  hook("StopFailure", { error: "authentication_failed" });
+  assert.equal(s.estado.statusReason, "runner:login-expirado");
+  const spawnsAntes = entradasDe(id).length;
+  renovarCredencial();
+  await esperarAte(() => subidasDe(id) > spawnsAntes, 8_000, "o runner reiniciar sozinho");
+  await dormir(200);
+  const reinicio = entradasDe(id).at(-1)!;
+  assert.equal(reinicio.argv[reinicio.argv.indexOf("--resume") + 1], sessionId, "retomou a MESMA sessão");
+  assert.equal(reinicio.argv.includes("--session-id"), false, "não abriu sessão nova");
+  await esperarAte(() => s.estado.status === "idle", 8_000, "voltar a idle");
+  assert.equal(s.estado.loginExpiradoEm, null);
+  assert.equal(s.recusaDeEntrada(), null);
+  const recado = recadosDeLogin;
+  await esperarAte(() => recado().length === 1, 12_000, "o recado de login reconectado chegar ao CLI");
+  assert.match(recado()[0].texto, /expirou às \d\d:\d\d e voltou às \d\d:\d\d/);
+  await dormir(1_500);
+  assert.equal(recado().length, 1, "uma vez por incidente");
+});
+
+test("login expirado: aposLoginConcluido (login assistido) também retoma a mesma sessão", async () => {
+  logarClaude(amb);
+  const { s, hook, id } = await novaComRedeCurta(60_000);
+  const sessionId = s.estado.sessionId!;
+  hook("UserPromptSubmit");
+  hook("StopFailure", { error: "authentication_failed" });
+  const spawnsAntes = entradasDe(id).length;
+  renovarCredencial();
+  s.aposLoginConcluido();
+  await esperarAte(() => subidasDe(id) > spawnsAntes, 8_000, "o reinício depois do login");
+  await dormir(200);
+  const reinicio = entradasDe(id).at(-1)!;
+  assert.equal(reinicio.argv[reinicio.argv.indexOf("--resume") + 1], sessionId);
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  assert.equal(s.estado.sessionId, sessionId);
+});
+
+test("login expirado: reiniciar SEM renovar a credencial não conta recado e deixa o motivo no log", async () => {
+  logarClaude(amb);
+  const { s, hook } = await novaComRedeCurta(60_000);
+  const recados = () => recadosDeLogin().length;
+  const antes = recados();
+  hook("UserPromptSubmit");
+  hook("StopFailure", { error: "authentication_failed" });
+  s.parar("teste");
+  await s.subir("retomar");
+  await esperarAte(() => s.estado.status === "idle", 8_000);
+  assert.ok(lerTexto(amb.logDoRunner).includes("sem que a credencial tenha sido renovada"));
+  await dormir(1_000);
+  assert.equal(recados(), antes, "nenhum recado novo");
+});
+
+// --- hook: nunca segura o turno ---------------------------------------------
+test("runner-hook.mjs: stdin que nunca fecha não trava (termina em menos de 3s) e ainda manda o POST", async () => {
+  const { spawn } = await import("node:child_process");
+  const http = await import("node:http");
+  const { HOOK_HANDLER_SOURCE } = await import("./hook-handler-source.js");
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hook-"));
+  const arq = path.join(dir, "runner-hook.mjs");
+  fs.writeFileSync(arq, HOOK_HANDLER_SOURCE);
+  const recebidos: any[] = [];
+  const srv = http.createServer((req, res) => {
+    let b = "";
+    req.on("data", (c) => (b += c));
+    req.on("end", () => { recebidos.push({ url: req.url, corpo: JSON.parse(b) }); res.end("{}"); });
+  });
+  await new Promise<void>((r) => srv.listen(0, "127.0.0.1", r));
+  const porta = (srv.address() as { port: number }).port;
+  const rodar = (entrada: string | null) => new Promise<number>((resolve) => {
+    const ini = Date.now();
+    const p = spawn(process.execPath, [arq, "--agent", "a1", "--port", String(porta), "--nonce", "n1", "--event", "PreToolUse"], { stdio: ["pipe", "ignore", "ignore"] });
+    if (entrada !== null) { p.stdin.write(entrada); p.stdin.end(); } // null = stdin aberto para sempre
+    p.on("exit", (code) => { assert.equal(code, 0); resolve(Date.now() - ini); });
+  });
+  try {
+    const trava = await rodar(null);
+    assert.ok(trava < 3000, `o hook levou ${trava}ms com stdin aberto`);
+    assert.equal(recebidos.length, 1, "o POST sai mesmo sem ler o stdin");
+    assert.equal(recebidos[0].url, "/api/agent-hook");
+    assert.equal(recebidos[0].corpo.event, "PreToolUse");
+    assert.equal(recebidos[0].corpo.toolName, null);
+
+    await rodar(JSON.stringify({ cwd: "/x", session_id: "s1", tool_name: "Bash", source: "startup" }));
+    assert.deepEqual(recebidos[1].corpo, { agentId: "a1", nonce: "n1", event: "PreToolUse", cwd: "/x", sessionId: "s1", toolName: "Bash", toolUseId: null, source: "startup", error: null, lastAssistantMessage: null });
+  } finally {
+    srv.close();
+    fs.rmSync(dir, { recursive: true, force: true });
   }
 });

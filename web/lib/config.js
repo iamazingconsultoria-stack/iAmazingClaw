@@ -60,6 +60,13 @@ function carregaConfig(opcoes, log) {
     tz: opcoes.tz || env.IACLAW_WEB_TZ || env.TZ || Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     canalTelegram: env.IACLAW_CHANNEL_SOURCE || 'plugin:telegram',
     sessaoDias: 30,
+    // E-mail do convite do colaborador (opcional). A senha fica em env.IACLAW_SMTP_SENHA e nunca entra aqui nem em log.
+    smtp: {
+      host: String(env.IACLAW_SMTP_HOST || '').trim(),
+      porta: num(env.IACLAW_SMTP_PORTA, 587),
+      usuario: String(env.IACLAW_SMTP_USUARIO || ''),
+      remetente: String(env.IACLAW_SMTP_REMETENTE || '').trim(),
+    },
   };
 }
 

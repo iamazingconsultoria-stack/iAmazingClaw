@@ -174,7 +174,7 @@ tem "(e2) mensagem clara" "iaclaw-bia nao esta rodando"
 # (f) sonda: sem agentes rodando, cria e remove a rede, mesmo com falha
 rodar bash "$SCRIPT"
 cod "(f) sonda limpa sai 0" 0
-grep -qF "network create --disable-dns --subnet 10.89.254.0/24 iaclaw-sonda" "$FAKE_LOG" && ok "(f) criou a rede da sonda" || falhou "(f) nao criou a rede da sonda"
+grep -qF "network create --disable-dns --label iaclaw.v1=1 --subnet 10.89.254.0/24 iaclaw-sonda" "$FAKE_LOG" && ok "(f) criou a rede da sonda" || falhou "(f) nao criou a rede da sonda"
 grep -qF -- "--entrypoint sleep localhost/iaclaw-agente:teste" "$FAKE_LOG" && ok "(f) subiu com entrypoint" || falhou "(f) sem entrypoint"
 grep -qF "network rm -f iaclaw-sonda" "$FAKE_LOG" && ok "(f) removeu a rede" || falhou "(f) nao removeu a rede"
 [ ! -e "$FAKE_ESTADO/rede-iaclaw-sonda" ] && ok "(f) rede nao sobrou" || falhou "(f) rede sobrou"

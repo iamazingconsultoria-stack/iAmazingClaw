@@ -13,6 +13,7 @@
 #   iaclaw-<slug>-heartbeat   30min  smart-check (decay) -> injeta poke se houver motivo
 #   iaclaw-<slug>-conversas-fts 15min indice da busca em conversas (python puro, sem Claude)
 #   iaclaw-<slug>-memory-reindex 4:20 indice da memoria semantica (modelo local, sem Claude)
+#   iaclaw-<slug>-monitor     5min   modo monitor dos cards (python puro, sem Claude)
 #
 # A LISTA de timers e uma ARRAY EXTENSIVEL (TIMERS[]) — ondas futuras (pulso/watchdog/etc)
 # acrescentam uma linha sem reescrever a logica de geracao.
@@ -163,18 +164,59 @@ for row in "${TIMERS[@]}"; do
     NAMES+=("$name")
 done
 
+# ─── MODO MONITOR (iaclaw-monitor) ────────────────────────────────────────────
+# Vigia SEM modelo dos cards (docs/MODO-MONITOR.md): a cada 5 min confere os cards monitorados no
+# runner e so cutuca a sessao principal quando ha evento. Sem cards monitorados sai na hora, sem
+# tocar no runner. Unidade propria (e nao uma linha de TIMERS) porque precisa do ambiente do
+# iaclaw-card: o RUNNER_TOKEN_FILE vem do config.sh, e o id da sessao principal (= o slug) e
+# fixado aqui. O token (modo 600, dono agente) e lido por quem roda a unidade; o vida_script do
+# bin/iaclaw troca User=root por User=agente nas unidades iaclaw-*.service.
+make_monitor_unit() {
+    cat > "/etc/systemd/system/iaclaw-${SLUG}-monitor.service" <<UNIT
+[Unit]
+Description=IAClaw modo monitor dos cards: ${SLUG}
+
+[Service]
+Type=oneshot
+User=root
+Environment=HOME=/root
+Environment=IS_SANDBOX=1
+Environment=TZ=${TZ_VAL}
+Environment=RUNNER_PORT=4300
+Environment=IACLAW_AGENTE_ID=${SLUG}
+WorkingDirectory=${WS}
+ExecStart=/bin/bash -c 'set -a; source "${ABS_CONFIG}"; set +a; exec "${PLUGIN}/bin/iaclaw-monitor" run'
+UNIT
+    {
+        echo "[Unit]"
+        echo "Description=IAClaw modo monitor dos cards (timer): ${SLUG}"
+        echo
+        echo "[Timer]"
+        echo "OnUnitActiveSec=5min"
+        echo "OnBootSec=5min"
+        echo "Persistent=true"
+        echo
+        echo "[Install]"
+        echo "WantedBy=timers.target"
+    } > "/etc/systemd/system/iaclaw-${SLUG}-monitor.timer"
+}
+make_monitor_unit
+NAMES+=("monitor")
+
 systemctl daemon-reload
 for t in "${NAMES[@]}"; do
     systemctl enable --now "iaclaw-${SLUG}-${t}.timer"
 done
 
 echo "==> timers de vida instalados e ativos:"
+# So exibicao: se a listagem falhar, os timers ja foram habilitados acima.
 systemctl list-timers "iaclaw-${SLUG}-*" --no-pager 2>/dev/null | head -10 || true
 
 # Desativa a consolidacao simples do IAClaw, se existir (a reflexao do Alive ja consolida).
 if systemctl list-unit-files "iaclaw-${SLUG}-consolidate.timer" >/dev/null 2>&1; then
     if systemctl is-enabled --quiet "iaclaw-${SLUG}-consolidate.timer" 2>/dev/null; then
-        systemctl disable --now "iaclaw-${SLUG}-consolidate.timer" 2>/dev/null || true
+        systemctl disable --now "iaclaw-${SLUG}-consolidate.timer" \
+            || echo "aviso: nao consegui desativar iaclaw-${SLUG}-consolidate.timer; ele continua rodando junto com a reflexao. Rode: systemctl disable --now iaclaw-${SLUG}-consolidate.timer" >&2
         echo "==> consolidacao simples do IAClaw (iaclaw-${SLUG}-consolidate.timer) desativada"
         echo "    (a reflexao noturna do Alive assume a consolidacao, de forma mais rica)"
     fi

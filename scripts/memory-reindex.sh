@@ -21,7 +21,7 @@ source "$CONFIG"
 set -u
 : "${IACLAW_WORKSPACE:?config sem IACLAW_WORKSPACE}"
 export IACLAW_WORKSPACE IACLAW_SLUG IACLAW_MEMORY_INDEX_DIR IACLAW_EMBED_PROVIDER IACLAW_EMBED_DIR \
-       IACLAW_EMBED_THREADS GEMINI_API_KEY 2>/dev/null
+       IACLAW_EMBED_THREADS GEMINI_API_KEY
 PLUGIN="${IACLAW_PLUGIN_ROOT:-$IACLAW_WORKSPACE/.iaclaw/plugin}"
 [ -d "$PLUGIN/scripts/memory_index" ] || PLUGIN="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 LOG="$IACLAW_WORKSPACE/.iaclaw/logs/memory-reindex.log"
@@ -49,9 +49,12 @@ tail -n 3 "$LOG"
 
 # O indice e do agente: se o workspace tem dono proprio, o banco tambem (o timer roda como
 # root e um banco do root o agente nao conseguiria atualizar).
+# Sem o dono da pasta (stat falhou), assume root e pula o chown: nada a corrigir nesse caso.
 WS_OWNER=$(stat -c '%U' "$IACLAW_WORKSPACE" 2>/dev/null || echo root)
 IDX="${IACLAW_MEMORY_INDEX_DIR:-$IACLAW_WORKSPACE/.iaclaw/memory_index}"
 if [ "$WS_OWNER" != "root" ] && [ "$(id -u)" = "0" ] && [ -f "$IDX/chunks.db" ]; then
+    # Os arquivos -wal, -shm, lock e baseline podem nao existir ainda, entao o erro deste chown em lote
+    # e esperado; o chunks.db, que e o que importa, tem chown proprio logo abaixo, com aviso.
     chown "$WS_OWNER" "$IDX" "$IDX/chunks.db" "$IDX/chunks.db-wal" "$IDX/chunks.db-shm" "$IDX/reindex.lock" "$IDX/baseline-vocab.json" 2>/dev/null
     chown "$WS_OWNER" "$IDX/chunks.db" || echo "[$(date '+%F %T')] nao consegui passar $IDX/chunks.db para o usuario $WS_OWNER" >> "$LOG"
 fi

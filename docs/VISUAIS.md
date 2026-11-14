@@ -1,4 +1,6 @@
-# Visuais na conversa
+# Lousa (visuais na conversa)
+
+**Nome oficial: lousa.** É assim que o dono e os agentes chamam o visual interativo que aparece dentro do balão ("me explica isso na lousa", "manda a visão na lousa"). O arquivo continua com o prefixo `vis-`.
 
 O agente pode explicar com desenho, número ou animação dentro do balão do chat do IAClaw
 Web, em vez de despejar um textão. Ele escreve um arquivo `.html`, manda pelo `send_file` do
@@ -41,6 +43,10 @@ a animação que explica e desligue o enfeite), `visivel`, `on(evento, fn)`, `co
 `anima(el)` e `formata(n, opts)`. A sintaxe de cada peça está nos exemplos de
 `docs/VISUAIS-EXEMPLOS/` (`vis-catalogo-pecas.html` mostra todas).
 
+Campo de texto (`input`, `textarea`, `select`) sempre com 16px ou mais: abaixo disso o iPhone dá
+zoom no foco. A base já força 16px nos campos, então um `.cx{font:15px ...}` do visual não
+consegue diminuir.
+
 ## Perguntar de dentro do visual
 
 O visual nunca manda mensagem sozinho: ele só PEDE. Qualquer elemento com `data-pergunta="texto"`
@@ -53,6 +59,63 @@ entre pedidos e recusa quando o visual não está à vista. O visual recebe de v
 limite, ocupado, fora, cancelado, envio). Peças novas que também emitem eventos: `.dv-abas`,
 `.dv-passos[data-play]`, `.dv-acordeao`, `.dv-slider`, `.dv-opcoes` e `.dv-botao`. O exemplo
 completo está em `docs/VISUAIS-EXEMPLOS/vis-exemplo-interativo.html`.
+
+## Texto pra copiar = caixinha com botão Copiar
+
+Sempre que o agente passar ao dono um texto que ele vai copiar e colar em outro lugar
+(comando, frase, prompt, mensagem pronta, configuração, link com parâmetro), manda num visual
+com **uma caixinha por trecho e um botão Copiar em cada uma**. Texto solto no balão obriga o
+dono a selecionar com o dedo, um por um, e no celular isso quase nunca sai certo. Uma frase
+curta no `caption` diz o que é cada caixinha.
+
+O iframe não tem permissão de área de transferência, por isso o botão usa `execCommand('copy')`
+com o `navigator.clipboard` como reserva, e a caixinha é um `textarea` somente leitura, que
+continua aceitando "tocar e segurar" se as duas falharem:
+
+```html
+<title>Comandos pra colar</title>
+<p class="dv-rotulo">1. Cole no terminal</p>
+<textarea class="cx" readonly rows="2">npm run build</textarea>
+<button class="dv-botao" onclick="copiar(this)">Copiar</button>
+<style>.cx{width:100%;box-sizing:border-box;font:14px/1.4 ui-monospace,monospace;padding:8px;border-radius:8px}</style>
+<script>
+function copiar(b){const t=b.previousElementSibling;t.focus();t.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  if(!ok&&navigator.clipboard){navigator.clipboard.writeText(t.value).then(()=>{b.textContent='Copiado ✓'}).catch(()=>{b.textContent='Toque e segure pra copiar'});return}
+  b.textContent=ok?'Copiado ✓':'Toque e segure pra copiar';}
+</script>
+```
+
+## Pedir uma chave: caixa de cofre
+
+Para o dono guardar uma senha ou token sem colar na conversa há duas portas que abrem a mesma caixa.
+A **principal** é o bloco `dgcofre` na resposta do agente. A **secundária** é a peça `.dv-cofre`, para
+quando a chave faz parte de um visual maior:
+
+```html
+<title>Chave da Hostinger</title>
+<div class="dv-cofre" data-cofre="HOSTINGER_API_TOKEN"
+     data-rotulo="Token da API da Hostinger"
+     data-ajuda="hPanel > Perfil > API > Criar token"></div>
+```
+
+A peça mostra um cartão com o botão **Colar a chave** e os estados pendente, esperando, guardada
+(`Guardada ✓`, sem o final) e erro. Ao tocar, o visual manda
+`{dgvis: 1, tipo: 'cofre', id, nome, rotulo, ajuda}` e o app abre, abaixo do visual (ou na tela cheia),
+o MESMO cartão do bloco `dgcofre` (`web/public/campo-cofre.js`). Ao carregar, o visual pergunta
+`{tipo: 'cofre-estado?', nomes}` e recebe `{tipo: 'cofre-estado', estados: {NOME: {guardada}}}`.
+O app só responde com o visual à vista, no máximo 1 vez a cada 3 s por visual e até 20 nomes por pedido (o excesso é ignorado, com um aviso único no console).
+Respostas do app: `cofre-espera`, `cofre-ok {id, nome}` e `cofre-erro {motivo, msg}` (motivos: nome,
+ocupado, fora, cancelado, envio, indisponivel). Em JavaScript, `dgvis.cofre(nome, {rotulo, ajuda})`.
+
+Garantias: o campo de senha fica FORA do iframe, então o código do agente nunca lê o valor, e o valor
+nunca vai ao iframe, e o final da chave também não: o visual é código do agente, não confiável, e
+qualquer pedido de estado por nome revelaria o final de chaves existentes sem o dono tocar em nada. O
+final aparece só no cartão desenhado pelo app, fora do iframe. O app trata o pedido como entrada hostil: confere
+`ev.source`, o nome (`^[A-Z_][A-Z0-9_]{1,63}$` e a lista de nomes permitidos do cofre) e põe rótulo
+e ajuda como texto puro. Há uma caixa por visual, e ela só abre com o visual à vista. O agente recebe
+`[cofre] NOME guardada (final 1a2b).`, com a etiqueta "do cofre" na conversa. Exemplo completo em
+`docs/VISUAIS-EXEMPLOS/vis-exemplo-cofre.html`; o contrato do agente em `docs/COFRE-NA-CONVERSA.md`.
 
 ## O que a caixa bloqueia
 

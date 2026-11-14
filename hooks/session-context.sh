@@ -17,7 +17,7 @@
 #
 # MODO DE SEGURANCA (01/10/2026). Com <ws>/.iaclaw/modo-seguro.json presente, a sessao
 # acabou de ser reiniciada SEM a conversa anterior, porque algo nela fazia o agente
-# travar (a recusa do filtro da Anthropic que deixou a Isa muda em 30/09). Aqui e a
+# travar (a recusa do filtro da Anthropic que deixou a agente de referência muda em 30/09). Aqui e a
 # porta por onde o texto envenenado voltaria: o chat-tail.md. Entao, nesse modo:
 #   - o chat-tail so e reinjetado se o reinicio o REFEZ (marca chatTailRefeito=true),
 #     e o arquivo refeito so tem o fio ate `cortarDepoisDe`; sem a marca, nao entra;
@@ -37,7 +37,7 @@ set +e
 WORKSPACE="${IACLAW_WORKSPACE:-$PWD}"
 HOOK_INPUT=$(cat)
 
-HOOK_INPUT="$HOOK_INPUT" IACLAW_WORKSPACE="$WORKSPACE" python3 - <<'PY'
+HOOK_INPUT="$HOOK_INPUT" IACLAW_WORKSPACE="$WORKSPACE" python3 -I - <<'PY'
 import json, os, sys, traceback
 from datetime import datetime
 
@@ -94,7 +94,10 @@ try:
     # CLAUDE.md que ja importa a memoria (@working-memory.md / @MEMORY.md, template de
     # 05/10/2026) carrega o arquivo inteiro sozinho, no boot e depois de compactar. Reinjetar
     # aqui seria a mesma memoria duas vezes no contexto, pagando duas vezes.
-    claude_md = ler(os.path.join(ws, "CLAUDE.md")) or ""
+    # No Codex (IACLAW_MOTOR=codex, posto pelo runner no comando do hook) as instrucoes sao o
+    # AGENTS.md, que NAO importa arquivos com "@": ai a memoria precisa ser reinjetada.
+    instrucoes = "AGENTS.md" if os.environ.get("IACLAW_MOTOR") == "codex" else "CLAUDE.md"
+    claude_md = ler(os.path.join(ws, instrucoes)) or ""
     importados = {l.strip() for l in claude_md.splitlines() if l.startswith("@")}
     out = []
     wm = ler(os.path.join(ws, "working-memory.md"))

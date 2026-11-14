@@ -17,11 +17,13 @@ function chaveAtividade(a) {
 }
 
 /**
- * Abre o stream. `fontes` = { thread(agente), atividade(agente), versaoJs }.
+ * Abre o stream. `fontes` = { thread(agente), atividade(agente), versaoJs, foco?(agente) }.
+ * `foco` é opcional: devolve a lista do modo foco; o evento `foco` sai no primeiro tique e
+ * quando `lista.versao` muda. Se a fonte lançar, sai {agente, lista:null, erro} e o stream segue.
  * Cada conexão tem o seu relógio; o custo de cada tique é um stat do arquivo e um
  * cache de 2 s do runner, então não precisa de vigia compartilhado.
  */
-function abrirStream({ req, res, agente, since, fontes, log, tickMs }) {
+function abrirStream({ req, res, agente, since, fontes, log, tickMs, valeAinda }) {
   res.writeHead(200, {
     'Content-Type': 'text/event-stream; charset=utf-8',
     'Cache-Control': 'no-cache, no-transform',
@@ -35,6 +37,8 @@ function abrirStream({ req, res, agente, since, fontes, log, tickMs }) {
   const visto = new Map();
   let versaoVista = -1;
   let chaveAtiv = null;
+  let versaoFoco = null;
+  let erroFoco = null;
   let ultimoEnvio = Date.now();
   let ocupado = false;
   let fechado = false;
@@ -47,11 +51,22 @@ function abrirStream({ req, res, agente, since, fontes, log, tickMs }) {
     try { res.end(); } catch (_) { /* conexão já caiu */ }
   };
 
+  // Sessão que deixou de valer: avisa a tela e fecha, antes de qualquer outra mensagem sair.
+  const sessaoCaiu = () => {
+    if (!valeAinda || valeAinda()) return false;
+    log('aviso', `Stream de ${agente.slug} fechado: a sessão de quem ouvia deixou de valer (expirou, saiu ou perdeu o acesso).`);
+    try { sse(res, 'sessao_encerrada', { motivo: 'Sua sessão não vale mais. Entre de novo.' }); } catch (_) { /* conexão já caiu */ }
+    encerra();
+    return true;
+  };
+
   async function tique(primeiro) {
     if (fechado || ocupado) return;
     ocupado = true;
     try {
+      if (sessaoCaiu()) return;
       const t = await fontes.thread(agente);
+      if (sessaoCaiu()) return;
       if (t.versao !== versaoVista || primeiro) {
         const atuais = t.msgs;
         const ids = new Set(atuais.map((m) => m.id));
@@ -71,11 +86,30 @@ function abrirStream({ req, res, agente, since, fontes, log, tickMs }) {
         }
       }
       const ativ = await fontes.atividade(agente);
+      if (sessaoCaiu()) return;
       const k = chaveAtividade(ativ);
       if (k !== chaveAtiv) {
         chaveAtiv = k;
         sse(res, 'atividade', { agentes: { [agente.slug]: ativ }, agora: Date.now() / 1000 });
         ultimoEnvio = Date.now();
+      }
+      if (fontes.foco) {
+        try {
+          const l = await fontes.foco(agente);
+          erroFoco = null;
+          if (l.versao !== versaoFoco) {
+            versaoFoco = l.versao;
+            sse(res, 'foco', { agente: agente.slug, lista: l });
+            ultimoEnvio = Date.now();
+          }
+        } catch (e) {
+          if (e.message !== erroFoco) {
+            erroFoco = e.message; versaoFoco = null;
+            log('aviso', `Stream de ${agente.slug}: não consegui ler a lista de foco (${e.message}).`);
+            sse(res, 'foco', { agente: agente.slug, lista: null, erro: e.message });
+            ultimoEnvio = Date.now();
+          }
+        }
       }
       if (Date.now() - ultimoEnvio >= PING_MS) {
         res.write(': ping\n\n');
