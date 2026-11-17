@@ -279,6 +279,13 @@
              padding:7px 14px;background:#cfe3c8;color:#38523f;font-size:13.5px;font-weight:600;
              border-top:1px solid rgba(0,0,0,.05)}
   #atividade[hidden]{display:none}
+  /* Conversa oculta (botão ocultar): some a thread, os alertas e a atividade; fica só o aviso com "Mostrar". */
+  body.conversa-oculta #wrap,
+  body.conversa-oculta #alertasMensagem,
+  body.conversa-oculta #atividade{display:none !important}
+  #ocultaAviso{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:50vh;padding:24px 16px;text-align:center;color:var(--muted,#667)}
+  #ocultaAviso[hidden]{display:none}
+  #ocultaAviso p{margin:0;font-size:15px}
   #atividade .atv-txt{display:block;min-width:0;flex:1 1 auto;white-space:nowrap;overflow:hidden;
                 text-overflow:ellipsis}
   #atividade .atv-acao{transition:opacity .15s}

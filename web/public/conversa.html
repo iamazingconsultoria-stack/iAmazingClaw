@@ -62,6 +62,7 @@ if (navigator.standalone === true ||
       <a id="btnAnon" class="btn" href="/anonimizar" hidden data-tour="btn-anon" title="Documentos anonimizados: abrir a tela de Anonimizar" aria-label="Documentos anonimizados">🕶 <span class="lbl">Documentos anonimizados</span></a>
       <a id="btnLembretes" class="btn" href="/lembretes" data-tour="btn-lembretes" title="Abrir os lembretes" aria-label="Abrir os lembretes">⏰ <span class="lbl">Lembretes</span></a>
       <button id="btnNaoLida" class="btn" type="button" data-tour="btn-nao-lida" title="Marcar esta conversa como não lida e voltar à lista de agentes" aria-label="Marcar esta conversa como não lida">✉ <span class="lbl">não lida</span></button>
+      <button id="btnOcultar" class="btn" type="button" aria-pressed="false" data-tour="btn-ocultar" title="Ocultar esta conversa da tela deste navegador (o agente e o histórico não mudam)">🙈 <span class="lbl">ocultar</span></button>
       <button id="btnLer" class="btn" title="Ler as respostas em voz alta" data-tour="ler">🔊 <span class="lbl">ler</span></button>
       <button id="btnContinua" class="btn" type="button" aria-pressed="false"
               aria-label="Conversa contínua: desligada"
@@ -77,6 +78,7 @@ if (navigator.standalone === true ||
 <div id="menuPonto"></div>
 
 <div id="chat" data-tour="thread"><div class="wrap" id="wrap"></div>
+  <div id="ocultaAviso" hidden role="status"><p>Conversa oculta nesta tela.</p><button type="button" id="btnMostrar" class="btn">Mostrar conversa</button></div>
   <section id="loginCartao" class="lc" role="region" aria-label="Conectar a sua conta" tabindex="-1" hidden></section>
   <section id="permCartao" class="pc" role="alertdialog" aria-live="assertive" aria-label="Permissão pedida pelo agente" tabindex="-1" hidden></section>
   <section id="perguntaCartao" class="pc pq" role="alertdialog" aria-live="polite" aria-label="Pergunta de escolha do agente" tabindex="-1" hidden></section></div>
