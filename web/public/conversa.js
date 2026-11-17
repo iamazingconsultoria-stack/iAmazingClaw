@@ -216,6 +216,24 @@ const AQUI = location.pathname + location.search;
 const EH_ADMIN = AGENTE.tipo === 'admin';
 /* Colaborador: só este agente. Tira da tela o que é do dono (o servidor também barra; aqui é para não sobrar botão que não leva a lugar nenhum). */
 const COLAB = !!(window.DGPapel && window.DGPapel.colaborador);
+/* Ocultar a conversa da tela: só neste navegador (localStorage). O agente e o histórico não mudam. */
+const CHAVE_OCULTA = 'dgclaw.ocultaConversa.' + AGENTE.id;
+function lerOculta() { try { return localStorage.getItem(CHAVE_OCULTA) === '1'; } catch (e) { return false; } }
+function gravaOculta(v) { try { if (v) localStorage.setItem(CHAVE_OCULTA, '1'); else localStorage.removeItem(CHAVE_OCULTA); } catch (e) { /* navegador sem armazenamento: vale só até recarregar */ } }
+function pintaOculta(on) {
+  document.body.classList.toggle('conversa-oculta', on);
+  const b = $('btnOcultar');
+  if (b) {
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    const lbl = b.querySelector('.lbl'); if (lbl) lbl.textContent = on ? 'mostrar' : 'ocultar';
+    b.title = on ? 'Mostrar a conversa de novo' : 'Ocultar esta conversa da tela deste navegador (o agente e o histórico não mudam)';
+  }
+  const aviso = $('ocultaAviso'); if (aviso) aviso.hidden = !on;
+}
+function alternaOculta(on) { gravaOculta(on); pintaOculta(on); }
+if ($('btnOcultar')) $('btnOcultar').addEventListener('click', () => alternaOculta(!lerOculta()));
+if ($('btnMostrar')) $('btnMostrar').addEventListener('click', () => alternaOculta(false));
+pintaOculta(lerOculta());
 if (COLAB) for (const id of ['btnMesa', 'btnLembretes', 'btnNaoLida', 'trocaBaixo']) { const e = $(id); if (e) e.remove(); }
 /* A Mesa e os Lembretes levam o agente junto (?a=), para o menu deles ser o deste agente. */
 (function () {
