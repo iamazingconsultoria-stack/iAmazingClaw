@@ -636,4 +636,47 @@ export function aoSair(s: Sessao, exitCode: number, signal?: number): void {
     statusReason: `runner:pty-saiu codigo=${exitCode}`,
     error: exitCode === 0 ? null : `o processo ${s.motor.binario} saiu com código ${exitCode}`,
   });
+
+  // Saída não pedida com conversa no disco: religa sozinho, para o agente não
+  // ficar mudo até alguém reiniciar (caso real: o CLI abortou durante uma
+  // tarefa longa e as mensagens ficaram paradas por horas). Limite de
+  // REVIVES_MAX em REVIVES_JANELA_MS: se o CLI cair em loop, para de religar e
+  // deixa o erro para um humano ver.
+  if (s.estado.sessionId) agendarRevive(s, exitCode, signal);
+}
+
+/** Tentativas de religar sozinho, por agente (janela deslizante). */
+const reviveAutomatico = new WeakMap<Sessao, number[]>();
+const REVIVES_MAX = 3;
+const REVIVES_JANELA_MS = 30 * 60_000;
+const REVIVE_ESPERA_MS = 5_000;
+
+function agendarRevive(s: Sessao, exitCode: number, signal?: number): void {
+  const agora = Date.now();
+  const recentes = (reviveAutomatico.get(s) ?? []).filter((t) => agora - t < REVIVES_JANELA_MS);
+  if (recentes.length >= REVIVES_MAX) {
+    reviveAutomatico.set(s, recentes);
+    log.erro(
+      s.a("pty"),
+      `o ${s.motor.binario} caiu ${recentes.length + 1} vezes em 30 min (último código ${exitCode}${signal ? `, sinal ${signal}` : ""}); parei de religar sozinho`,
+      "conferir o terminal do agente e o log do runner antes de reiniciar à mão",
+    );
+    return;
+  }
+  recentes.push(agora);
+  reviveAutomatico.set(s, recentes);
+  log.aviso(
+    s.a("pty"),
+    `o ${s.motor.binario} caiu sem pedido (código ${exitCode}${signal ? `, sinal ${signal}` : ""}); religo a conversa em ${REVIVE_ESPERA_MS / 1000}s`,
+  );
+  setTimeout(() => {
+    if (s.encerrando || s.proc) return;
+    reviver(s).catch((err) =>
+      log.erro(
+        s.a("pty"),
+        `o revive automático falhou: ${err instanceof Error ? err.message : err}`,
+        "conferir o log do runner; o agente segue parado até um revive manual",
+      ),
+    );
+  }, REVIVE_ESPERA_MS).unref();
 }
