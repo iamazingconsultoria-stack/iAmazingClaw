@@ -320,6 +320,7 @@ export async function spawn(s: Sessao, ctx: CtxMotor, args: string[]): Promise<v
     }
     descarregarMascara(s, mascara);
     pararVigiaDoStopPerdido(s);
+    if (exitCode !== 0 || signal) registrarCaudaDaSaida(s, mascara, exitCode, signal);
     aoSair(s, exitCode, signal);
   });
 
@@ -579,6 +580,29 @@ async function varrerGrupoOrfao(s: Sessao, pid: number, exitCode: number, signal
   }
   sobrou();
   log.erro(area, `o grupo do PTY (pid ${pid}) continuou com processos vivos depois do SIGTERM e do SIGKILL (saída: ${saida})`, `conferir com "ps -o pid,pgid,stat,cmd -g ${pid}"; processo em estado D (disco) não morre, e o claude novo pode ter um irmão antigo na mesma sessão`);
+}
+
+/**
+ * Quando o CLI cai sem pedido, guarda no log as últimas linhas da tela (já sem códigos de cor e
+ * com os segredos mascarados). Sem isso, a causa de uma queda como SIGABRT fica invisível.
+ */
+export function registrarCaudaDaSaida(
+  s: Sessao,
+  mascara: MascaraDeFluxo,
+  exitCode: number,
+  signal?: number,
+): void {
+  const semCores = (s.caudaDaTela ?? "")
+    .replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "")
+    .replace(/\x1b[()][0-9A-Za-z]|\x1b[=>78]|\r/g, "")
+    .slice(-1_200);
+  const seguro = (mascara.passar(semCores) + mascara.descarregar()).trim();
+  const motivo = `código ${exitCode}${signal ? `, sinal ${signal}` : ""}`;
+  log.erro(
+    s.a("pty"),
+    `o programa saiu com erro (${motivo}). Últimas linhas da tela: ${seguro.replace(/\s+/g, " ") || "(vazia)"}`,
+    "se a mesma queda voltar, copiar esta linha; ela mostra a mensagem do próprio programa antes de cair",
+  );
 }
 
 export function aoSair(s: Sessao, exitCode: number, signal?: number): void {
