@@ -35,7 +35,7 @@ Um agente pode ter **vários** colaboradores ao mesmo tempo, e cada pessoa acess
 
 ### Como convidar
 
-1. Abra o menu ☰ do agente e toque em **Convidar colaborador** (ou vá em `/colaboradores?agente=<agente>`).
+1. Abra o menu ☰ do agente, abra o grupo **Segurança** e toque em **Convidar colaborador** (ou vá em `/colaboradores?agente=<agente>`).
 2. Digite o e-mail da pessoa (será o login dela) e, se quiser, o nome. Toque em **Convidar**.
 3. A tela mostra um cartão para cada colaborador do agente, com o formulário para convidar mais uma pessoa logo abaixo. Depois de convidar, ela mostra o resultado:
    - se o e-mail saiu, ou por que não saiu;
@@ -175,7 +175,7 @@ Vale para qualquer sessão: `{ok, usuario, papel, agente, nome, trocar_senha}`. 
 
 ### `POST /api/v1/eu/senha`
 
-Só o colaborador troca a própria senha (o dono recebe `403` e é mandado para `sudo iaclaw senha`). Corpo: `{"atual": "…", "nova": "…", "confirmacao": "…"}`. A `atual` só é exigida depois que a senha temporária já foi trocada. A `nova` tem de 10 a 128 caracteres, é diferente da atual (ou da temporária) e igual à `confirmacao`.
+Só o colaborador troca a própria senha (o dono recebe `403`; ele troca a dele em `POST /api/v1/dono/senha`, pela tela Trocar senha do painel, ou por `sudo iaclaw senha`). Corpo: `{"atual": "…", "nova": "…", "confirmacao": "…"}`. A `atual` só é exigida depois que a senha temporária já foi trocada. A `nova` tem de 10 a 128 caracteres, é diferente da atual (ou da temporária) e igual à `confirmacao`.
 
 Resposta `200`: `{"ok": true, "destino": "/a/ana"}`, e um cookie novo substitui o da sessão (as outras sessões da pessoa caem). Erros: `400` (regra da senha), `403` (senha atual errada), `429` (muitas senhas sendo processadas ao mesmo tempo).
 

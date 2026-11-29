@@ -47,10 +47,13 @@ mudar nada. Quem: Root. Detalhe geral em [ATUALIZAR.md](../ATUALIZAR.md) e no `i
 | `iaclaw agente reiniciar` | Desliga e liga de novo. Serve para um agente travado; não use para atualizar | [ATUALIZAR.md](../ATUALIZAR.md) |
 | `iaclaw agente reparar` | Regrava o `config.sh` e refaz a parte de dentro (runner, painel e rotinas) | [ATUALIZAR.md](../ATUALIZAR.md) |
 | `iaclaw agente recriar` | Troca o container pelo da imagem nova e mantém casa, cofre, portas e rotinas. `--forcar` recria mesmo com a imagem igual | [ATUALIZAR.md](../ATUALIZAR.md) |
+| `iaclaw agente prioridade` | Mostra ou muda a prioridade de memória do agente (`alta`, `normal` ou `baixa`). Vale na próxima recriação | [TELA-DO-AGENTE.md](../TELA-DO-AGENTE.md) |
 | `iaclaw agente identidade` | Regrava só o `identidade.md`; vale na próxima sessão | [PERSONALIZAR.md](../PERSONALIZAR.md) |
 | `iaclaw agente cofre` | Guarda, revoga, lista ou aplica chaves de API do agente (`guardar`, `revogar`, `listar`, `aplicar`). O valor vem sempre pelo STDIN | [COFRE-POR-API.md](../COFRE-POR-API.md) |
 | `iaclaw agente tela` | Confere a Tela do agente e diz, linha a linha, o que falta | [TELA-DO-AGENTE.md](../TELA-DO-AGENTE.md) |
 | `iaclaw agente tela-senha` | Troca a senha da Tela (6 a 8 caracteres ASCII, pelo STDIN) | [TELA-DO-AGENTE.md](../TELA-DO-AGENTE.md) |
+| `iaclaw agente youtube` | Liga ou desliga o uso dos cookies da Tela pelo `yt-dlp` do agente (`conta-dedicada sim\|nao`, padrão desligado; só com conta Google dedicada ao agente) | [CHANGELOG.md](../../CHANGELOG.md) |
+| `iaclaw agente restricoes` | Mostra ou muda as travas do agente (`--sem-bash`, `--sem-enviar-arquivo`, `--escrita-so-em` ou `--escrita-livre`). Ficam fora da caixa e voltam sozinhas ao criar, reparar, recriar e atualizar. Não vale para o Admin nem, nesta versão, para agentes no Codex | [RESTRICOES-DO-AGENTE.md](../RESTRICOES-DO-AGENTE.md) |
 | `iaclaw agente remover` | Tira o agente do ar sem apagar: a casa vai para `/var/lib/iaclaw/aposentados/`. Pede confirmação, ou `--sim` | [ATUALIZAR.md](../ATUALIZAR.md) |
 
 ### Colaboradores: convidar quem vai usar um agente
@@ -62,6 +65,15 @@ mudar nada. Quem: Root. Detalhe geral em [ATUALIZAR.md](../ATUALIZAR.md) e no `i
 | `iaclaw colaborador reenviar` | Gera uma senha temporária nova e mostra o convite de novo | [agentes.md](agentes.md) |
 | `iaclaw colaborador revogar` | Tira o acesso e derruba as sessões da pessoa. Se ela conectou a conta de IA do agente, a conta continua conectada e o comando avisa | [agentes.md](agentes.md) |
 | `iaclaw colaborador ajuda` | Mostra o uso do comando | [agentes.md](agentes.md) |
+
+### Suporte DG: acesso temporário por chave SSH
+
+| Comando | Para que serve | Detalhe |
+| --- | --- | --- |
+| `iaclaw suporte ligar` | Libera o time de suporte por uma chave SSH temporária (`--chave '<linha>' [--dias N]`, padrão 7 dias, máximo 30). Depois do prazo o servidor recusa a chave sozinho | [PROJETO-DE-CLIENTE.md](../PROJETO-DE-CLIENTE.md) |
+| `iaclaw suporte desligar` | Tira as chaves do suporte e lista as sessões SSH de root abertas. Com `--derrubar-sessoes` encerra todas, menos a de quem roda o comando | [PROJETO-DE-CLIENTE.md](../PROJETO-DE-CLIENTE.md) |
+| `iaclaw suporte status` | Mostra as chaves do suporte, até quando valem, as vencidas e as sessões de root abertas | [PROJETO-DE-CLIENTE.md](../PROJETO-DE-CLIENTE.md) |
+| `iaclaw suporte limpar` | Tira só as chaves vencidas (um timer diário já faz isso) | [PROJETO-DE-CLIENTE.md](../PROJETO-DE-CLIENTE.md) |
 
 ### Painel: domínio, senha e primeiro acesso
 
@@ -93,6 +105,14 @@ mudar nada. Quem: Root. Detalhe geral em [ATUALIZAR.md](../ATUALIZAR.md) e no `i
 | `iaclaw personalizacoes levantar` | Lista o que foi personalizado no programa (registro, clone, cópias do instalador, conversas do Admin) | [PERSONALIZAR.md](../PERSONALIZAR.md) |
 | `iaclaw personalizacoes conferir` | Confere o registro contra a versão nova e diz se algo cruza; não muda nada | [PERSONALIZAR.md](../PERSONALIZAR.md) |
 | `iaclaw personalizacoes concluir` | Marca o levantamento pendente como concluído | [PERSONALIZAR.md](../PERSONALIZAR.md) |
+
+### Chaves de API e suporte remoto
+
+| Comando | Para que serve | Detalhe |
+| --- | --- | --- |
+| `iaclaw chave-api criar` | Cria uma chave de API (`--nome "<nome>" --escopo diagnostico`); o valor aparece uma vez só | [DIAGNOSTICO-REMOTO.md](../../web/docs/DIAGNOSTICO-REMOTO.md) |
+| `iaclaw chave-api listar` | Lista as chaves: nome, final, último acesso e se foi revogada (`--json`) | [DIAGNOSTICO-REMOTO.md](../../web/docs/DIAGNOSTICO-REMOTO.md) |
+| `iaclaw chave-api revogar <id>` | A chave deixa de valer na hora; o registro continua na lista, com a data | [DIAGNOSTICO-REMOTO.md](../../web/docs/DIAGNOSTICO-REMOTO.md) |
 
 ### Ronda de segurança
 
@@ -141,8 +161,10 @@ Quem: o agente de trabalho, a pedido do dono. O Admin recebe recusa (código de 
 | `iaclaw-agente canal whatsapp parear` | Pareia um número secundário e imprime só o código | [CANAL-WHATSAPP.md](../CANAL-WHATSAPP.md) |
 | `iaclaw-agente canal whatsapp permitir` | Libera o número do dono na lista de permitidos | [CANAL-WHATSAPP.md](../CANAL-WHATSAPP.md) |
 | `iaclaw-agente canal whatsapp remover` | Tira um número da lista de permitidos | [CANAL-WHATSAPP.md](../CANAL-WHATSAPP.md) |
+| `iaclaw-agente canal whatsapp grupo` | Lista, libera ou remove os grupos em que o agente pode escrever pela Z-API (`listar`, `liberar <id>`, `remover <id>`) | [CANAL-WHATSAPP.md](../CANAL-WHATSAPP.md) |
 | `iaclaw-agente canal whatsapp ligar` | Liga a ponte do WhatsApp | [CANAL-WHATSAPP.md](../CANAL-WHATSAPP.md) |
 | `iaclaw-agente canal whatsapp desligar` | Desliga a ponte (`--apagar` remove o pareamento) | [CANAL-WHATSAPP.md](../CANAL-WHATSAPP.md) |
+| `iaclaw-agente canal whatsapp retomar` | Libera os envios travados pelas travas contra banimento, depois de o dono conferir o número | [CANAL-WHATSAPP.md](../CANAL-WHATSAPP.md) |
 
 ### `iaclaw-card` (sessões paralelas)
 
@@ -173,6 +195,7 @@ Servidas pelo IAClaw Web. Quem: Dono, salvo o que a coluna disser. Colab só pas
 | `/api/saude` | Resposta de vida do Web: quantos agentes existem, se a lista de agentes está legível e se o login está trancado | Público | [SEGURANCA.md](../SEGURANCA.md) |
 | `/api/v1/eu` | Diz quem está logado, o papel (dono ou colaborador) e se precisa trocar a senha | Dono, Colab | [COLABORADORES.md](../../web/docs/COLABORADORES.md) |
 | `/api/v1/eu/senha` | O colaborador troca a própria senha (POST) | Colab | [COLABORADORES.md](../../web/docs/COLABORADORES.md) |
+| `/api/v1/dono/senha` | O dono logado troca a senha do painel, informando a atual (POST) | Dono | [seguranca.md](seguranca.md) |
 | `/api/v1/colaboradores` | Lista, convida (POST), reenvia convite e revoga acesso de colaboradores | **Só a sessão do dono**. Colab e Caixa recebem 403 | [COLABORADORES.md](../../web/docs/COLABORADORES.md) |
 | `/api/v1/logs` | Lê o histórico dos agentes para a tela Logs (lista de agentes, eventos e busca), só leitura | **Só a sessão do dono**. Colab recebe 403; agentes e o Admin por token não acessam | [LOGS.md](../../web/docs/LOGS.md) |
 | `/api/v1/login` | Documentação do login da conta de IA dentro da conversa (`/api/v1/agents/<slug>/login`: ver, começar, mandar código, cancelar) | Dono. Colab recebe 403 | [LOGIN-NA-CONVERSA.md](../../web/docs/LOGIN-NA-CONVERSA.md) |
@@ -192,6 +215,7 @@ Servidas pelo IAClaw Web. Quem: Dono, salvo o que a coluna disser. Colab só pas
 | `/api/v1/agents/:slug/permissao` | Responde a um pedido de permissão do agente | Dono, Colab (com o nome dele registrado) | [TRILHA-E-PERMISSAO.md](../../web/docs/TRILHA-E-PERMISSAO.md) |
 | `/api/v1/agents/:slug/pergunta` | Responde a uma pergunta de escolha do agente | Dono, Colab | [TRILHA-E-PERMISSAO.md](../../web/docs/TRILHA-E-PERMISSAO.md) |
 | `/api/v1/agents/:slug/reiniciar` | Reinicia a sessão do agente | Dono, Colab | Sem documento próprio |
+| `/api/v1/agents/:slug/parar` | Para o que o agente está fazendo (um Esc na sessão) | Dono. Colab recebe 403 | [PARAR.md](../../web/docs/PARAR.md) |
 | `/api/v1/agents/:slug/avatar` | Foto do agente | Dono, Colab | Sem documento próprio |
 | `/api/v1/agents/:slug/compartilhados` | Acervo de mídias e arquivos da conversa | Dono, Colab | [MIDIAS-CACHE.md](../../web/docs/MIDIAS-CACHE.md) |
 | `/api/v1/agents/:slug/lido` | Marca a conversa como lida até uma mensagem | Dono, Colab | [ESTADO-DOS-AGENTES.md](../../web/docs/ESTADO-DOS-AGENTES.md) |
@@ -203,6 +227,7 @@ Servidas pelo IAClaw Web. Quem: Dono, salvo o que a coluna disser. Colab só pas
 | `/api/v1/alertas` | Documentação dos alertas da conversa | Dono, Colab | [ALERTAS.md](../../web/docs/ALERTAS.md) |
 | `/api/v1/comandos` | Documentação dos comandos de barra | Dono, Colab | [COMANDOS-DE-BARRA.md](../../web/docs/COMANDOS-DE-BARRA.md) |
 | `/api/v1/trilha` | Documentação da trilha de ações e das permissões | Dono, Colab | [TRILHA-E-PERMISSAO.md](../../web/docs/TRILHA-E-PERMISSAO.md) |
+| `/api/v1/parar` | Documentação do botão Parar | Dono, Colab (só leitura) | [PARAR.md](../../web/docs/PARAR.md) |
 | `/api/v1/nao-lidas` | Quantas mensagens não lidas cada agente tem | Dono, Colab (só o dele) | [ESTADO-DOS-AGENTES.md](../../web/docs/ESTADO-DOS-AGENTES.md) |
 | `/api/v1/estados` | Estado de cada agente (trabalhando, precisa de você, terminou, ocioso, sem sinal) | Dono. Caixa recebe 403 | [ESTADO-DOS-AGENTES.md](../../web/docs/ESTADO-DOS-AGENTES.md) |
 | `/api/v1/compartilhados` | Documentação do acervo de mídias | Dono, Colab | [MIDIAS-CACHE.md](../../web/docs/MIDIAS-CACHE.md) |
@@ -234,9 +259,15 @@ Servidas pelo IAClaw Web. Quem: Dono, salvo o que a coluna disser. Colab só pas
 | Rota | Para que serve | Quem | Detalhe |
 | --- | --- | --- | --- |
 | `/api/v1/atualizacao` | Diz se há versão nova e o resumo do que mudou; `/descansar` (POST com o commit publicado) dispensa a faixa até sair outra | Dono. Caixa recebe 403 | [ATUALIZACAO.md](../../web/docs/ATUALIZACAO.md) |
+| `/api/v1/integracoes` | Integrações com defeito: a faixa vermelha, `/lembrar` (adia 1 hora), `/silenciar` e `/reativar` (POST com agente e integração), `/automatico` (POST: o Admin chamado sozinho, desligado de fábrica) | Só o dono: colaborador e caixa recebem 403 | [INTEGRACOES.md](../../web/docs/INTEGRACOES.md) |
 | `/api/v1/seguranca` | Avisos de segurança do IAClaw: `/boletins`, e por id `/adiar` e `/dispensar` | Dono. Caixa recebe 403 | [SEGURANCA-BOLETINS.md](../../web/docs/SEGURANCA-BOLETINS.md) |
 | `/api/v1/seguranca/ronda` | Resultado da ronda e os pedidos de aplicar, agendar e desfazer (`/ronda/:id/aplicar`) | Dono | [RONDA-PAINEL.md](../../web/docs/RONDA-PAINEL.md) |
 | `/api/v1/seguranca/emergencia` | Estado do botão de emergência e os pedidos `preparar`, `cortar` e `religar` | Dono | [RONDA-PAINEL.md](../../web/docs/RONDA-PAINEL.md) |
+| `/api/v1/chaves-api` | Chaves de API do suporte remoto: listar (GET), criar (POST, o token aparece uma vez só) e revogar (DELETE `?id=<código>`) | Dono. Caixa recebe 403 | [DIAGNOSTICO-REMOTO.md](../../web/docs/DIAGNOSTICO-REMOTO.md) |
+| `/api/v1/diagnostico` | Estado de saúde da máquina e de cada agente, só leitura (GET e HEAD); `/api/v1/diagnostico/docs.md` é público | Dono, ou chave de escopo `diagnostico` | [DIAGNOSTICO-REMOTO.md](../../web/docs/DIAGNOSTICO-REMOTO.md) |
+| `/suporte` | Tela Suporte remoto: criar, listar e revogar as chaves | Dono | [DIAGNOSTICO-REMOTO.md](../../web/docs/DIAGNOSTICO-REMOTO.md) |
+| `/api/v1/cadeado` | Face ID: estado, ligar, destravar, aparelhos, passkeys e tempo de trava; as rotas estão em `/api/v1/cadeado/docs.md` | Dono e colaborador, cada um só com as próprias passkeys. Caixa não alcança | [CADEADO.md](../../web/docs/CADEADO.md) |
+| `/face-id` | Tela Face ID: ligar neste aparelho, escolher o tempo e remover passkeys | Dono e colaborador | [CADEADO.md](../../web/docs/CADEADO.md) |
 
 ### Entrada de páginas
 
@@ -249,6 +280,18 @@ Telas servidas pelo Web. Todas pedem login, salvo `/login` e `/primeiro-acesso`.
 | `/trocar-senha` | Troca da senha temporária do colaborador | Colab |
 | `/seguranca` | Tela Segurança: avisos, ronda e botão de emergência | Dono |
 | `/p/:slug` | Repassa ao painel do agente (`/p/<slug>/`), com o segredo do proxy | Dono, Colab (só o agente dele, com escrita limitada) |
+
+### Marca (white label)
+
+Rotas públicas, sem login, porque a tela de entrada também usa o nome, o logo e as cores. Detalhes em [WHITE-LABEL.md](../WHITE-LABEL.md).
+
+| Rota | O que faz |
+| --- | --- |
+| `/marca.css` | Cores e fontes da marca, no Web. No painel de cada agente, `GET /marca.css` |
+| `/manifest.webmanifest` | Nome e ícones do app instalado |
+| `GET /marca/favicon` | Favicon da marca, no painel de cada agente |
+| `GET /marca/icone-app` | Ícone do app instalado, no painel de cada agente |
+| `GET /marca/logo` | Logo da marca, no painel de cada agente (centro da aba Integrações quando o agente não tem foto) |
 
 ## Rotas do painel de cada agente
 
@@ -310,6 +353,9 @@ sem o cofre, as chaves de API, a conta de IA, a Tela, as credenciais de canal, o
 | `GET /api/diary` | O diário do agente | Sem documento próprio |
 | `GET /api/cerebro` | Raio-X da memória: os arquivos que o agente lê, reunidos numa tela | [CEREBRO.md](../../panel/docs/CEREBRO.md) |
 | `GET /api/radiografia` | O texto "Como o seu agente funciona por dentro" (a radiografia), lido da cópia instalada | [RADIOGRAFIA.md](../RADIOGRAFIA.md) |
+| `GET /api/integracoes` | O mapa de integrações do agente: estado de cada sistema ligado (WhatsApp, Instagram, transcrição e outros), lido do registro que o comando `iaclaw-integracao` mantém | [INTEGRACOES.md](../../panel/docs/INTEGRACOES.md) |
+| `POST /api/integracoes/:id/desligar` | Desliga uma integração no mapa (preferência do dono, não mexe no sistema em si) | [INTEGRACOES.md](../../panel/docs/INTEGRACOES.md) |
+| `POST /api/integracoes/:id/ligar` | Desfaz o desligar | [INTEGRACOES.md](../../panel/docs/INTEGRACOES.md) |
 | `GET /api/operacoes` | Operações do sistema, em quadradinhos | [OPERACOES.md](../../panel/docs/OPERACOES.md) |
 | `GET /api/operations/crons` | Lista as rotinas fixas | Sem documento próprio |
 | `GET /api/operations/logs` | Lê os logs do agente | Sem documento próprio |

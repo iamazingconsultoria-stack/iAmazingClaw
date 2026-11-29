@@ -358,12 +358,28 @@ porta_painel_e_nossa() {
     grep -Eq '^[0-9]+:[^:]*:/system\.slice/iaclaw-web\.service(/.*)?$' "$R/proc/$pid/cgroup"
 }
 
+# apt-get update que falha (tipicamente um repositorio de terceiro fora do ar ou sem chave valida,
+# alheio ao IAClaw) nao derruba a instalacao: vira aviso. Quem decide se falta algo e o
+# apt-get install seguinte, que aborta com a mensagem dele se o pacote realmente nao existe.
+atualizar_indice_apt() {
+    if [ "$ENSAIO" = 1 ]; then
+        printf '   [ensaio] apt-get update\n'
+        return 0
+    fi
+    local rc=0
+    printf '\n$ apt-get update\n' >>"$LOG_INSTALAR"
+    apt-get update </dev/null >>"$LOG_INSTALAR" 2>&1 || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        aviso "o 'apt-get update' terminou com codigo $rc (algum repositorio do servidor, que nao e do IAClaw, falhou). Sigo com a instalacao; se faltar algum pacote, o proximo passo avisa. Detalhes em ${LOG_INSTALAR#"$R"}."
+    fi
+}
+
 checar_portas() {
     # Imagens Ubuntu mínimas podem vir sem ss. A checagem precisa preparar a
     # ferramenta antes de usá-la, sem obrigar o dono a voltar ao terminal.
     if ! command -v ss >/dev/null 2>&1; then
         criar_pasta 750 "$DG_LOG"
-        executar_log apt-get update
+        atualizar_indice_apt
         executar_log apt-get install -y --no-install-recommends iproute2
     fi
     local linhas loc proc porta nome pid ocupadas="" painel_ocupado=""
@@ -653,7 +669,7 @@ instalar_pacotes() {
 
     criar_pasta 750 "$DG_LOG"
 
-    executar_log apt-get update
+    atualizar_indice_apt
     for p in "${base[@]}"; do pacote_instalado "$p" || faltam+=("$p"); done
     if [ "${#faltam[@]}" -gt 0 ]; then
         executar_log env DEBIAN_FRONTEND=noninteractive apt-get install -y "${faltam[@]}"
@@ -699,7 +715,7 @@ instalar_pacotes() {
     else
         ok "Node ${major} ja instalado"
     fi
-    if [ "$repos_novos" = 1 ]; then executar_log apt-get update; fi
+    if [ "$repos_novos" = 1 ]; then atualizar_indice_apt; fi
 
     faltam=()
     for p in "${todos[@]}"; do
@@ -712,6 +728,16 @@ instalar_pacotes() {
         executar_log env DEBIAN_FRONTEND=noninteractive apt-get install -y "${faltam[@]}"
     else
         ok "todos os pacotes ja estao instalados"
+    fi
+    # O apt-get update tolerante (atualizar_indice_apt) pode ter deixado o indice do NodeSource sem
+    # atualizar, e o apt-get install de um nodejs ja instalado sai com sucesso sem trocar a versao.
+    # Por isso o Node e conferido depois de instalar, antes de qualquer coisa que dependa dele.
+    if [ "$precisa_node" = 1 ] && [ "$ENSAIO" != 1 ]; then
+        major="$(node -v 2>/dev/null | sed -n 's/^v\([0-9]*\)\..*/\1/p')" || major=""
+        if [ "${major:-0}" -lt 22 ]; then
+            falha "depois de instalar os pacotes, o Node do servidor continua na versao ${major:-ausente}, e o IAClaw precisa da 22 ou mais. O mais provavel e o 'apt-get update' ter falhado para o repositorio do NodeSource (veja o aviso acima e ${LOG_INSTALAR#"$R"})." \
+                  "confira a internet e o repositorio (cat /etc/apt/sources.list.d/nodesource.list; apt-get update); depois rode ./install.sh de novo, e seguro repetir."
+        fi
     fi
 }
 
@@ -800,6 +826,30 @@ migrar_tabela_netavark() {
         return 0
     fi
     aviso "existe a tabela inet netavark (regras antigas do netavark em nftables) e estes containers nao estao parados:$ocupados. Por isso nao apaguei a tabela, e os containers podem continuar sem internet ate a troca. Para trocar: (1) pare cada agente com: sudo iaclaw agente parar <slug>${slugs:+ (agentes aqui:$slugs)}; (2) rode sudo ./install.sh de novo; (3) ligue de novo com: sudo iaclaw agente iniciar <slug>.${outros:+ Os containers que nao sao do IAClaw tambem precisam estar parados para a tabela sair.}"
+}
+
+# instalar_ffmpeg: o painel gera a miniatura de video e de foto com o ffmpeg do servidor. E so a previa,
+# entao nunca derruba a instalacao: se o apt falhar, avisa o que rodar e segue. Idempotente (ja instalado
+# nao mexe em nada) e nao reinicia servico nenhum: o painel acha o ffmpeg na hora de gerar a miniatura.
+instalar_ffmpeg() {
+    if pacote_instalado ffmpeg || [ -x "$R/usr/bin/ffmpeg" ] || [ -x "$R/usr/local/bin/ffmpeg" ]; then
+        ok "ffmpeg ja instalado (miniaturas de video e foto)"
+        return 0
+    fi
+    if [ "$ENSAIO" = 1 ]; then
+        printf '   [ensaio] apt-get install -y ffmpeg\n'
+        return 0
+    fi
+    info "instalando o ffmpeg (miniaturas de video e foto no painel)"
+    local rc=0
+    printf '\n$ apt-get install -y ffmpeg\n' >>"$LOG_INSTALAR"
+    env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ffmpeg </dev/null >>"$LOG_INSTALAR" 2>&1 || rc=$?
+    if [ "$rc" -ne 0 ]; then
+        aviso "nao consegui instalar o ffmpeg (apt terminou com codigo $rc; detalhes em ${LOG_INSTALAR#"$R"}). O resto da instalacao segue; so as miniaturas de video e foto ficam sem previa ate resolver. Rode: apt-get install -y ffmpeg"
+    else
+        ok "ffmpeg instalado"
+    fi
+    return 0
 }
 
 # --- 3. dominio -----------------------------------------------------------------
@@ -1163,6 +1213,9 @@ instalar_codigo() {
     [[ "$VERSAO" =~ ^[0-9A-Za-z._+-]+$ ]] || falha "a versao '$VERSAO' (arquivo VERSION ou plugin.json) tem caracteres estranhos." "corrija o arquivo VERSION (ou o campo version em .claude-plugin/plugin.json)."
 
     criar_pasta 755 "$DG_ETC"
+    # Marca (white label): o Web lê o marca.json, o logo e as fontes daqui. A pasta só é criada quando falta: reinstalar ou
+    # atualizar nunca a recria, esvazia nem muda o modo, porque o que há dentro é da pessoa. O Web (root) só lê.
+    [ -d "$DG_ETC/marca" ] || criar_pasta 755 "$DG_ETC/marca"
     criar_pasta 755 "$DG_OPT"
     criar_pasta 755 "$DG_APP"
     guardar_app_alterado
@@ -1401,6 +1454,7 @@ gerar_hash() {
 # tem $ e outros caracteres especiais, entao nada de sed com ele) e escreve com printf '%s'.
 gravar_web_env_senha() {
     local usuario="$1" hash="$2" web_env="$DG_ETC/web.env" resto=""
+    trava_arquivo_pegar "$web_env"
     if [ -f "$web_env" ]; then
         resto="$(grep -v -e '^IACLAW_PANEL_USER=' -e '^IACLAW_PANEL_PASSWORD_HASH=' "$web_env" || true)"
     fi
@@ -1408,6 +1462,36 @@ gravar_web_env_senha() {
         [ -n "$resto" ] && printf '%s\n' "$resto"
         printf "IACLAW_PANEL_USER=%s\nIACLAW_PANEL_PASSWORD_HASH='%s'\n" "$usuario" "$hash"
     } | escrever_arquivo "$web_env" 600
+    trava_arquivo_soltar "$web_env"
+}
+
+# gravar_web_env_usuario <usuario>: troca so a linha IACLAW_PANEL_USER do web.env, no lugar, e deixa todas as outras
+# (inclusive a do hash) intactas e na mesma ordem. Usado quando a senha atual e preservada: o hash nao e lido nem
+# regravado, para nao desfazer uma troca de senha feita pelo painel entre a leitura e a gravacao.
+gravar_web_env_usuario() {
+    local usuario="$1" web_env="$DG_ETC/web.env" linha="" feito=0 saida="" ja=0 n=0
+    trava_arquivo_pegar "$web_env"
+    if [ -f "$web_env" ]; then
+        while IFS= read -r linha || [ -n "$linha" ]; do
+            if [[ "$linha" == IACLAW_PANEL_USER=* ]]; then
+                n=$((n + 1))
+                [ "$n" = 1 ] && [ "$linha" = "IACLAW_PANEL_USER=${usuario}" ] && ja=1
+                [ "$feito" = 1 ] && continue
+                feito=1
+                saida+="IACLAW_PANEL_USER=${usuario}"$'\n'
+            else
+                saida+="${linha}"$'\n'
+            fi
+        done <"$web_env"
+    fi
+    # Usuario ja igual e sem definicao repetida: nao regrava (o arquivo fica como esta, inode e tudo).
+    if [ "$ja" = 1 ] && [ "$n" = 1 ]; then
+        trava_arquivo_soltar "$web_env"
+        return 0
+    fi
+    [ "$feito" = 1 ] || saida+="IACLAW_PANEL_USER=${usuario}"$'\n'
+    printf '%s' "$saida" | escrever_arquivo "$web_env" 600
+    trava_arquivo_soltar "$web_env"
 }
 
 configurar_senha() {
@@ -1427,17 +1511,19 @@ configurar_senha() {
         rm -f "$DG_ETC/primeiro-acesso.json"
         ok "senha nova guardada como hash (a senha em si nao e gravada em lugar nenhum)"
     elif [ "$tem" = 1 ] && [ "$ARG_NOVO_PRIMEIRO_ACESSO" != 1 ]; then
-        hash="$(sed -n "s/^IACLAW_PANEL_PASSWORD_HASH='\(.*\)'$/\1/p;T;q" "$web_env")"
         aviso "nenhuma senha nova chegou; a senha atual do painel continua valendo."
+        gravar_web_env_usuario "$USUARIO"
+        return 0
     else
         if [ "$ENSAIO" = 1 ]; then
             info "[ensaio] gravaria ${web_env#"$R"} e geraria um link de primeiro acesso (uso unico, 30 min)"
             return 0
         fi
         if [ "$tem" = 1 ]; then
-            hash="$(sed -n "s/^IACLAW_PANEL_PASSWORD_HASH='\(.*\)'$/\1/p;T;q" "$web_env")"
+            gravar_web_env_usuario "$USUARIO"
+        else
+            gravar_web_env_senha "$USUARIO" ""
         fi
-        gravar_web_env_senha "$USUARIO" "$hash"
         PRIMEIRO_ACESSO_TOKEN="$(gerar_primeiro_acesso "$USUARIO")"
         ok "link de primeiro acesso gerado (vale 30 min, uso unico)"
         return 0
@@ -1804,6 +1890,47 @@ FIM
     ligar_unidade iaclaw-checar-atualizacao.timer
     # Confere logo: depois de atualizar, o estado velho ("tem versao nova") nao pode ficar ate a proxima rodada.
     executar systemctl start --no-block iaclaw-checar-atualizacao.service
+}
+
+# --- 9e. limpeza diaria das chaves do suporte ---------------------------------------
+# configurar_suporte_limpar: um timer diario roda `iaclaw suporte limpar`, que tira do authorized_keys do
+# root as chaves do suporte DG que ja venceram (docs/PROJETO-DE-CLIENTE.md). O sshd ja recusa a chave vencida
+# sozinho (expiry-time); o timer so tira a linha morta do arquivo. Nao liga acesso nenhum: sem chave do
+# suporte no arquivo ele nao faz nada. ProtectHome fica desligado porque o arquivo mora em /root/.ssh.
+configurar_suporte_limpar() {
+    local p_log="${DG_LOG#"$R"}" p_bin="${DG_BIN#"$R"}" p_lib="${DG_LIB#"$R"}"
+    criar_pasta 750 "$DG_LOG"
+    criar_pasta 700 "$DG_LIB/suporte"
+    cat <<FIM | escrever_arquivo "$DG_UNITS/iaclaw-suporte-limpar.service" 644
+[Unit]
+Description=IAClaw tira as chaves vencidas do suporte DG (authorized_keys do root)
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=$p_bin/iaclaw suporte limpar
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/root/.ssh $p_log $p_lib/suporte
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+TimeoutStartSec=60
+FIM
+    cat <<'FIM' | escrever_arquivo "$DG_UNITS/iaclaw-suporte-limpar.timer" 644
+[Unit]
+Description=IAClaw tira as chaves vencidas do suporte DG (uma vez por dia)
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+FIM
+    ligar_unidade iaclaw-suporte-limpar.timer
 }
 
 # --- 9c. boletins de seguranca ----------------------------------------------------
@@ -2341,6 +2468,7 @@ main() {
     checar_cpu
     exigir_claude
     instalar_pacotes
+    instalar_ffmpeg
     configurar_rede_containers
     escolher_dominio
     instalar_codigo
@@ -2355,6 +2483,7 @@ main() {
     configurar_aviso_atualizacao
     configurar_boletins_seguranca
     configurar_ronda_seguranca
+    configurar_suporte_limpar
     atualizar_identidades
     configurar_anonimizar
     construir_imagem
